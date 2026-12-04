@@ -122,6 +122,102 @@ public sealed class Phase3ApiTests : IClassFixture<ServerTestFactory>
     }
 
     [Fact]
+    public async Task Admin_endpoints_reject_missing_and_invalid_bearer_tokens()
+    {
+        using var anonymous = _factory.CreateClient();
+
+        var missing = await anonymous.GetAsync("/api/v1/admin/devices");
+        Assert.Equal(HttpStatusCode.Unauthorized, missing.StatusCode);
+        Assert.Equal("auth.missing_token", (await TestJson.ReadAsync<ProblemBody>(missing)).Code);
+
+        using var invalidRequest = new HttpRequestMessage(HttpMethod.Get, "/api/v1/admin/devices");
+        invalidRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", "wrong-admin-token");
+        var invalid = await anonymous.SendAsync(invalidRequest);
+        Assert.Equal(HttpStatusCode.Unauthorized, invalid.StatusCode);
+        Assert.Equal("auth.invalid_token", (await TestJson.ReadAsync<ProblemBody>(invalid)).Code);
+    }
+
+    [Fact]
+    public async Task Pairing_validates_expiry_scope_and_redeemed_single_use()
+    {
+        using var admin = _factory.CreateAdminClient();
+        using var anonymous = _factory.CreateClient();
+
+        var invalidExpiry = await admin.PostAsync(
+            "/api/v1/admin/pairing-codes",
+            TestJson.Body(new { label = "invalid expiry", expires_in_seconds = 59 }));
+        Assert.Equal(HttpStatusCode.BadRequest, invalidExpiry.StatusCode);
+
+        var pairing = await CreatePairingCode(admin, "Laptop");
+        var approvalBeforeRedeem = await admin.PostAsync(
+            $"/api/v1/admin/pairing-codes/{pairing.PairingId}/approve",
+            TestJson.Body(new { scopes = new[] { "sync:read" } }));
+        Assert.Equal(HttpStatusCode.Conflict, approvalBeforeRedeem.StatusCode);
+        Assert.Equal("pairing.not_redeemed", (await TestJson.ReadAsync<ProblemBody>(approvalBeforeRedeem)).Code);
+
+        var redeemed = await Redeem(anonymous, pairing.Code, "Laptop");
+        var missingSecret = await IssuePairingToken(anonymous, pairing.PairingId, null);
+        Assert.Equal(HttpStatusCode.Unauthorized, missingSecret.StatusCode);
+        Assert.Equal("pairing.secret_missing", (await TestJson.ReadAsync<ProblemBody>(missingSecret)).Code);
+
+        var wrongSecret = await IssuePairingToken(anonymous, pairing.PairingId, "wrong-secret");
+        Assert.Equal(HttpStatusCode.Unauthorized, wrongSecret.StatusCode);
+        Assert.Equal("pairing.secret_invalid", (await TestJson.ReadAsync<ProblemBody>(wrongSecret)).Code);
+
+        var invalidScope = await admin.PostAsync(
+            $"/api/v1/admin/pairing-codes/{pairing.PairingId}/approve",
+            TestJson.Body(new { scopes = new[] { "admin:all" } }));
+        Assert.Equal(HttpStatusCode.BadRequest, invalidScope.StatusCode);
+
+        await Approve(admin, pairing.PairingId);
+        var token = await IssueToken(anonymous, pairing.PairingId, redeemed.PairingSecret);
+        Assert.False(string.IsNullOrWhiteSpace(token.Token));
+
+        var replay = await IssuePairingToken(anonymous, pairing.PairingId, redeemed.PairingSecret);
+        Assert.Equal(HttpStatusCode.Conflict, replay.StatusCode);
+        Assert.Equal("pairing.used", (await TestJson.ReadAsync<ProblemBody>(replay)).Code);
+
+        var secondRedeem = await anonymous.PostAsync(
+            "/api/v1/pairing/redeem",
+            TestJson.Body(new
+            {
+                code = pairing.Code,
+                device = new { name = "Laptop", platform = "windows", app_version = "0.3.0" },
+            }));
+        Assert.Equal(HttpStatusCode.Conflict, secondRedeem.StatusCode);
+        Assert.Equal("pairing.code_used", (await TestJson.ReadAsync<ProblemBody>(secondRedeem)).Code);
+    }
+
+    [Fact]
+    public async Task Device_can_rotate_and_revoke_its_own_token()
+    {
+        using var admin = _factory.CreateAdminClient();
+        using var device = await CreateDevice(admin, "Token lifecycle");
+        var oldToken = device.DefaultRequestHeaders.Authorization!.Parameter!;
+
+        var rotate = await device.PostAsync("/api/v1/devices/self/token/rotate", null);
+        rotate.EnsureSuccessStatusCode();
+        var rotated = await TestJson.ReadAsync<RotateTokenResponse>(rotate);
+        Assert.NotEqual(oldToken, rotated.Token);
+        Assert.NotEmpty(rotated.Scopes);
+
+        using var oldDevice = _factory.CreateDeviceClient(oldToken);
+        var oldTokenStatus = await oldDevice.GetAsync("/api/v1/sync/status");
+        Assert.Equal(HttpStatusCode.Unauthorized, oldTokenStatus.StatusCode);
+
+        using var rotatedDevice = _factory.CreateDeviceClient(rotated.Token);
+        var validStatus = await rotatedDevice.GetAsync("/api/v1/sync/status");
+        validStatus.EnsureSuccessStatusCode();
+
+        var revoke = await rotatedDevice.PostAsync("/api/v1/devices/self/revoke", null);
+        Assert.Equal(HttpStatusCode.NoContent, revoke.StatusCode);
+
+        var revokedStatus = await rotatedDevice.GetAsync("/api/v1/sync/status");
+        Assert.Equal(HttpStatusCode.Unauthorized, revokedStatus.StatusCode);
+        Assert.Equal("auth.revoked", (await TestJson.ReadAsync<ProblemBody>(revokedStatus)).Code);
+    }
+
+    [Fact]
     public async Task Push_is_idempotent_and_reports_conflicts_without_overwriting()
     {
         using var admin = _factory.CreateAdminClient();
@@ -465,13 +561,25 @@ public sealed class Phase3ApiTests : IClassFixture<ServerTestFactory>
         string pairingId,
         string secret)
     {
+        var response = await IssuePairingToken(client, pairingId, secret);
+        response.EnsureSuccessStatusCode();
+        return await TestJson.ReadAsync<PairingTokenResponse>(response);
+    }
+
+    private static async Task<HttpResponseMessage> IssuePairingToken(
+        HttpClient client,
+        string pairingId,
+        string? secret)
+    {
         using var request = new HttpRequestMessage(
             HttpMethod.Post,
             $"/api/v1/pairing/{pairingId}/token");
-        request.Headers.Add("X-Pairing-Secret", secret);
-        var response = await client.SendAsync(request);
-        response.EnsureSuccessStatusCode();
-        return await TestJson.ReadAsync<PairingTokenResponse>(response);
+        if (secret is not null)
+        {
+            request.Headers.Add("X-Pairing-Secret", secret);
+        }
+
+        return await client.SendAsync(request);
     }
 
     private async Task<HttpClient> CreateDevice(
