@@ -424,6 +424,59 @@ public sealed class Phase7RagChatTests
         Assert.False(ambiguous.Recognized);
     }
 
+    [Fact]
+    public async Task App_command_delete_note_requires_confirmation_and_an_explicit_target()
+    {
+        using var harness = new TestHarness();
+        await SeedLectureAsync(
+            harness,
+            CourseA,
+            "Structuri de date",
+            LectureA,
+            "Arbori binari",
+            ("Arborele binar are noduri.", 0L));
+        var firstNoteId = await harness.Library.CreateNoteAsync(LectureA, "Notița aleasă", null, "quick");
+        var secondNoteId = await harness.Library.CreateNoteAsync(LectureA, "Notiță păstrată", null, "quick");
+        var commands = new AppCommandService(harness.Library);
+        var context = new AppCommandContext(
+            [new LectureOption(LectureA, "Arbori binari", CourseA, "Structuri de date", 2000)],
+            [new CourseOption(CourseA, "Structuri de date")],
+            CurrentLectureId: LectureA);
+
+        var parsed = commands.Parse("Șterge notița", context, fromVoice: true);
+        Assert.True(parsed.Recognized);
+        Assert.True(parsed.Command!.RequiresConfirmation);
+
+        var unconfirmed = await commands.ExecuteAsync(
+            parsed.Command with { NoteId = firstNoteId },
+            confirmed: false,
+            context);
+        Assert.False(unconfirmed.Executed);
+
+        var missingTarget = await commands.ExecuteAsync(
+            parsed.Command,
+            confirmed: true,
+            context);
+        Assert.False(missingTarget.Executed);
+        Assert.True(missingTarget.RequiresConfirmation);
+
+        await using (var beforeDelete = await harness.Factory.CreateDbContextAsync())
+        {
+            Assert.True(await beforeDelete.Notes.AnyAsync(note => note.Id == firstNoteId));
+            Assert.True(await beforeDelete.Notes.AnyAsync(note => note.Id == secondNoteId));
+        }
+
+        var deleted = await commands.ExecuteAsync(
+            parsed.Command with { NoteId = firstNoteId },
+            confirmed: true,
+            context);
+        Assert.True(deleted.Executed);
+
+        await using var afterDelete = await harness.Factory.CreateDbContextAsync();
+        Assert.False(await afterDelete.Notes.AnyAsync(note => note.Id == firstNoteId));
+        Assert.True(await afterDelete.Notes.AnyAsync(note => note.Id == secondNoteId));
+    }
+
     private static RagIndexService CreateRag(TestHarness harness) =>
         new(harness.Factory, new DocumentTextExtractor());
 
