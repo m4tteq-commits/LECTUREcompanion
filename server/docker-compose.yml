@@ -1,0 +1,91 @@
+# Isolated project. It never touches containers, volumes or networks that
+# belong to other ZimaOS applications.
+name: lecturecompanion
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file: .env
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      ConnectionStrings__Postgres: "Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+      # Admin API bearer token. Production refuses to start without it.
+      LC_ADMIN_TOKEN: ${LC_ADMIN_TOKEN:-}
+      # Public URL used in pairing QR payloads; empty = derive from request.
+      LC_PUBLIC_URL: ${LC_PUBLIC_URL:-}
+      # Optional internal-CA SPKI SHA-256, hex, included in the QR when set.
+      LC_TLS_CA_SPKI_SHA256: ${LC_TLS_CA_SPKI_SHA256:-}
+      # Persistent blob volume and optional application quota (0 = disk only).
+      Storage__BlobRoot: /data/blobs
+      Storage__QuotaBytes: ${Storage__QuotaBytes:-0}
+      Database__Provider: postgres
+      Database__AutoMigrate: ${Database__AutoMigrate:-true}
+    expose:
+      - "8080"
+    volumes:
+      - lc_blobs:/data/blobs
+    networks:
+      - lc_internal
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 512m
+    cpus: 1.0
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  db:
+    image: postgres:18-alpine
+    env_file: .env
+    volumes:
+      # PostgreSQL 18+ expects the mount at /var/lib/postgresql and keeps
+      # cluster data in a major-version subdirectory (pg_upgrade friendly).
+      - lc_pgdata:/var/lib/postgresql
+    networks:
+      - lc_internal
+    mem_limit: 1g
+    cpus: 1.0
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "${LC_HTTPS_PORT:-18443}:8443"
+    environment:
+      # Hostname or IP written into the internal-CA certificate (SAN).
+      # Clients must connect using this value; it is not hardcoded in code.
+      LC_TLS_HOST: ${LC_TLS_HOST:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - lc_caddy_data:/data
+      - lc_caddy_config:/config
+    networks:
+      - lc_internal
+    depends_on:
+      - api
+    mem_limit: 128m
+    cpus: 0.5
+    restart: unless-stopped
+
+volumes:
+  lc_pgdata:
+  lc_blobs:
+  lc_caddy_data:
+  lc_caddy_config:
+
+networks:
+  lc_internal:
+    driver: bridge

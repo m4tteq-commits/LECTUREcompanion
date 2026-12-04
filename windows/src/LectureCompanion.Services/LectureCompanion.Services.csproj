@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>LectureCompanion.Services</RootNamespace>
+    <AssemblyName>LectureCompanion.Services</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
+    <PackageReference Include="PdfPig" Version="0.1.11" />
+    <PackageReference Include="QuestPDF" Version="2025.7.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Noto Sans (SIL OFL 1.1) covers Romanian comma-below glyphs ș/ț. -->
+    <EmbeddedResource Include="Assets\Fonts\NotoSans-*.ttf" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\LectureCompanion.Core\LectureCompanion.Core.csproj" />
+    <ProjectReference Include="..\LectureCompanion.Data\LectureCompanion.Data.csproj" />
+  </ItemGroup>
+
+</Project>

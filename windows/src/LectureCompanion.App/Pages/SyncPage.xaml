@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="LectureCompanion.App.Pages.SyncPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ScrollViewer>
+        <StackPanel MaxWidth="1180" Spacing="16" Padding="32,24,32,40">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Sincronizare ZimaOS" Style="{StaticResource PageTitleStyle}" />
+                    <TextBlock
+                        Text="Asociere, schimb de modificări, descărcare audio și rezolvarea conflictelor. Biblioteca locală funcționează și fără server."
+                        Style="{StaticResource MutedTextStyle}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                    <Button Content="Reîncarcă starea" Click="Refresh_Click" />
+                    <Button Content="Sincronizează acum (F5)" Style="{StaticResource AccentButtonStyle}" Click="SyncNow_Click" IsEnabled="{Binding IsIdle}" />
+                </StackPanel>
+            </Grid>
+
+            <ProgressRing IsActive="{Binding IsBusy, Mode=OneWay}" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" Height="26" Width="26" HorizontalAlignment="Left" />
+
+            <InfoBar
+                Severity="Success"
+                IsOpen="{Binding HasMessage, Mode=OneWay}"
+                IsClosable="False"
+                Title="Sincronizare"
+                Message="{Binding Message}" />
+            <InfoBar
+                Severity="Error"
+                IsOpen="{Binding HasError, Mode=OneWay}"
+                IsClosable="False"
+                Title="Eroare"
+                Message="{Binding ErrorMessage}" />
+
+            <Grid ColumnSpacing="14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Style="{StaticResource CardStyle}" VerticalAlignment="Top">
+                    <StackPanel Spacing="9">
+                        <TextBlock Text="Server și certificat" Style="{StaticResource SectionTitleStyle}" />
+                        <TextBox Header="Adresă server" Text="{Binding ServerUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="192.168.1.134" />
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="2*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox Header="Port" Text="{Binding ServerPortText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" InputScope="Number" />
+                            <TextBox Grid.Column="1" Header="Pin TLS (SPKI SHA-256, opțional)" Text="{Binding Pin, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="64 caractere hex" />
+                        </Grid>
+                        <TextBlock
+                            Text="Pin-ul este folosit pentru certificatul intern ZimaOS. Fără pin, clientul acceptă doar lanțuri publice valide. Tokenurile sunt păstrate cu DPAPI, nu în settings.json."
+                            Style="{StaticResource MutedTextStyle}" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="Salvează serverul" Click="SaveServer_Click" IsEnabled="{Binding IsIdle}" />
+                            <Button Content="Testează conexiunea" Click="TestConnection_Click" IsEnabled="{Binding IsIdle}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Style="{StaticResource CardStyle}" VerticalAlignment="Top">
+                    <StackPanel Spacing="9">
+                        <TextBlock Text="Stare dispozitiv" Style="{StaticResource SectionTitleStyle}" />
+                        <TextBlock Text="{Binding DeviceText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding StatusText}" />
+                        <TextBlock Text="{Binding LastSyncText}" Style="{StaticResource MutedTextStyle}" />
+                        <TextBlock Text="{Binding ScopesText}" Style="{StaticResource MutedTextStyle}" Visibility="{Binding ScopesText, Converter={StaticResource EmptyStringToVisibility}}" />
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{Binding PendingOps}" Style="{StaticResource MetricValueStyle}" FontSize="22" />
+                                <TextBlock Text="operații în coadă" Style="{StaticResource MutedTextStyle}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="{Binding PendingDownloads}" Style="{StaticResource MetricValueStyle}" FontSize="22" />
+                                <TextBlock Text="audio de descărcat" Style="{StaticResource MutedTextStyle}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="{Binding ConflictCount}" Style="{StaticResource MetricValueStyle}" FontSize="22" />
+                                <TextBlock Text="conflicte" Style="{StaticResource MutedTextStyle}" />
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Text="{Binding RejectedOps}" Style="{StaticResource MutedTextStyle}" />
+                        <TextBlock Text="Operații respinse de server" Style="{StaticResource MutedTextStyle}" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="Deconectează" Click="Unpair_Click" IsEnabled="{Binding IsPaired}" />
+                            <Button Content="Rotește tokenul" Click="Rotate_Click" IsEnabled="{Binding IsPaired}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="9">
+                    <TextBlock Text="Asociere dispozitiv" Style="{StaticResource SectionTitleStyle}" />
+                    <TextBlock
+                        Text="Codul de asociere este generat de administratorul serverului. Aprobarea se face separat, din API-ul admin; aplicația nu se auto-aprobă."
+                        Style="{StaticResource MutedTextStyle}" />
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Header="Cod de asociere" Text="{Binding Code, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="ex. 123456" />
+                        <Button Grid.Column="1" Content="Asociază" Style="{StaticResource AccentButtonStyle}" Click="Pair_Click" IsEnabled="{Binding IsIdle}" VerticalAlignment="Bottom" />
+                        <Button Grid.Column="2" Content="Verifică aprobarea" Click="CheckPairing_Click" IsEnabled="{Binding PairingPending}" VerticalAlignment="Bottom" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}" Visibility="{Binding HasConflicts, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel Spacing="9">
+                    <TextBlock Text="Conflicte" Style="{StaticResource SectionTitleStyle}" />
+                    <TextBlock
+                        Text="Nicio versiune nu este ștearsă automat. Alege explicit ce păstrezi; fișierele audio locale rămân pe disc."
+                        Style="{StaticResource MutedTextStyle}" />
+                    <ListView ItemsSource="{Binding Conflicts}" SelectionMode="None">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding EntityType}" Style="{StaticResource MutedTextStyle}" />
+                                        <TextBlock Text="{Binding CreatedText}" Style="{StaticResource MutedTextStyle}" />
+                                        <Expander Header="Vezi versiunile" HorizontalAlignment="Stretch">
+                                            <StackPanel Spacing="6">
+                                                <TextBlock Text="Local" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding LocalPreview}" FontFamily="Consolas" FontSize="12" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                                                <TextBlock Text="Server" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding ServerPreview}" FontFamily="Consolas" FontSize="12" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                                            </StackPanel>
+                                        </Expander>
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Button Content="Păstrează local" Click="KeepLocal_Click" />
+                                            <Button Content="Folosește serverul" Click="UseServer_Click" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="9">
+                    <TextBlock Text="Istoric recent" Style="{StaticResource SectionTitleStyle}" />
+                    <ListView ItemsSource="{Binding Events}" SelectionMode="None" MaxHeight="360">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid ColumnSpacing="12" Padding="0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Status}" FontWeight="SemiBold" MinWidth="150" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Detail}" Style="{StaticResource MutedTextStyle}" />
+                                    <TextBlock Grid.Column="2" Text="{Binding DateText}" Style="{StaticResource MutedTextStyle}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <TextBlock
+                        Text="Nu există evenimente de sincronizare. Asociază dispozitivul și rulează o sincronizare."
+                        Style="{StaticResource MutedTextStyle}"
+                        Visibility="{Binding HasEvents, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

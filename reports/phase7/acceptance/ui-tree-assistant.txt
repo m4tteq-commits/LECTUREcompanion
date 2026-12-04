@@ -1,0 +1,48 @@
+﻿ControlType.Pane |  | Gazdă pop-up
+ControlType.Window |  | Pop-up
+ControlType.ToolTip |  | Ctrl+,
+ControlType.Text |  | Ctrl+,
+ControlType.Custom | NavView | 
+ControlType.Button | NavigationViewBackButton | Înapoi
+ControlType.Button | TogglePaneButton | Închidere navigare
+ControlType.Text | PaneTitleTextBlock | 
+ControlType.Window | PaneRoot | 
+ControlType.Pane | MenuItemsScrollViewer | 
+ControlType.Group | MenuItemsHost | 
+ControlType.ListItem |  | Panou
+ControlType.ListItem |  | Bibliotecă
+ControlType.ListItem |  | Materii
+ControlType.ListItem |  | Studiu
+ControlType.ListItem |  | Sincronizare
+ControlType.ListItem |  | Asistent
+ControlType.Pane | FooterItemsScrollViewer | 
+ControlType.Group | FooterMenuItemsHost | 
+ControlType.ListItem |  | AI local
+ControlType.ListItem |  | Setări
+ControlType.Text |  | Asistent
+ControlType.Text |  | Întreabă lecțiile tale, cu citări locale. Vocea și răspunsurile rămân pe acest calculator.
+ControlType.Text |  | Conversații
+ControlType.Button |  | Nouă
+ControlType.Button |  | Arhivează / Reactivează
+ControlType.Button |  | Șterge
+ControlType.Text |  | Context
+ControlType.ComboBox |  | Caută în
+ControlType.Button |  | Doar din materialele mele
+ControlType.Text |  | „Doar din materialele mele” blochează răspunsurile din cunoștințe generale. Fără sursă, asistentul refuză explicit.
+ControlType.Text |  | Index local
+ControlType.Text |  | Index gol — rulează reconstrucția.
+ControlType.Button |  | Reconstruiește indexul
+ControlType.Text |  | Transcrieri, lecții AI, notițe, PDF-uri și materiale de studiu. Indexul rămâne în baza de date locală.
+ControlType.Text |  | Voce
+ControlType.Button |  | Oprește automat la liniște (hands-free)
+ControlType.Slider |  | Volum redare
+ControlType.Text |  | Volum redare
+ControlType.Text |  | Piper nu este instalat; răspunsurile rămân în text.
+ControlType.Text |  | Piper și vocea română sunt opționale. Fără ele, transcrierea și răspunsul rămân vizibile în text.
+ControlType.ScrollBar | VerticalScrollBar | Vertical
+ControlType.Edit | QuestionBox | Întrebare sau comandă
+ControlType.Text |  | Întrebare sau comandă
+ControlType.Button |  | Trimite
+ControlType.Button | PushToTalkButton | Ține apăsat pentru a vorbi
+ControlType.Text |  | Inactiv
+ControlType.Text |  | Apasă și ține butonul pentru a vorbi. Microfonul este deschis doar în timpul unei întrebări; nu există ascultare permanentă și nici un cuvânt de trezire obligatoriu.

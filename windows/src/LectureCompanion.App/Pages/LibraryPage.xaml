@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="LectureCompanion.App.Pages.LibraryPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid Padding="32,24,32,24" RowSpacing="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Spacing="4">
+                <TextBlock Text="Bibliotecă" Style="{StaticResource PageTitleStyle}" />
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <TextBlock Text="{Binding ResultSummary}" Style="{StaticResource MutedTextStyle}" />
+                    <TextBlock Text="Căutare locală în materii, titluri, notițe și atașamente." Style="{StaticResource MutedTextStyle}" />
+                </StackPanel>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Top">
+                <Button Content="Lecție nouă" Click="NewLecture_Click" />
+                <Button Content="Importă audio" Style="{StaticResource AccentButtonStyle}" Click="ImportAudio_Click" />
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="1" ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox
+                x:Name="SearchBox"
+                PlaceholderText="Caută în bibliotecă… (Ctrl+F)"
+                VerticalAlignment="Center"
+                TextChanged="SearchBox_TextChanged" />
+            <ComboBox
+                x:Name="CourseFilterBox"
+                Grid.Column="1"
+                ItemsSource="{Binding Courses}"
+                DisplayMemberPath="Title"
+                SelectedItem="{Binding SelectedCourse, Mode=TwoWay}"
+                VerticalAlignment="Center"
+                MinWidth="180"
+                SelectionChanged="Filter_Changed" />
+            <ComboBox x:Name="SortBox" Grid.Column="2" SelectedIndex="{Binding SortIndex, Mode=TwoWay}" SelectionChanged="Filter_Changed" MinWidth="150" VerticalAlignment="Center">
+                <ComboBoxItem Content="Cele mai noi" />
+                <ComboBoxItem Content="Cele mai vechi" />
+                <ComboBoxItem Content="Titlu" />
+                <ComboBoxItem Content="Durată" />
+            </ComboBox>
+            <ToggleSwitch x:Name="ArchiveSwitch" Grid.Column="3" Header="Arhivă" OnContent="" OffContent="" IsOn="{Binding IncludeArchived, Mode=TwoWay}" Toggled="Filter_Toggled" MinWidth="90" />
+            <ToggleSwitch x:Name="PendingSwitch" Grid.Column="4" Header="Audio în așteptare" OnContent="" OffContent="" IsOn="{Binding OnlyPendingAudio, Mode=TwoWay}" Toggled="Filter_Toggled" MinWidth="150" />
+        </Grid>
+
+        <StackPanel Grid.Row="2" Spacing="6">
+            <InfoBar
+                Severity="Error"
+                IsOpen="{Binding HasError, Mode=OneWay}"
+                IsClosable="False"
+                Title="Eroare"
+                Message="{Binding ErrorMessage}" />
+            <ProgressRing IsActive="{Binding IsLoading, Mode=OneWay}" Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}" Height="24" Width="24" HorizontalAlignment="Left" />
+        </StackPanel>
+
+        <Grid Grid.Row="3">
+            <ListView
+                x:Name="LectureList"
+                ItemsSource="{Binding Lectures}"
+                IsItemClickEnabled="True"
+                SelectionMode="None"
+                ItemClick="LectureList_ItemClick">
+                <ListView.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,10" HorizontalAlignment="Stretch">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="4">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                        <Border Style="{StaticResource PillStyle}" Visibility="{Binding IsDuplicate, Converter={StaticResource BoolToVisibility}}">
+                                            <TextBlock Text="posibil duplicat" FontSize="11" />
+                                        </Border>
+                                        <Border Style="{StaticResource PillStyle}" Visibility="{Binding Archived, Converter={StaticResource BoolToVisibility}}">
+                                            <TextBlock Text="arhivat" FontSize="11" />
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding CourseName}" Style="{StaticResource MutedTextStyle}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <TextBlock Text="{Binding DateText}" Style="{StaticResource MutedTextStyle}" />
+                                        <TextBlock Text="·" Style="{StaticResource MutedTextStyle}" />
+                                        <TextBlock Text="{Binding DurationText}" Style="{StaticResource MutedTextStyle}" />
+                                        <TextBlock Text="·" Style="{StaticResource MutedTextStyle}" />
+                                        <TextBlock Text="{Binding AudioBadge}" Style="{StaticResource MutedTextStyle}" />
+                                        <TextBlock Text="·" Style="{StaticResource MutedTextStyle}" />
+                                        <TextBlock Text="{Binding NoteSummary}" Style="{StaticResource MutedTextStyle}" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="6" Visibility="{Binding HasTags, Converter={StaticResource BoolToVisibility}}">
+                                        <TextBlock Text="{Binding TagsText}" Style="{StaticResource MutedTextStyle}" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Spacing="6" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding SyncLabel}" FontSize="12" HorizontalAlignment="Right" />
+                                    <TextBlock Text="{Binding SyncDetail}" Style="{StaticResource MutedTextStyle}" HorizontalAlignment="Right" />
+                                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                                        <Button Content="Deschide" Click="Open_Click" />
+                                        <Button Content="Arhivează" Click="Archive_Click" Visibility="{Binding Archived, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}" />
+                                        <Button Content="Restaurează" Click="Restore_Click" Visibility="{Binding Archived, Converter={StaticResource BoolToVisibility}}" />
+                                        <Button Content="Șterge" Click="Delete_Click" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+
+            <StackPanel
+                VerticalAlignment="Center"
+                HorizontalAlignment="Center"
+                MaxWidth="520"
+                Spacing="10"
+                Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="Nicio lecție aici" Style="{StaticResource SectionTitleStyle}" HorizontalAlignment="Center" />
+                <TextBlock
+                    Text="Importă un fișier audio sau creează o lecție. Înregistrările sincronizate din ZimaOS apar automat aici."
+                    Style="{StaticResource MutedTextStyle}"
+                    TextAlignment="Center" />
+                <Button Content="Importă audio" Style="{StaticResource AccentButtonStyle}" HorizontalAlignment="Center" Click="ImportAudio_Click" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Page>

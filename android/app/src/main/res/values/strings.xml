@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lecture Companion</string>
+
+    <string name="nav_home">Acasă</string>
+    <string name="nav_library">Bibliotecă</string>
+    <string name="nav_settings">Setări</string>
+    <string name="nav_sync">Sincronizare</string>
+
+    <string name="home_title">Lecture Companion</string>
+    <string name="home_subtitle">Fundația aplicației — Faza 1</string>
+    <string name="home_foundation_title">Ce funcționează acum</string>
+    <string name="home_foundation_body">Navigare, temă, configurare locală și baza de date. Înregistrarea audio, transcrierea și sincronizarea sunt implementate în fazele următoare.</string>
+    <string name="home_next_title">Următorii pași</string>
+    <string name="home_next_body">Faza 2 adaugă captura audio AAC ADTS. Faza 3 adaugă sincronizarea cu serverul. Nimic din acestea nu este activ acum.</string>
+    <string name="home_status_title">Stare mediu</string>
+    <string name="home_status_body">Serverul nu este configurat. Aplicația funcționează complet offline până la asociere.</string>
+
+    <string name="library_title">Bibliotecă</string>
+    <string name="library_empty_title">Nicio lecție încă</string>
+    <string name="library_empty_body">Înregistrarea și importul vor fi disponibile în faza următoare. Lecțiile salvate vor apărea aici, cu notițe și bookmarks.</string>
+
+    <string name="settings_title">Setări</string>
+    <string name="settings_server_section">Server de sincronizare</string>
+    <string name="settings_server_url">Adresă server</string>
+    <string name="settings_server_url_hint">ex. 192.168.1.134 sau https://lecturecompanion.lan</string>
+    <string name="settings_server_port">Port</string>
+    <string name="settings_server_error_empty">Adresa este goală. Aplicația rămâne offline.</string>
+    <string name="settings_server_error_invalid">Adresa nu este validă.</string>
+    <string name="settings_server_insecure_warning">HTTP simplu este permis doar pentru dezvoltare. Folosește HTTPS în rețeaua reală.</string>
+
+    <string name="settings_general_section">General</string>
+    <string name="settings_language">Limbă</string>
+    <string name="settings_storage_path">Director local pentru fișiere</string>
+    <string name="settings_storage_path_hint">Lasă gol pentru directorul aplicației</string>
+    <string name="settings_ai_profile">Profil AI</string>
+    <string name="settings_profile_efficient">Eficient</string>
+    <string name="settings_profile_balanced">Echilibrat</string>
+    <string name="settings_profile_quality">Calitate</string>
+    <string name="settings_offline_only">Doar offline</string>
+    <string name="settings_wifi_only">Sincronizează doar pe Wi-Fi</string>
+    <string name="settings_automatic_sync">Sincronizare automată în fundal</string>
+    <string name="settings_tls_pin">Pin CA (SPKI SHA-256)</string>
+    <string name="settings_tls_pin_hint">opțional, hexazecimal</string>
+    <string name="settings_tls_pin_help">Dacă este completat, aplicația acceptă doar certificatul CA cu acest pin. Lasă gol pentru trust store-ul Android.</string>
+    <string name="settings_save">Salvează</string>
+    <string name="settings_saved">Setările au fost salvate.</string>
+
+    <string name="settings_privacy_section">Confidențialitate</string>
+    <string name="settings_privacy_body">Fără E2EE în versiunea 1: după asociere, serverul poate citi înregistrările, transcrierile, notițele și materialele sincronizate. Backup-urile sunt criptate, iar tokenurile sunt păstrate în Keystore.</string>
+
+    <string name="sync_title">Sincronizare</string>
+    <string name="sync_subtitle">Server self-hosted, asociere securizată și transfer reluabil.</string>
+    <string name="sync_state_label">Stare</string>
+    <string name="sync_state_disabled">Dezactivată (doar offline)</string>
+    <string name="sync_state_not_configured">Server neconfigurat</string>
+    <string name="sync_state_not_paired">Dispozitiv neasociat</string>
+    <string name="sync_state_paired">Asociat</string>
+    <string name="sync_state_pending">Așteaptă aprobarea administratorului</string>
+    <string name="sync_state_running">Se sincronizează…</string>
+    <string name="sync_state_success">Sincronizat</string>
+    <string name="sync_state_offline">Server indisponibil — datele rămân local</string>
+    <string name="sync_state_error">Eroare de sincronizare</string>
+    <string name="sync_state_waiting_wifi">Așteaptă o rețea Wi-Fi</string>
+    <string name="sync_pending_ops">Modificări în așteptare: %1$d</string>
+    <string name="sync_pending_blobs">Fișiere în așteptare: %1$d</string>
+    <string name="sync_pending_downloads">Audio de descărcat: %1$d</string>
+    <string name="sync_conflicts">Conflicte: %1$d</string>
+    <string name="sync_last_sync">Ultima sincronizare: %1$s</string>
+    <string name="sync_never">niciodată</string>
+    <string name="sync_device">Dispozitiv: %1$s</string>
+    <string name="sync_scopes">Permisiuni: %1$s</string>
+    <string name="sync_pair_code">Cod de asociere</string>
+    <string name="sync_pair_code_hint">XXXX-XXXX</string>
+    <string name="sync_pair_device_name">Nume dispozitiv</string>
+    <string name="sync_pair_start">Începe asocierea</string>
+    <string name="sync_pair_check">Verifică aprobarea</string>
+    <string name="sync_pair_waiting">Codul a fost trimis. Administratorul trebuie să aprobe dispozitivul în maximum 10 minute.</string>
+    <string name="sync_pair_approved">Dispozitiv asociat.</string>
+    <string name="sync_pair_error">Asocierea a eșuat: %1$s</string>
+    <string name="sync_now">Sincronizează acum</string>
+    <string name="sync_rotate">Rotește tokenul</string>
+    <string name="sync_unpair">Deconectează dispozitivul</string>
+    <string name="sync_unpair_confirm_title">Deconectezi dispozitivul?</string>
+    <string name="sync_unpair_confirm_body">Tokenul este revocat pe server, iar datele locale rămân pe telefon. Va trebui să reasociezi dispozitivul.</string>
+    <string name="sync_unpair_confirm">Deconectează</string>
+    <string name="sync_conflicts_title">Conflicte de versiune</string>
+    <string name="sync_conflict_keep_local">Păstrează local</string>
+    <string name="sync_conflict_use_server">Folosește serverul</string>
+    <string name="sync_cancel">Anulează</string>
+    <string name="sync_save_server">Salvează adresa</string>
+    <string name="sync_test_connection">Test conexiune</string>
+    <string name="sync_test_ok">Serverul răspunde.</string>
+    <string name="sync_test_fail">Serverul nu răspunde: %1$s</string>
+    <string name="sync_offline_note">Înregistrarea nu depinde de server. Modificările se păstrează local și se trimit când serverul revine.</string>
+    <string name="sync_no_e2ee">Fără E2EE în v1: serverul poate citi metadatele și audio-ul sincronizat. Folosește doar serverul tău.</string>
+
+    <string name="trash_title">Coș de recuperare</string>
+    <string name="trash_open">Coș</string>
+    <string name="trash_empty">Coșul este gol.</string>
+    <string name="trash_restore">Restaurează</string>
+    <string name="trash_deleted_at">Șters la %1$s</string>
+    <string name="trash_restored">Lecția a fost restaurată.</string>
+    <string name="library_trash">Coș (%1$d)</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Instrumented tests only: the emulator reaches the host API through
+         10.0.2.2 over plain HTTP. Release builds never allow cleartext. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The test APK targets the compile SDK (37), so Android 17's local network
+         protection gate applies even though the app targets 36. The test grants
+         this at runtime before talking to 10.0.2.2. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <application android:usesCleartextTraffic="true" />
+</manifest>

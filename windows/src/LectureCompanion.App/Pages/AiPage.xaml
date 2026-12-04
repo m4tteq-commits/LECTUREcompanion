@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="LectureCompanion.App.Pages.AiPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ScrollViewer>
+        <StackPanel MaxWidth="1180" Spacing="16" Padding="32,24,32,40">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="AI local" Style="{StaticResource PageTitleStyle}" />
+                    <TextBlock
+                        Text="Transcriere ASR, modele locale și generare structurată a lecțiilor. Totul rulează pe acest calculator."
+                        Style="{StaticResource MutedTextStyle}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                    <Button Content="Actualizează" Click="Refresh_Click" />
+                    <Button Content="Pornește engine-ul" Click="StartEngine_Click" />
+                </StackPanel>
+            </Grid>
+
+            <InfoBar
+                Severity="Error"
+                IsOpen="{Binding HasError, Mode=OneWay}"
+                IsClosable="False"
+                Title="AI local"
+                Message="{Binding ErrorMessage}" />
+            <InfoBar
+                Severity="Success"
+                IsOpen="{Binding HasStatus, Mode=OneWay}"
+                IsClosable="True"
+                Title="Stare"
+                Message="{Binding StatusMessage}" />
+            <ProgressRing IsActive="{Binding IsBusy, Mode=OneWay}" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" Height="24" Width="24" HorizontalAlignment="Left" />
+
+            <InfoBar
+                Severity="Informational"
+                IsOpen="True"
+                IsClosable="False"
+                Title="Fără cloud, fără telemetrie"
+                Message="Niciun audio, transcript sau prompt nu părăsește acest calculator. Modelele se descarcă doar după confirmarea ta, din sursele allowlisted din catalog, cu verificare SHA-256." />
+
+            <Grid ColumnSpacing="14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Hardware detectat" Style="{StaticResource SectionTitleStyle}" />
+                            <Border Grid.Column="1" Style="{StaticResource PillStyle}">
+                                <TextBlock Text="{Binding EngineStatus}" FontSize="12" />
+                            </Border>
+                        </Grid>
+                        <Grid ColumnSpacing="18" RowSpacing="6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="CPU" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding CpuText}" Style="{StaticResource MutedTextStyle}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="2">
+                                <TextBlock Text="RAM" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding RamText}" Style="{StaticResource MutedTextStyle}" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="1" Spacing="2">
+                                <TextBlock Text="GPU" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding GpuText}" Style="{StaticResource MutedTextStyle}" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2">
+                                <TextBlock Text="VRAM" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding VramText}" Style="{StaticResource MutedTextStyle}" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="2" Spacing="2">
+                                <TextBlock Text="Runtime" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding CudaText}" Style="{StaticResource MutedTextStyle}" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="2" Grid.Column="1" Spacing="2">
+                                <TextBlock Text="Sistem" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding OsText}" Style="{StaticResource MutedTextStyle}" />
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Text="{Binding EngineDetail}" Style="{StaticResource MutedTextStyle}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Profil AI" Style="{StaticResource SectionTitleStyle}" />
+                        <ComboBox
+                            ItemsSource="{Binding Profiles}"
+                            DisplayMemberPath="Label"
+                            SelectedIndex="{Binding SelectedProfileIndex, Mode=TwoWay}" />
+                        <TextBlock Text="{Binding ProfileNote}" Style="{StaticResource MutedTextStyle}" />
+                        <TextBlock Text="{Binding InstalledSummary}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding StorageText}" Style="{StaticResource MutedTextStyle}" />
+                        <TextBlock
+                            Text="Profilul este o preferință. Aplicația nu descarcă singură modelele profilului; fiecare descărcare cere confirmare."
+                            Style="{StaticResource MutedTextStyle}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Modele" Style="{StaticResource SectionTitleStyle}" />
+                        <TextBlock Grid.Column="1" Text="Catalog allowlisted · SHA-256" Style="{StaticResource MutedTextStyle}" />
+                    </Grid>
+
+                    <ListView ItemsSource="{Binding Models}" SelectionMode="None" MaxHeight="540">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource CardStyle}" Margin="0,0,0,10">
+                                    <StackPanel Spacing="6">
+                                        <Grid ColumnSpacing="10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Spacing="2">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                    <Border Style="{StaticResource PillStyle}">
+                                                        <TextBlock Text="{Binding RoleText}" FontSize="11" />
+                                                    </Border>
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding Description}" Style="{StaticResource MutedTextStyle}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top">
+                                                <Button Content="Descarcă" Click="Install_Click" Visibility="{Binding CanInstall, Converter={StaticResource BoolToVisibility}}" />
+                                                <Button Content="Șterge" Click="Delete_Click" Visibility="{Binding CanDelete, Converter={StaticResource BoolToVisibility}}" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <TextBlock Text="{Binding SizeLabel}" Style="{StaticResource MutedTextStyle}" />
+                                        <TextBlock Text="{Binding LicenseLabel}" Style="{StaticResource MutedTextStyle}" />
+                                        <TextBlock Text="{Binding LanguageLabel}" Style="{StaticResource MutedTextStyle}" />
+                                        <TextBlock Text="{Binding SourceLabel}" Style="{StaticResource MutedTextStyle}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{Binding IsDownloading, Converter={StaticResource BoolToVisibility}}">
+                                            <ProgressBar Value="{Binding Progress}" Maximum="100" Width="320" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding StatusText}" Style="{StaticResource MutedTextStyle}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding StatusText}" FontWeight="SemiBold" Visibility="{Binding IsDownloading, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}" />
+                                        <TextBlock Text="{Binding Error}" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Style="{StaticResource MutedTextStyle}" Visibility="{Binding Error, Converter={StaticResource NullToVisibility}}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Coadă persistentă" Style="{StaticResource SectionTitleStyle}" />
+                        <TextBlock Grid.Column="1" Text="se reia după restart" Style="{StaticResource MutedTextStyle}" />
+                    </Grid>
+                    <ListView ItemsSource="{Binding Jobs}" SelectionMode="None" MaxHeight="420">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource CardStyle}" Margin="0,0,0,10">
+                                    <StackPanel Spacing="6">
+                                        <Grid ColumnSpacing="10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Spacing="2">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <TextBlock Text="{Binding KindText}" FontWeight="SemiBold" />
+                                                    <Border Style="{StaticResource PillStyle}">
+                                                        <TextBlock Text="{Binding StateText}" FontSize="11" />
+                                                    </Border>
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding LectureTitle}" Style="{StaticResource MutedTextStyle}" Visibility="{Binding LectureTitle, Converter={StaticResource NullToVisibility}}" />
+                                                <TextBlock Text="{Binding StageText}" Style="{StaticResource MutedTextStyle}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top">
+                                                <Button Content="Pauză" Click="Pause_Click" Visibility="{Binding CanPause, Converter={StaticResource BoolToVisibility}}" />
+                                                <Button Content="Reia" Click="Resume_Click" Visibility="{Binding CanResume, Converter={StaticResource BoolToVisibility}}" />
+                                                <Button Content="Reîncearcă" Click="Retry_Click" Visibility="{Binding CanRetry, Converter={StaticResource BoolToVisibility}}" />
+                                                <Button Content="Anulează" Click="Cancel_Click" Visibility="{Binding CanCancel, Converter={StaticResource BoolToVisibility}}" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <Grid ColumnSpacing="10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <ProgressBar Value="{Binding Progress}" Maximum="100" />
+                                            <TextBlock Grid.Column="1" Text="{Binding ProgressText}" Style="{StaticResource MutedTextStyle}" VerticalAlignment="Center" />
+                                        </Grid>
+                                        <TextBlock Text="{Binding DateText}" Style="{StaticResource MutedTextStyle}" />
+                                        <TextBlock Text="{Binding Error}" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Style="{StaticResource MutedTextStyle}" Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <TextBlock
+                        Text="Niciun job. Pornește o transcriere din detaliul lecției sau instalează un model."
+                        Style="{StaticResource MutedTextStyle}"
+                        Visibility="{Binding HasJobs, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Reguli de siguranță" Style="{StaticResource SectionTitleStyle}" />
+                    <TextBlock TextWrapping="Wrap" Style="{StaticResource MutedTextStyle}"
+                        Text="Engine-ul ascultă exclusiv pe 127.0.0.1 și cere cheia locală protejată cu DPAPI. Descărcarea modelelor este permisă doar pentru intrările din catalog; nu există URL arbitrar, fallback cloud, telemetrie sau crash reporting extern. Logurile conțin doar metadate tehnice, fără text de curs." />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

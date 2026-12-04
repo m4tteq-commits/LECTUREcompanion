@@ -1,0 +1,132 @@
+﻿ControlType.Custom | NavView | 
+ControlType.Button | NavigationViewBackButton | Înapoi
+ControlType.Button | TogglePaneButton | Închidere navigare
+ControlType.Text | PaneTitleTextBlock | 
+ControlType.Window | PaneRoot | 
+ControlType.Pane | MenuItemsScrollViewer | 
+ControlType.Group | MenuItemsHost | 
+ControlType.ListItem |  | Panou
+ControlType.ListItem |  | Bibliotecă
+ControlType.ListItem |  | Materii
+ControlType.ListItem |  | Studiu
+ControlType.ListItem |  | Sincronizare
+ControlType.ListItem |  | Asistent
+ControlType.Pane | FooterItemsScrollViewer | 
+ControlType.Group | FooterMenuItemsHost | 
+ControlType.ListItem |  | AI local
+ControlType.ListItem |  | Setări
+ControlType.Text |  | Panou
+ControlType.Text |  | Biblioteca ta locală, sincronizarea ZimaOS și starea spațiului de lucru.
+ControlType.Button |  | Sincronizează
+ControlType.Button |  | Importă audio
+ControlType.Text |  | Materii active
+ControlType.Text |  | 4
+ControlType.Text |  | Lecții
+ControlType.Text |  | 7
+ControlType.Text |  | Notițe
+ControlType.Text |  | 7
+ControlType.Text |  | Spațiu liber
+ControlType.Text |  | 239,7 GB
+ControlType.Text |  | 2,6 MB
+ControlType.Text |  | Înregistrări noi
+ControlType.Text |  | 0
+ControlType.Text |  | ultimele 7 zile
+ControlType.Text |  | Sincronizare ZimaOS
+ControlType.Text |  | Sincronizat
+ControlType.Text |  | Ultima sincronizare: 24 nov. 2026, 21:31
+ControlType.Text |  | https://192.168.1.134:18443
+ControlType.Text |  | Windows — M4TTEQ · 0 operații în coadă · 0 audio în așteptare
+ControlType.Button |  | Deschide sincronizarea
+ControlType.Button |  | Bibliotecă
+ControlType.Text |  | Asistent AI local
+ControlType.Text |  | Motorul AI local este disponibil; starea modelelor și a joburilor este în pagina „AI local”.
+ControlType.Text |  | Transcrierea și lecția se generează local, pe stația Windows. Instalarea modelelor cere confirmare explicită; audio-ul, transcriptul și prompturile nu părăsesc dispozitivul.
+ControlType.Text |  | Procesare locală. Nicio înregistrare nu părăsește rețeaua ta.
+ControlType.Text |  | Ultimele lecții
+ControlType.Button |  | Toată biblioteca
+ControlType.List | RecentList | 
+ControlType.ListItem |  | LectureCard { Id = 01a20f50-0000-7000-8000-000000000001, Title = Curs demo - arbori binari (TTS), CourseName = Fără materie, RecordedAt = 1795553246482, DurationMs = 70490, HasAudio = True, PendingAudio = False, Archived = False, IsDuplicate = False, SyncLabel = Local, SyncDetail = Nu a fost încă trimis la server, NoteCount = 0, BookmarkCount = 0, Tags = , DateText = 24 nov. 2026, 22:47, DurationText = 1:10, TagsText = , HasTags = False, AudioBadge = Audio local, NoteSummary = 0 notițe · 0 marcaje, IsPending = True }
+ControlType.Text |  | Curs demo - arbori binari (TTS)
+ControlType.Text |  | Fără materie
+ControlType.Text |  | 24 nov. 2026, 22:47
+ControlType.Text |  | ·
+ControlType.Text |  | 1:10
+ControlType.Text |  | ·
+ControlType.Text |  | Audio local
+ControlType.Text |  | Local
+ControlType.Text |  | 0 notițe · 0 marcaje
+ControlType.ListItem |  | LectureCard { Id = 01a20f04-9ee9-796c-93fe-cb51bc27054f, Title = Lecție locală Windows, CourseName = Seminar Windows Faza 4, RecordedAt = 1795548287235, DurationMs = 0, HasAudio = False, PendingAudio = False, Archived = False, IsDuplicate = False, SyncLabel = Sincronizat, SyncDetail = rev 1, NoteCount = 1, BookmarkCount = 1, Tags = , DateText = 24 nov. 2026, 21:24, DurationText = —, TagsText = , HasTags = False, AudioBadge = Fără audio, NoteSummary = 1 notiță · 1 marcaj, IsPending = False }
+ControlType.Text |  | Lecție locală Windows
+ControlType.Text |  | Seminar Windows Faza 4
+ControlType.Text |  | 24 nov. 2026, 21:24
+ControlType.Text |  | ·
+ControlType.Text |  | —
+ControlType.Text |  | ·
+ControlType.Text |  | Fără audio
+ControlType.Text |  | Sincronizat
+ControlType.Text |  | 1 notiță · 1 marcaj
+ControlType.ListItem |  | LectureCard { Id = 01a20ece-b49a-75b5-a6c1-d96c11f53d46, Title = Conflict local, CourseName = ZimaOS 3bda60e6, RecordedAt = 1795544757401, DurationMs = 2000, HasAudio = True, PendingAudio = False, Archived = False, IsDuplicate = False, SyncLabel = Sincronizat, SyncDetail = rev 3, NoteCount = 2, BookmarkCount = 1, Tags = , DateText = 24 nov. 2026, 20:25, DurationText = 0:02, TagsText = , HasTags = False, AudioBadge = Audio local, NoteSummary = 2 notițe · 1 marcaj, IsPending = False }
+ControlType.Text |  | Conflict local
+ControlType.Text |  | ZimaOS 3bda60e6
+ControlType.Text |  | 24 nov. 2026, 20:25
+ControlType.Text |  | ·
+ControlType.Text |  | 0:02
+ControlType.Text |  | ·
+ControlType.Text |  | Audio local
+ControlType.Text |  | Sincronizat
+ControlType.Text |  | 2 notițe · 1 marcaj
+ControlType.ListItem |  | LectureCard { Id = 01a20ecc-fe03-72e8-8d52-a7d64897a297, Title = Conflict local, CourseName = ZimaOS df8231ad, RecordedAt = 1795544645122, DurationMs = 2000, HasAudio = True, PendingAudio = False, Archived = False, IsDuplicate = False, SyncLabel = Sincronizat, SyncDetail = rev 3, NoteCount = 2, BookmarkCount = 0, Tags = , DateText = 24 nov. 2026, 20:24, DurationText = 0:02, TagsText = , HasTags = False, AudioBadge = Audio local, NoteSummary = 2 notițe · 0 marcaje, IsPending = False }
+ControlType.Text |  | Conflict local
+ControlType.Text |  | ZimaOS df8231ad
+ControlType.Text |  | 24 nov. 2026, 20:24
+ControlType.Text |  | ·
+ControlType.Text |  | 0:02
+ControlType.Text |  | ·
+ControlType.Text |  | Audio local
+ControlType.Text |  | Sincronizat
+ControlType.Text |  | 2 notițe · 0 marcaje
+ControlType.ListItem |  | LectureCard { Id = 01a20ecc-5962-7260-b18e-e999a5c8c449, Title = Range 401b9e7d, CourseName = Fără materie, RecordedAt = 1795544602878, DurationMs = 1000, HasAudio = True, PendingAudio = False, Archived = False, IsDuplicate = False, SyncLabel = Sincronizat, SyncDetail = rev 1, NoteCount = 0, BookmarkCount = 0, Tags = , DateText = 24 nov. 2026, 20:23, DurationText = 0:01, TagsText = , HasTags = False, AudioBadge = Audio local, NoteSummary = 0 notițe · 0 marcaje, IsPending = False }
+ControlType.Text |  | Range 401b9e7d
+ControlType.Text |  | Fără materie
+ControlType.Text |  | 24 nov. 2026, 20:23
+ControlType.Text |  | ·
+ControlType.Text |  | 0:01
+ControlType.Text |  | ·
+ControlType.Text |  | Audio local
+ControlType.Text |  | Sincronizat
+ControlType.Text |  | 0 notițe · 0 marcaje
+ControlType.ListItem |  | LectureCard { Id = 01a20ecb-3b48-738a-9ad5-0f7b6003f26a, Title = Range 6c5fbe93, CourseName = Fără materie, RecordedAt = 1795544529636, DurationMs = 1000, HasAudio = True, PendingAudio = False, Archived = False, IsDuplicate = False, SyncLabel = Sincronizat, SyncDetail = rev 1, NoteCount = 0, BookmarkCount = 0, Tags = , DateText = 24 nov. 2026, 20:22, DurationText = 0:01, TagsText = , HasTags = False, AudioBadge = Audio local, NoteSummary = 0 notițe · 0 marcaje, IsPending = False }
+ControlType.Text |  | Range 6c5fbe93
+ControlType.Text |  | Fără materie
+ControlType.Text |  | 24 nov. 2026, 20:22
+ControlType.Text |  | ·
+ControlType.Text |  | 0:01
+ControlType.Text |  | ·
+ControlType.Text |  | Audio local
+ControlType.Text |  | Sincronizat
+ControlType.Text |  | 0 notițe · 0 marcaje
+ControlType.ListItem |  | LectureCard { Id = 01a20ec6-de31-7c75-92ce-cf7faecf8752, Title = Conflict local, CourseName = ZimaOS 20fddcbf, RecordedAt = 1795544243760, DurationMs = 2000, HasAudio = True, PendingAudio = False, Archived = False, IsDuplicate = False, SyncLabel = Sincronizat, SyncDetail = rev 3, NoteCount = 2, BookmarkCount = 0, Tags = , DateText = 24 nov. 2026, 20:17, DurationText = 0:02, TagsText = , HasTags = False, AudioBadge = Audio local, NoteSummary = 2 notițe · 0 marcaje, IsPending = False }
+ControlType.Text |  | Conflict local
+ControlType.Text |  | ZimaOS 20fddcbf
+ControlType.Text |  | 24 nov. 2026, 20:17
+ControlType.Text |  | ·
+ControlType.Text |  | 0:02
+ControlType.Text |  | ·
+ControlType.Text |  | Audio local
+ControlType.Text |  | Sincronizat
+ControlType.Text |  | 2 notițe · 0 marcaje
+ControlType.Text |  | Materii
+ControlType.ListItem |  | CourseRow { Id = 01a20f04-7c35-7ce3-b332-31e021972755, Title = Seminar Windows Faza 4, Code = WIN4, Professor = Test Local, Semester = 2026-2027, Tags = , Archived = False, LectureCount = 1, NoteCount = 1, Subtitle = Test Local · WIN4 · 2026-2027, Counts = 1 lecție · 1 notiță }
+ControlType.Text |  | Seminar Windows Faza 4
+ControlType.Text |  | 1 lecție · 1 notiță
+ControlType.ListItem |  | CourseRow { Id = 01a20ec6-de30-7799-8d82-91448acea523, Title = ZimaOS 20fddcbf, Code = Z3, Professor = , Semester = , Tags = , Archived = False, LectureCount = 1, NoteCount = 2, Subtitle = Z3, Counts = 1 lecție · 2 notițe }
+ControlType.Text |  | ZimaOS 20fddcbf
+ControlType.Text |  | 1 lecție · 2 notițe
+ControlType.ListItem |  | CourseRow { Id = 01a20ece-b499-7c98-ab01-e53e1caa3108, Title = ZimaOS 3bda60e6, Code = Z3, Professor = , Semester = , Tags = , Archived = False, LectureCount = 1, NoteCount = 2, Subtitle = Z3, Counts = 1 lecție · 2 notițe }
+ControlType.Text |  | ZimaOS 3bda60e6
+ControlType.Text |  | 1 lecție · 2 notițe
+ControlType.ListItem |  | CourseRow { Id = 01a20ecc-fe02-7222-889e-67cbd8afb9af, Title = ZimaOS df8231ad, Code = Z3, Professor = , Semester = , Tags = , Archived = False, LectureCount = 1, NoteCount = 2, Subtitle = Z3, Counts = 1 lecție · 2 notițe }
+ControlType.Text |  | ZimaOS df8231ad
+ControlType.Text |  | 1 lecție · 2 notițe
+ControlType.Button |  | Gestionează materiile
+ControlType.ScrollBar | VerticalScrollBar | Vertical

@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shared -->
+    <string name="capture_offline_badge">Disponibil offline</string>
+    <string name="capture_consent_note">Înregistrează doar cu acordul necesar și respectă regulile instituției.</string>
+    <string name="capture_storage_free">Spațiu liber: %1$s</string>
+    <string name="capture_storage_low">Spațiu insuficient pentru o înregistrare sigură. Eliberează cel puțin %1$s.</string>
+    <string name="capture_storage_checking">Se verifică spațiul local…</string>
+    <string name="capture_cancel">Anulează</string>
+    <string name="capture_save">Salvează</string>
+    <string name="capture_delete">Șterge</string>
+    <string name="capture_close">Închide</string>
+
+    <!-- Permissions -->
+    <string name="permission_mic_title">Permisiune microfon</string>
+    <string name="permission_mic_body">Lecture Companion are nevoie de microfon pentru a înregistra cursul. Indicatorul rămâne vizibil în timpul înregistrării, iar notificarea persistentă permite pauză și oprire.</string>
+    <string name="permission_grant">Continuă</string>
+    <string name="permission_cancel">Renunță</string>
+    <string name="permission_open_settings">Deschide setările</string>
+
+    <!-- Home -->
+    <string name="home_record">Înregistrează cursul</string>
+    <string name="home_subtitle_capture">Înregistrare audio locală, notițe și marcaje pentru cursurile tale.</string>
+    <string name="home_course_hint">Alege materia înainte de a porni. Poți schimba titlul mai târziu.</string>
+    <string name="home_recent_hint">Ultimele lecții salvate pe acest telefon.</string>
+    <string name="home_recovery_failed">Verificarea înregistrărilor a eșuat</string>
+    <string name="home_recovery_failed_body">Aplicația poate înregistra în continuare, dar fișierele parțiale nu au fost verificate. Repornește aplicația pentru o nouă încercare.</string>
+    <string name="home_recording_active">Înregistrare în curs</string>
+    <string name="home_open_recording">Deschide înregistrarea</string>
+    <string name="home_course">Materie</string>
+    <string name="home_no_course">Fără materie</string>
+    <string name="home_manage_courses">Materii</string>
+    <string name="home_title_hint">Titlu curs (opțional)</string>
+    <string name="home_recent">Cursuri recente</string>
+    <string name="home_see_library">Vezi biblioteca</string>
+    <string name="home_recovery_title">Înregistrări recuperate</string>
+    <string name="home_recovery_body">Segmente recuperate: %1$d. Lecții marcate întrerupte: %2$d. Doar datele scrise pe disc au fost recuperate.</string>
+    <string name="home_hyperos">Ghid HyperOS</string>
+    <string name="home_permission_denied">Fără permisiune de microfon nu se poate înregistra. Acordă permisiunea din setările aplicației.</string>
+    <string name="home_notifications_denied">Notificările sunt oprite. Înregistrarea continuă, dar notificarea persistentă poate fi ascunsă de sistem.</string>
+    <string name="home_start_failed">Înregistrarea nu a putut porni: %1$s</string>
+    <string name="home_recovery_wait">Se verifică înregistrările anterioare…</string>
+    <string name="home_dismiss">Am înțeles</string>
+    <string name="home_starting">Se pregătește înregistrarea…</string>
+
+    <!-- Recording -->
+    <string name="recording_title">Înregistrare</string>
+    <string name="recording_status_preparing">Se pregătește microfonul…</string>
+    <string name="recording_status_recording">Se înregistrează</string>
+    <string name="recording_status_paused">În pauză</string>
+    <string name="recording_status_finalizing">Se salvează…</string>
+    <string name="recording_status_ready">Finalizat</string>
+    <string name="recording_status_error">Eroare</string>
+    <string name="recording_pause">Pauză</string>
+    <string name="recording_resume">Reia</string>
+    <string name="recording_stop">Oprește</string>
+    <string name="recording_quick_note">Notiță rapidă</string>
+    <string name="recording_quick_note_hint">Scrie o idee fără să oprești înregistrarea</string>
+    <string name="recording_add_note">Adaugă notiță</string>
+    <string name="recording_bookmark_types">Marcaje rapide</string>
+    <string name="recording_bookmark_added">Marcaj „%1$s” adăugat la %2$s</string>
+    <string name="recording_note_added">Notiță adăugată la %1$s</string>
+    <string name="recording_note_empty">Scrie mai întâi notița.</string>
+    <string name="recording_timeline">În timpul cursului</string>
+    <string name="recording_no_notes">Nicio notiță încă.</string>
+    <string name="recording_no_bookmarks">Niciun marcaj încă.</string>
+    <string name="recording_paused_focus">Înregistrarea a fost pusă automat în pauză: altă aplicație a preluat audio focus. Reia manual.</string>
+    <string name="recording_paused_silenced">Sistemul a silenționat microfonul. Înregistrarea a fost pusă în pauză. Reia manual.</string>
+    <string name="recording_not_active">Această înregistrare nu mai este activă. Segmentele salvate pot fi consultate în lecție.</string>
+    <string name="recording_open_lecture">Deschide lecția</string>
+    <string name="recording_segment_count">Segmente: %1$d</string>
+    <string name="recording_finalizing_body">Se finalizează ultimul segment și se creează fișierul M4A. Nu închide aplicația.</string>
+    <string name="recording_ready_redirect">Înregistrare finalizată. Se deschide lecția…</string>
+    <string name="recording_error_retry">Încearcă din nou</string>
+    <string name="recording_error_permission">Permisiunea de microfon a fost refuzată sau revocată. Înregistrarea s-a oprit; segmentele anterioare sunt păstrate.</string>
+    <string name="recording_error_mic_busy">Microfonul este folosit de altă aplicație. Închide aplicația care îl folosește și încearcă din nou.</string>
+    <string name="recording_error_out_of_space">Spațiu insuficient. Înregistrarea s-a oprit controlat; fișierele existente nu au fost șterse.</string>
+    <string name="recording_error_focus">Audio focus a fost pierdut. Reia manual când este sigur.</string>
+    <string name="recording_error_silenced">Microfonul a fost silenționat de sistem. Reia manual.</string>
+    <string name="recording_error_codec">Eroare a codecului audio. Segmentele finalizate sunt păstrate.</string>
+    <string name="recording_error_io">Eroare de scriere pe disc. Segmentele finalizate sunt păstrate.</string>
+    <string name="recording_error_service">Serviciul de înregistrare nu a pornit. Încearcă din nou din aplicația deschisă.</string>
+    <string name="recording_waveform_hint">Microfonul este activ. Indicatorul rămâne vizibil în bara de notificări.</string>
+    <string name="recording_mic_active">Microfon activ</string>
+    <string name="recording_note_saved_at">la %1$s</string>
+    <string name="recording_bookmark_saved_at">la %1$s</string>
+
+    <!-- Bookmark types -->
+    <string name="bookmark_important">Important</string>
+    <string name="bookmark_question">Întrebare</string>
+    <string name="bookmark_unclear">Neclar</string>
+    <string name="bookmark_exam">Examen</string>
+    <string name="bookmark_homework">Temă</string>
+    <string name="bookmark_free_note">Notă liberă</string>
+
+    <!-- Lecture detail / after lecture -->
+    <string name="lecture_detail_title">Lecție</string>
+    <string name="lecture_meta_course">Materie</string>
+    <string name="lecture_meta_date">Data</string>
+    <string name="lecture_meta_duration">Durată</string>
+    <string name="lecture_meta_state">Stare locală</string>
+    <string name="lecture_state_draft">Ciornă</string>
+    <string name="lecture_state_recording">În înregistrare</string>
+    <string name="lecture_state_recorded">Înregistrat local</string>
+    <string name="lecture_state_transcribed">Transcris</string>
+    <string name="lecture_state_ready">Pregătit</string>
+    <string name="lecture_state_archived">Arhivat</string>
+    <string name="lecture_state_interrupted">Întrerupt</string>
+    <string name="lecture_not_found">Lecția nu a fost găsită.</string>
+    <string name="lecture_local_ok">Salvat local. Fișier redabil: %1$s</string>
+    <string name="lecture_local_m4a">M4A derivat disponibil</string>
+    <string name="lecture_local_no_m4a">M4A indisponibil; segmentele ADTS sunt păstrate</string>
+    <string name="lecture_interrupted_warning">Înregistrarea a fost întreruptă. Au fost recuperate doar datele scrise pe disc; audio-ul din bufferul pierdut nu poate fi recuperat.</string>
+    <string name="lecture_play">Redă înregistrarea</string>
+    <string name="lecture_play_stop">Oprește redarea</string>
+    <string name="lecture_playing_at">%1$s / %2$s</string>
+    <string name="lecture_final_note">Observație finală</string>
+    <string name="lecture_final_note_hint">Adaugă o concluzie după curs</string>
+    <string name="lecture_save_final_note">Salvează observația</string>
+    <string name="lecture_attach_photo">Atașează o fotografie</string>
+    <string name="lecture_replace_photo">Înlocuiește fotografia</string>
+    <string name="lecture_photo_attached">Fotografie atașată</string>
+    <string name="lecture_photo_error">Fotografia nu a putut fi atașată.</string>
+    <string name="lecture_rename">Redenumește</string>
+    <string name="lecture_rename_hint">Titlu nou</string>
+    <string name="lecture_move_course">Mută la materie</string>
+    <string name="lecture_no_course">Fără materie</string>
+    <string name="lecture_delete">Șterge lecția</string>
+    <string name="lecture_delete_confirm_title">Ștergi lecția?</string>
+    <string name="lecture_delete_confirm_body">Această acțiune șterge local notițele, marcajele, fotografia și fișierele audio. Nu poate fi anulată.</string>
+    <string name="lecture_delete_confirm">Șterge definitiv</string>
+    <string name="lecture_delete_active">Oprește înregistrarea înainte de a șterge lecția.</string>
+    <string name="lecture_notes">Notițe</string>
+    <string name="lecture_bookmarks">Marcaje</string>
+    <string name="lecture_segments">Segmente audio</string>
+    <string name="lecture_segment_row">%1$s • %2$s • SHA-256 %3$s…</string>
+    <string name="lecture_continue_recording">Continuă înregistrarea</string>
+    <string name="lecture_refresh_error">Starea locală nu a putut fi citită.</string>
+    <string name="lecture_final_note_saved">Observația a fost salvată.</string>
+    <string name="lecture_photo_saved">Fotografia a fost atașată.</string>
+    <string name="lecture_renamed">Titlul a fost actualizat.</string>
+    <string name="lecture_deleted">Lecția a fost ștearsă.</string>
+    <string name="lecture_play_error">Fișierul audio nu poate fi redat.</string>
+    <string name="lecture_no_notes">Nicio notiță.</string>
+    <string name="lecture_no_bookmarks">Niciun marcaj.</string>
+    <string name="lecture_no_segments">Niciun segment salvat.</string>
+    <string name="lecture_segment_count_local">Segmente pe disc: %1$d</string>
+    <string name="lecture_remux_error">Detaliu remux: %1$s</string>
+    <string name="note_kind_final">Observație finală</string>
+    <string name="segment_state_partial">Parțial</string>
+    <string name="segment_state_finalized">Finalizat</string>
+    <string name="segment_state_recovered">Recuperat</string>
+    <string name="segment_state_corrupt">Corupt</string>
+    <string name="lecture_loading">Se încarcă lecția…</string>
+    <string name="lecture_local_status_title">Stare salvare locală</string>
+    <string name="lecture_offline_note">Totul este stocat pe acest telefon. Sincronizarea nu este activă în această fază.</string>
+    <string name="lecture_delete_note">Notițele și marcajele pot fi șterse individual.</string>
+
+    <!-- Library -->
+    <string name="library_search_hint">Caută în titluri și materii</string>
+    <string name="library_subtitle">Toate lecțiile și notițele sunt pe acest telefon, fără internet.</string>
+    <string name="library_filter_all">Toate</string>
+    <string name="library_empty_body_new">Înregistrările salvate apar aici, împreună cu notițele și marcajele. Totul este disponibil offline.</string>
+    <string name="library_record_action">Înregistrează primul curs</string>
+    <plurals name="library_note_count">
+        <item quantity="one">%1$d notiță</item>
+        <item quantity="other">%1$d notițe</item>
+    </plurals>
+    <plurals name="library_bookmark_count">
+        <item quantity="one">%1$d marcaj</item>
+        <item quantity="other">%1$d marcaje</item>
+    </plurals>
+    <string name="library_no_results">Nicio lecție pentru filtrele alese.</string>
+
+    <!-- Courses -->
+    <string name="courses_title">Materii</string>
+    <string name="courses_subtitle">Materiile și lecțiile sunt locale; ștergerea unei materii nu șterge înregistrările.</string>
+    <string name="courses_add">Adaugă materie</string>
+    <string name="courses_edit">Editează materia</string>
+    <string name="courses_name">Nume materie</string>
+    <string name="courses_code">Cod (opțional)</string>
+    <string name="courses_professor">Profesor (opțional)</string>
+    <string name="courses_semester">Semestru (opțional)</string>
+    <string name="courses_empty">Nicio materie încă. Creează una pentru a organiza cursurile.</string>
+    <string name="courses_required">Numele materiei este obligatoriu.</string>
+    <string name="courses_delete_confirm_title">Ștergi materia?</string>
+    <string name="courses_delete_confirm_body">Lecțiile rămân salvate, dar nu vor mai avea materie asociată.</string>
+    <string name="courses_deleted">Materia a fost ștearsă; lecțiile au rămas salvate.</string>
+
+    <!-- HyperOS -->
+    <string name="hyperos_title">Configurare HyperOS</string>
+    <string name="hyperos_intro">HyperOS poate opri servicii de fundal. Pentru înregistrări lungi, setează manual:</string>
+    <string name="hyperos_step_battery">Setări → Aplicații → Lecture Companion → Economisire baterie → Fără restricții.</string>
+    <string name="hyperos_step_autostart">Setări → Aplicații → Lecture Companion → Autostart → Permite.</string>
+    <string name="hyperos_step_lock">Blochează aplicația în lista de aplicații recente (lock).</string>
+    <string name="hyperos_step_notifications">Permite notificările, ca indicatorul de înregistrare să rămână vizibil.</string>
+    <string name="hyperos_step_mic">Permite microfonul când aplicația este în uz.</string>
+    <string name="hyperos_no_bypass">Aplicația nu ocolește protecțiile sistemului și nu promite funcționarea fără aceste setări. Dacă HyperOS oprește serviciul, segmentele deja scrise rămân pe disc și sunt recuperate la următoarea pornire.</string>
+    <string name="hyperos_open_app_settings">Deschide setările aplicației</string>
+    <string name="hyperos_open_notification_settings">Deschide setările notificărilor</string>
+    <string name="hyperos_open_battery_settings">Deschide setările bateriei</string>
+    <string name="hyperos_device">Dispozitiv: %1$s</string>
+    <string name="hyperos_android">Android: %1$s</string>
+    <string name="hyperos_test_note">Testează pe telefon real: ecran blocat 30+ minute, apel, swipe din recents, force-stop și reboot. Emulatorul nu validează fiabilitatea microfonului.</string>
+
+    <!-- Settings additions -->
+    <string name="settings_recording_section">Înregistrare</string>
+    <string name="settings_segment_length">Lungime segment audio</string>
+    <string name="settings_segment_length_hint">5–30 minute. Segmentele scurte limitează pierderea la o cădere.</string>
+    <string name="settings_minutes">%1$d min</string>
+    <string name="settings_hyperos">Ghid HyperOS și permisiuni</string>
+    <string name="settings_storage_current">Spațiu liber acum: %1$s</string>
+    <string name="settings_storage_capture_note">Captura salvează în spațiul privat al aplicației. Directorul personalizat se activează într-o fază viitoare.</string>
+
+    <!-- Notification -->
+    <string name="recording_channel_name">Înregistrare curs</string>
+    <string name="recording_channel_description">Indicator persistent și acțiuni pentru înregistrarea în curs.</string>
+    <string name="notification_preparing_title">Se pregătește înregistrarea</string>
+    <string name="notification_recording_title">Înregistrare în curs</string>
+    <string name="notification_paused_title">Înregistrare în pauză</string>
+    <string name="notification_finalizing_title">Se salvează înregistrarea</string>
+    <string name="action_pause">Pauză</string>
+    <string name="action_resume">Reia</string>
+    <string name="action_stop">Oprește</string>
+</resources>

@@ -1,0 +1,32 @@
+{
+	# Internal CA is enough for a LAN-only deployment; the clients pin the
+	# SPKI SHA-256 fingerprint obtained during pairing.
+	#
+	# Do NOT use `auto_https off` here: it also skips certificate automation,
+	# so `tls internal` never issues a leaf certificate and every handshake
+	# fails with `no certificate available`. Redirects are what we want to
+	# disable, not automation itself.
+	auto_https disable_redirects
+	admin off
+	# Clients connecting to an IP literal do not send SNI. Point them at the
+	# certificate for the configured host so Caddy can select it.
+	default_sni {$LC_TLS_HOST:localhost}
+}
+
+https://{$LC_TLS_HOST:localhost}:8443 {
+	tls internal
+
+	encode zstd gzip
+
+	handle /healthz {
+		reverse_proxy api:8080
+	}
+
+	handle /readyz {
+		reverse_proxy api:8080
+	}
+
+	handle {
+		reverse_proxy api:8080
+	}
+}

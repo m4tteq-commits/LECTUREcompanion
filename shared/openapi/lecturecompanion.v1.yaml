@@ -1,0 +1,411 @@
+openapi: 3.1.0
+info:
+  title: Lecture Companion API
+  version: 0.1.0
+  summary: Contract v1 pentru sincronizarea dintre aplicații și serverul ZimaOS.
+  description: |
+    Contractul este sursa de adevăr pentru clienții Android și Windows.
+    În Faza 1 sunt implementate numai `/healthz`, `/readyz` și `/api/v1/version`.
+    Endpoint-urile marcate `x-implementation-status: planned` sunt contractate,
+    dar nu există în cod până în Faza 3.
+  contact:
+    name: Lecture Companion
+servers:
+  - url: https://{host}:{port}
+    description: Server local (LAN sau VPN). HTTP simplu doar în development explicit.
+    variables:
+      host:
+        default: 192.168.1.134
+        description: Hostname sau IP configurabil; nu se hardcodează în aplicații.
+      port:
+        default: "18443"
+        description: Portul HTTPS public (Caddy). PostgreSQL nu este expus.
+
+tags:
+  - name: health
+  - name: sync
+    description: Contract proiectat; implementare în Faza 3.
+  - name: blobs
+    description: Contract proiectat; implementare în Faza 3.
+  - name: pairing
+    description: Contract proiectat; implementare în Faza 3.
+
+paths:
+  /healthz:
+    get:
+      tags: [health]
+      operationId: getHealth
+      summary: Liveness probe.
+      responses:
+        "200":
+          description: Procesul răspunde.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+  /readyz:
+    get:
+      tags: [health]
+      operationId: getReady
+      summary: Readiness probe; verifică accesul la baza de date.
+      responses:
+        "200":
+          description: Serverul este pregătit.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        "503":
+          description: Serverul nu poate accesa baza de date.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+  /api/v1/version:
+    get:
+      tags: [health]
+      operationId: getVersion
+      summary: Versiunea serverului și a contractului API.
+      responses:
+        "200":
+          description: Versiune.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VersionResponse"
+
+  /api/v1/sync/pull:
+    get:
+      tags: [sync]
+      x-implementation-status: planned
+      operationId: pullChanges
+      summary: Trage modificările după un cursor.
+      security:
+        - deviceToken: []
+      parameters:
+        - name: since
+          in: query
+          required: false
+          schema:
+            type: string
+            description: Cursor opac returnat de server.
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 200
+      responses:
+        "200":
+          description: Pagină de modificări.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncPullResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/v1/sync/push:
+    post:
+      tags: [sync]
+      x-implementation-status: planned
+      operationId: pushChanges
+      summary: Trimite modificări idempotente.
+      security:
+        - deviceToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SyncPushRequest"
+      responses:
+        "200":
+          description: Rezultat per entitate.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncPushResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: Conflict de revizie; se creează copie de conflict locală.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+
+  /api/v1/blobs/{sha256}:
+    put:
+      tags: [blobs]
+      x-implementation-status: planned
+      operationId: uploadBlob
+      summary: Upload reluabil, content-addressed.
+      security:
+        - deviceToken: []
+      parameters:
+        - name: sha256
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[a-f0-9]{64}$"
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              contentEncoding: binary
+      responses:
+        "201":
+          description: Blob stocat sau deja prezent (idempotent).
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    get:
+      tags: [blobs]
+      x-implementation-status: planned
+      operationId: downloadBlob
+      summary: Descarcă un blob după hash.
+      security:
+        - deviceToken: []
+      parameters:
+        - name: sha256
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[a-f0-9]{64}$"
+      responses:
+        "200":
+          description: Conținutul blob-ului.
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                contentEncoding: binary
+        "404":
+          description: Blob inexistent.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/v1/pairing/request:
+    post:
+      tags: [pairing]
+      x-implementation-status: planned
+      operationId: requestPairing
+      summary: Dispozitivul cere un cod de asociere.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PairingRequest"
+      responses:
+        "202":
+          description: Cerere în așteptare; codul se afișează pe server.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PairingPending"
+  /api/v1/pairing/approve:
+    post:
+      tags: [pairing]
+      x-implementation-status: planned
+      operationId: approvePairing
+      summary: Utilizatorul aprobă asocierea pe server.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PairingApproval"
+      responses:
+        "200":
+          description: Token de dispozitiv emis o singură dată.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PairingToken"
+        "410":
+          description: Cod expirat sau deja folosit.
+
+components:
+  securitySchemes:
+    deviceToken:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
+
+  responses:
+    Unauthorized:
+      description: Token lipsă, invalid sau revocat.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+
+  schemas:
+    HealthResponse:
+      type: object
+      required: [status, service]
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum: [ok, ready, not_ready]
+        service:
+          type: string
+
+    VersionResponse:
+      type: object
+      required: [name, version, api]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+        version:
+          type: string
+        api:
+          type: string
+          const: v1
+
+    ProblemDetails:
+      type: object
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+
+    SyncEnvelope:
+      type: object
+      required: [entity_type, entity_id, rev, updated_at, payload]
+      additionalProperties: false
+      properties:
+        entity_type:
+          type: string
+          enum: [course, lecture, note, bookmark, recording_segment]
+        entity_id:
+          type: string
+          pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        rev:
+          type: integer
+          minimum: 1
+        base_rev:
+          type: integer
+          minimum: 0
+        updated_at:
+          type: integer
+          description: Unix epoch milliseconds.
+        deleted_at:
+          type: [integer, "null"]
+        payload:
+          type: object
+
+    SyncPullResponse:
+      type: object
+      required: [changes, next_cursor]
+      additionalProperties: false
+      properties:
+        changes:
+          type: array
+          items:
+            $ref: "#/components/schemas/SyncEnvelope"
+        next_cursor:
+          type: [string, "null"]
+
+    SyncPushRequest:
+      type: object
+      required: [device_id, changes]
+      additionalProperties: false
+      properties:
+        device_id:
+          type: string
+        changes:
+          type: array
+          maxItems: 500
+          items:
+            $ref: "#/components/schemas/SyncEnvelope"
+
+    SyncPushResponse:
+      type: object
+      required: [results]
+      additionalProperties: false
+      properties:
+        results:
+          type: array
+          items:
+            type: object
+            required: [entity_type, entity_id, status]
+            properties:
+              entity_type:
+                type: string
+              entity_id:
+                type: string
+              status:
+                type: string
+                enum: [applied, conflict, rejected]
+              rev:
+                type: integer
+
+    PairingRequest:
+      type: object
+      required: [device_name, platform]
+      additionalProperties: false
+      properties:
+        device_name:
+          type: string
+          maxLength: 200
+        platform:
+          type: string
+          enum: [android, windows]
+
+    PairingPending:
+      type: object
+      required: [request_id, expires_in_seconds]
+      additionalProperties: false
+      properties:
+        request_id:
+          type: string
+        expires_in_seconds:
+          type: integer
+          minimum: 30
+          maximum: 900
+
+    PairingApproval:
+      type: object
+      required: [request_id, code]
+      additionalProperties: false
+      properties:
+        request_id:
+          type: string
+        code:
+          type: string
+          pattern: "^[0-9]{6}$"
+
+    PairingToken:
+      type: object
+      required: [device_id, token, server_certificate_fingerprint]
+      additionalProperties: false
+      properties:
+        device_id:
+          type: string
+        token:
+          type: string
+          description: Token opac; se afișează o singură dată și se păstrează în Keystore/DPAPI.
+        server_certificate_fingerprint:
+          type: string
+          description: |
+            SPKI SHA-256 (base64) al **CA-ului intern** care semnează certificatul
+            serverului; se fixează la pairing. Certificatul leaf se reînnoiește
+            automat (~12 h) cu cheie nouă, deci pinning-ul pe leaf ar cere
+            re-pairing; pinning-ul pe CA rămâne stabil până la rotația CA.

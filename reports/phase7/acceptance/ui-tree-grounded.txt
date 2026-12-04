@@ -1,0 +1,62 @@
+﻿ControlType.Custom | NavView |  | 0,29,1920,991
+ControlType.Button | NavigationViewBackButton | Înapoi | 5,37,55,45
+ControlType.Button | TogglePaneButton | Închidere navigare | 5,87,55,45
+ControlType.Text | PaneTitleTextBlock |  | Infinity,Infinity,-Infinity,-Infinity
+ControlType.Window | PaneRoot |  | 0,29,275,991
+ControlType.Pane | MenuItemsScrollViewer |  | 0,134,275,776
+ControlType.Group | MenuItemsHost |  | 5,137,265,295
+ControlType.ListItem |  | Panou | 5,137,265,45
+ControlType.ListItem |  | Bibliotecă | 5,187,265,45
+ControlType.ListItem |  | Materii | 5,237,265,45
+ControlType.ListItem |  | Studiu | 5,287,265,45
+ControlType.ListItem |  | Sincronizare | 5,337,265,45
+ControlType.ListItem |  | Asistent | 5,387,265,45
+ControlType.Pane | FooterItemsScrollViewer |  | 0,915,275,100
+ControlType.Group | FooterMenuItemsHost |  | 5,918,265,95
+ControlType.ListItem |  | AI local | 5,918,265,45
+ControlType.ListItem |  | Setări | 5,968,265,45
+ControlType.Text |  | Asistent | 316,60,400,50
+ControlType.Text |  | Întreabă lecțiile tale, cu citări locale. Vocea și răspunsurile rămân pe acest calculator. | 316,115,400,44
+ControlType.Text |  | Conversații | 339,197,280,40
+ControlType.Button |  | Nouă | 619,197,73,40
+ControlType.ListItem |  | LectureCompanion.App.ViewModels.AssistantConversationRow | 339,247,352,56
+ControlType.Text |  | Ce este un arbore binar de căutare? | 359,252,317,23
+ControlType.Text |  | 2 mesaje · 03 dec. 2026, 21:36 | 359,277,317,21
+ControlType.Button |  | Arhivează / Reactivează | 339,314,211,40
+ControlType.Button |  | Șterge | 560,314,79,40
+ControlType.Text |  | Context | 339,415,353,32
+ControlType.ComboBox |  | Caută în | 334,457,363,80
+ControlType.Button |  | Doar din materialele mele | 339,543,200,80
+ControlType.Text |  | „Doar din materialele mele” blochează răspunsurile din cunoștințe generale. Fără sursă, asistentul refuză explicit. | 339,633,353,65
+ControlType.Text |  | Index local | 339,760,353,31
+ControlType.Text |  | 8 documente · 9 fragmente · 14,7 KB | 339,801,353,22
+ControlType.Button |  | Reconstruiește indexul | 339,833,204,40
+ControlType.Text |  | Transcrieri, lecții AI, notițe, PDF-uri și materiale de studiu. Indexul rămâne în baza de date locală. | 339,883,353,65
+ControlType.Text |  | Voce | Infinity,Infinity,-Infinity,-Infinity
+ControlType.Button |  | Oprește automat la liniște (hands-free) | Infinity,Infinity,-Infinity,-Infinity
+ControlType.Slider |  | Volum redare | Infinity,Infinity,-Infinity,-Infinity
+ControlType.Text |  | Volum redare | Infinity,Infinity,-Infinity,-Infinity
+ControlType.Text |  | Piper nu este instalat; răspunsurile rămân în text. | Infinity,Infinity,-Infinity,-Infinity
+ControlType.Text |  | Piper și vocea română sunt opționale. Fără ele, transcrierea și răspunsul rămân vizibile în text. | Infinity,Infinity,-Infinity,-Infinity
+ControlType.ScrollBar | VerticalScrollBar | Vertical | Infinity,Infinity,-Infinity,-Infinity
+ControlType.Text | StandardIcon | Pictograma Informativ | 757,88,20,20
+ControlType.Text | Title | Stare | 795,86,41,24
+ControlType.Text | Message | Index reconstruit cu 1 avertismente. | 851,86,272,24
+ControlType.Text |  | Răspuns fundamentat în materialele indexate. | 736,137,1144,22
+ControlType.ListItem |  | LectureCompanion.App.ViewModels.AssistantMessageRow | 747,182,1120,124
+ControlType.Text |  | Tu | 782,195,20,24
+ControlType.Text |  | 498979:36:38 | 812,195,96,24
+ControlType.Text |  | Ce este un arbore binar de căutare? | 782,224,1055,24
+ControlType.ListItem |  | LectureCompanion.App.ViewModels.AssistantMessageRow | 747,307,1120,225
+ControlType.Text |  | Asistent | 782,320,64,24
+ControlType.Text |  | 498979:36:38 | 856,320,96,24
+ControlType.Text |  | ...Un arbor e binar de căutare este o structură în care fiecare notare cel mult, doi copii, iar toate valorile din subarborele stând sunt mai mici decât valoarea nodului, iar cele din subarborele drept sunt mai mari. Operația de căutare compara valoarea căutată cu rădăcina și coboară la stânga sau la dreapta, reducând la jumătate spațiul de căutare la fiecare pas. | 782,349,1055,70
+ControlType.Text |  | Din curs | 782,424,1055,21
+ControlType.Text |  | Curs demo - arbori binari (TTS) · 00:00 | 793,465,265,20
+ControlType.Text |  | Transcriere · din curs | 793,485,265,19
+ControlType.Edit | QuestionBox | Întrebare sau comandă | 758,740,1097,121
+ControlType.Text |  | Întrebare sau comandă | 758,740,178,23
+ControlType.Button |  | Trimite | 758,871,83,40
+ControlType.Button | PushToTalkButton | Ține apăsat pentru a vorbi | 852,871,232,40
+ControlType.Text |  | Inactiv | 1132,881,47,21
+ControlType.Text |  | Apasă și ține butonul pentru a vorbi. Microfonul este deschis doar în timpul unei întrebări; nu există ascultare permanentă și nici un cuvânt de trezire obligatoriu. | 758,921,1097,44

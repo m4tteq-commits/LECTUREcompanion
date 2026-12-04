@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lecturecompanion.local/schemas/sync-envelope.schema.json",
+  "title": "SyncEnvelope",
+  "description": "Unitatea de sincronizare trimisă între clienți și server.",
+  "type": "object",
+  "required": ["entity_type", "entity_id", "rev", "updated_at", "payload"],
+  "additionalProperties": false,
+  "properties": {
+    "entity_type": {
+      "type": "string",
+      "enum": ["course", "lecture", "note", "bookmark", "recording_segment"]
+    },
+    "entity_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "rev": { "type": "integer", "minimum": 1 },
+    "base_rev": { "type": "integer", "minimum": 0 },
+    "updated_at": { "type": "integer", "minimum": 0 },
+    "deleted_at": { "type": ["integer", "null"] },
+    "payload": { "type": "object" }
+  }
+}

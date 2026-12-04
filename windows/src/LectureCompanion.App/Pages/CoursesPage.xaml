@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="LectureCompanion.App.Pages.CoursesPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid Padding="32,24,32,24" RowSpacing="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Spacing="4">
+                <TextBlock Text="Materii și semestre" Style="{StaticResource PageTitleStyle}" />
+                <TextBlock
+                    Text="Materiile sunt sincronizate cu Android. Semestrele sunt o organizare locală Windows; numele semestrului este trimis în materia sincronizată."
+                    Style="{StaticResource MutedTextStyle}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Top">
+                <ToggleSwitch Header="Arată arhiva" OnContent="" OffContent="" IsOn="{Binding IncludeArchived, Mode=TwoWay}" Toggled="IncludeArchived_Toggled" />
+                <Button Content="Materie nouă" Style="{StaticResource AccentButtonStyle}" Click="NewCourse_Click" />
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="1" ColumnSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.05*" />
+                <ColumnDefinition Width="1.4*" />
+            </Grid.ColumnDefinitions>
+
+            <ScrollViewer>
+                <StackPanel Spacing="14">
+                    <Border Style="{StaticResource CardStyle}">
+                        <StackPanel Spacing="8">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Semestre" Style="{StaticResource SectionTitleStyle}" />
+                                <Button Grid.Column="1" Content="Nou" Click="NewSemester_Click" />
+                            </Grid>
+                            <ListView
+                                x:Name="SemesterList"
+                                ItemsSource="{Binding Semesters}"
+                                SelectedItem="{Binding SelectedSemester, Mode=TwoWay}"
+                                SelectionMode="Single"
+                                SelectionChanged="SemesterList_SelectionChanged"
+                                MaxHeight="220">
+                                <ListView.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Spacing="2" Padding="2,6">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                                <Border Style="{StaticResource PillStyle}" Visibility="{Binding Archived, Converter={StaticResource BoolToVisibility}}">
+                                                    <TextBlock Text="arhivat" FontSize="11" />
+                                                </Border>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding PeriodText}" Style="{StaticResource MutedTextStyle}" />
+                                            <TextBlock Text="{Binding CourseCount}" Style="{StaticResource MutedTextStyle}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+                            <TextBlock
+                                Text="Niciun semestru. Creează unul pentru a-ți organiza materiile."
+                                Style="{StaticResource MutedTextStyle}"
+                                Visibility="{Binding HasSemesters, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}" />
+                            <StackPanel Spacing="6">
+                                <TextBox Header="Nume semestru" Text="{Binding SemesterName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <CheckBox
+                                    x:Name="SemesterPeriodToggle"
+                                    Content="Semestru cu perioadă"
+                                    IsChecked="False"
+                                    Checked="SemesterPeriod_Changed"
+                                    Unchecked="SemesterPeriod_Changed" />
+                                <StackPanel x:Name="SemesterPeriodPanel" Spacing="6" Visibility="Collapsed">
+                                    <CalendarDatePicker Header="Început" PlaceholderText="Alege data" Date="{Binding SemesterStart, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                                    <CalendarDatePicker Header="Sfârșit" PlaceholderText="Alege data" Date="{Binding SemesterEnd, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button Content="Salvează semestrul" Click="SaveSemester_Click" />
+                                    <Button Content="Șterge" Click="DeleteSemester_Click" IsEnabled="{Binding HasSelectedSemester}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Materii" Style="{StaticResource SectionTitleStyle}" />
+                            <ListView
+                                ItemsSource="{Binding Courses}"
+                                SelectedItem="{Binding SelectedCourse, Mode=TwoWay}"
+                                SelectionMode="Single"
+                                MaxHeight="440">
+                                <ListView.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Spacing="3" Padding="2,8">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                                <Border Style="{StaticResource PillStyle}" Visibility="{Binding Archived, Converter={StaticResource BoolToVisibility}}">
+                                                    <TextBlock Text="arhivat" FontSize="11" />
+                                                </Border>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Subtitle}" Style="{StaticResource MutedTextStyle}" />
+                                            <TextBlock Text="{Binding Counts}" Style="{StaticResource MutedTextStyle}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+                            <TextBlock
+                                Text="Nicio materie. Creează prima materie din butonul „Materie nouă”."
+                                Style="{StaticResource MutedTextStyle}"
+                                Visibility="{Binding HasCourses, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <Border Grid.Column="1" Style="{StaticResource CardStyle}" VerticalAlignment="Top">
+                <ScrollViewer>
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="{Binding EditorHeading}" Style="{StaticResource SectionTitleStyle}" />
+                        <TextBlock Text="{Binding EditorMessage}" Style="{StaticResource MutedTextStyle}" />
+                        <TextBox Header="Titlu" Text="{Binding EditorTitle, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox Header="Cod" Text="{Binding EditorCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Grid.Column="1" Header="Profesor" Text="{Binding EditorProfessor, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        </Grid>
+                        <TextBox Header="Semestru" Text="{Binding EditorSemester, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Header="Etichete (separate prin virgulă)" Text="{Binding EditorTags, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="Salvează materia" Style="{StaticResource AccentButtonStyle}" Click="SaveCourse_Click" />
+                            <Button Content="Arhivează" Click="ArchiveCourse_Click" IsEnabled="{Binding HasSelectedCourse}" />
+                            <Button Content="Șterge" Click="DeleteCourse_Click" IsEnabled="{Binding HasSelectedCourse}" />
+                        </StackPanel>
+                        <TextBlock
+                            Text="Ștergerea unei materii nu șterge lecțiile: acestea rămân în bibliotecă fără materie."
+                            Style="{StaticResource MutedTextStyle}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </Grid>
+</Page>

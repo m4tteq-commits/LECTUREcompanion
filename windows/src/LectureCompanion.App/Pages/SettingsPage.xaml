@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="LectureCompanion.App.Pages.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ScrollViewer>
+        <StackPanel MaxWidth="900" Spacing="16" Padding="32,24,32,40">
+            <StackPanel Spacing="4">
+                <TextBlock Text="Setări" Style="{StaticResource PageTitleStyle}" />
+                <TextBlock
+                    Text="Server, foldere media, aspect, limbă și spațiu de stocare. Toate preferințele sunt locale."
+                    Style="{StaticResource MutedTextStyle}" />
+            </StackPanel>
+
+            <InfoBar
+                Severity="Success"
+                IsOpen="{Binding HasMessage, Mode=OneWay}"
+                IsClosable="False"
+                Title="Setări"
+                Message="{Binding Message}" />
+            <InfoBar
+                Severity="Error"
+                IsOpen="{Binding HasError, Mode=OneWay}"
+                IsClosable="False"
+                Title="Setări invalide"
+                Message="{Binding ErrorMessage}" />
+
+            <ProgressRing IsActive="{Binding IsBusy, Mode=OneWay}" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" Height="26" Width="26" HorizontalAlignment="Left" />
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="9">
+                    <TextBlock Text="Server de sincronizare" Style="{StaticResource SectionTitleStyle}" />
+                    <TextBox Header="Adresă server" Text="{Binding ServerUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="192.168.1.134" />
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="2*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Header="Port" Text="{Binding ServerPortText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" InputScope="Number" />
+                        <TextBox Grid.Column="1" Header="Pin TLS (SPKI SHA-256)" Text="{Binding Pin, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="opțional, 64 caractere hex" />
+                    </Grid>
+                    <TextBlock
+                        Text="Lasă adresa goală pentru lucru complet offline. Asocierea și tokenurile se administrează din ecranul Sincronizare; tokenurile sunt protejate cu DPAPI."
+                        Style="{StaticResource MutedTextStyle}" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="9">
+                    <TextBlock Text="Bibliotecă locală" Style="{StaticResource SectionTitleStyle}" />
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Header="Director media" Text="{Binding MediaDirectory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="implicit: %LOCALAPPDATA%\LectureCompanion\media" />
+                        <Button Grid.Column="1" Content="Alege folderul…" Click="BrowseMedia_Click" VerticalAlignment="Bottom" />
+                    </Grid>
+                    <TextBlock Text="{Binding MediaRoot}" Style="{StaticResource MutedTextStyle}" IsTextSelectionEnabled="True" />
+                    <TextBlock Text="{Binding StorageText}" Style="{StaticResource MutedTextStyle}" />
+                    <TextBlock
+                        Text="Fișierele importate sunt copiate în bibliotecă. Originalele din folderele tale nu sunt modificate sau mutate. Schimbarea folderului nu mută fișierele deja importate."
+                        Style="{StaticResource MutedTextStyle}" />
+                </StackPanel>
+            </Border>
+
+            <Grid ColumnSpacing="14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="9">
+                        <TextBlock Text="Aspect și limbă" Style="{StaticResource SectionTitleStyle}" />
+                        <ComboBox Header="Temă" SelectedIndex="{Binding ThemeIndex, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                            <ComboBoxItem Content="Ca sistemul" />
+                            <ComboBoxItem Content="Întunecată" />
+                            <ComboBoxItem Content="Luminoasă" />
+                        </ComboBox>
+                        <ComboBox Header="Limbă" SelectedIndex="{Binding LanguageIndex, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                            <ComboBoxItem Content="Română" />
+                            <ComboBoxItem Content="English" />
+                        </ComboBox>
+                        <InfoBar
+                            Severity="Informational"
+                            IsOpen="{Binding LanguageIndex, Converter={StaticResource IndexOneToBool}}"
+                            IsClosable="False"
+                            Title="Interfața în engleză este în pregătire"
+                            Message="Preferința este salvată, dar ecranele rămân momentan în română. Nu sunt afișate traduceri parțiale sau simulate." />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="9">
+                        <TextBlock Text="Sincronizare automată" Style="{StaticResource SectionTitleStyle}" />
+                        <ToggleSwitch Header="Sincronizare automată" IsOn="{Binding AutomaticSync, Mode=TwoWay}" />
+                        <ToggleSwitch Header="Doar pe Wi-Fi / LAN" IsOn="{Binding SyncOnWifiOnly, Mode=TwoWay}" />
+                        <ToggleSwitch Header="Doar offline (fără rețea)" IsOn="{Binding OfflineOnly, Mode=TwoWay}" />
+                        <TextBlock
+                            Text="Sincronizarea manuală funcționează imediat, chiar dacă serverul a fost indisponibil. Modificările locale nu sunt pierdute."
+                            Style="{StaticResource MutedTextStyle}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Confidențialitate și securitate" Style="{StaticResource SectionTitleStyle}" />
+                    <TextBlock
+                        Text="Fără E2EE în versiunea 1: după asociere, serverul poate citi înregistrările, notițele și materialele sincronizate. Backup-urile serverului sunt criptate, iar tokenurile Windows sunt păstrate cu DPAPI. Atașamentele rămân local-only în Faza 4."
+                        Style="{StaticResource MutedTextStyle}" />
+                </StackPanel>
+            </Border>
+
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <Button Content="Salvează setările" Style="{StaticResource AccentButtonStyle}" Click="Save_Click" IsEnabled="{Binding IsIdle}" />
+                <TextBlock
+                    VerticalAlignment="Center"
+                    Text="Ctrl+, deschide această pagină."
+                    Style="{StaticResource MutedTextStyle}" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

@@ -1,0 +1,317 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="LectureCompanion.App.Pages.StudyPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ScrollViewer HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel MaxWidth="1280" Spacing="16" Padding="32,24,32,40">
+            <InfoBar
+                Severity="Error"
+                IsOpen="{Binding HasError, Mode=OneWay}"
+                IsClosable="False"
+                Title="Studiu"
+                Message="{Binding ErrorMessage}" />
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Studiu" Style="{StaticResource PageTitleStyle}" />
+                    <TextBlock Text="Flashcards, quiz-uri și progres, generate local din lecțiile tale." Style="{StaticResource MutedTextStyle}" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="Reîncarcă" Click="Refresh_Click" VerticalAlignment="Top" />
+            </Grid>
+
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="340" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Spacing="14">
+                    <Border Style="{StaticResource CardStyle}">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="Alege materia și lecția" Style="{StaticResource SectionTitleStyle}" />
+                            <ComboBox
+                                x:Name="CourseBox"
+                                Header="Materie"
+                                ItemsSource="{Binding Courses}"
+                                DisplayMemberPath="Title"
+                                SelectedItem="{Binding SelectedCourse, Mode=TwoWay}"
+                                SelectionChanged="Course_SelectionChanged"
+                                HorizontalAlignment="Stretch" />
+                            <ListView
+                                x:Name="LectureList"
+                                ItemsSource="{Binding Lectures}"
+                                SelectedItem="{Binding SelectedLecture, Mode=TwoWay}"
+                                SelectionChanged="Lecture_SelectionChanged"
+                                MaxHeight="300"
+                                SelectionMode="Single">
+                                <ListView.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Spacing="2" Padding="0,5">
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Subtitle}" Style="{StaticResource MutedTextStyle}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="Progres" Style="{StaticResource SectionTitleStyle}" />
+                            <Grid ColumnSpacing="10" RowSpacing="6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <StackPanel Spacing="1">
+                                    <TextBlock Text="{Binding FlashcardCount}" Style="{StaticResource MetricValueStyle}" />
+                                    <TextBlock Text="carduri" Style="{StaticResource MutedTextStyle}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Spacing="1">
+                                    <TextBlock Text="{Binding DueCount}" Style="{StaticResource MetricValueStyle}" />
+                                    <TextBlock Text="de recapitulat" Style="{StaticResource MutedTextStyle}" />
+                                </StackPanel>
+                                <StackPanel Grid.Row="1" Spacing="1">
+                                    <TextBlock Text="{Binding QuizCount}" Style="{StaticResource MetricValueStyle}" />
+                                    <TextBlock Text="quiz-uri" Style="{StaticResource MutedTextStyle}" />
+                                </StackPanel>
+                                <StackPanel Grid.Row="1" Grid.Column="1" Spacing="1">
+                                    <TextBlock Text="{Binding MasteredCount}" Style="{StaticResource MetricValueStyle}" />
+                                    <TextBlock Text="stăpânite" Style="{StaticResource MutedTextStyle}" />
+                                </StackPanel>
+                                <StackPanel Grid.Row="2" Spacing="1">
+                                    <TextBlock Text="{Binding FlashcardAccuracyText}" FontSize="18" FontWeight="SemiBold" />
+                                    <TextBlock Text="acuratețe carduri" Style="{StaticResource MutedTextStyle}" />
+                                </StackPanel>
+                                <StackPanel Grid.Row="2" Grid.Column="1" Spacing="1">
+                                    <TextBlock Text="{Binding QuizAverageText}" FontSize="18" FontWeight="SemiBold" />
+                                    <TextBlock Text="medie quiz" Style="{StaticResource MutedTextStyle}" />
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock Text="{Binding ReviewDueText}" Style="{StaticResource MutedTextStyle}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="Generează materiale" Style="{StaticResource SectionTitleStyle}" />
+                            <ComboBox
+                                x:Name="LlmBox"
+                                Header="Model LLM"
+                                ItemsSource="{Binding LlmModels}"
+                                DisplayMemberPath="Label"
+                                SelectedIndex="0"
+                                HorizontalAlignment="Stretch" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button
+                                    Content="Generează flashcards"
+                                    Style="{StaticResource AccentButtonStyle}"
+                                    Click="GenerateFlashcards_Click"
+                                    IsEnabled="{Binding CanGenerate}" />
+                                <Button
+                                    Content="Generează quiz"
+                                    Click="GenerateQuiz_Click"
+                                    IsEnabled="{Binding CanGenerate}" />
+                            </StackPanel>
+                            <ProgressBar
+                                Value="{Binding GenerationProgress}"
+                                Maximum="100"
+                                Visibility="{Binding IsGenerating, Converter={StaticResource BoolToVisibility}}" />
+                            <TextBlock Text="{Binding GenerationStatus}" Style="{StaticResource MutedTextStyle}" />
+                            <TextBlock Text="{Binding StatusMessage}" Foreground="{ThemeResource SystemFillColorSuccessBrush}" FontSize="12" />
+                            <TextBlock
+                                Text="Generarea folosește lecția AI salvată și transcrierea. Fără cloud; fiecare element păstrează sursa."
+                                Style="{StaticResource MutedTextStyle}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <Border Grid.Column="1" Style="{StaticResource CardStyle}" Padding="14">
+                    <TabView x:Name="StudyTabs" IsAddTabButtonVisible="False" Height="700">
+                        <TabViewItem Header="Flashcards" IsClosable="False">
+                            <StackPanel Padding="0,10,0,0" Spacing="10">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button Content="Începe repetarea" Style="{StaticResource AccentButtonStyle}" Click="StartReview_Click" IsEnabled="{Binding HasFlashcards}" />
+                                    <Button Content="Oprește" Click="StopReview_Click" Visibility="{Binding IsReviewing, Converter={StaticResource BoolToVisibility}}" />
+                                    <TextBlock Text="{Binding StudySummary}" Style="{StaticResource MutedTextStyle}" VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <Border
+                                    x:Name="ReviewPanel"
+                                    Style="{StaticResource CardStyle}"
+                                    Background="{ThemeResource AccentFillColorDefaultBrush}"
+                                    Visibility="{Binding IsReviewing, Converter={StaticResource BoolToVisibility}}">
+                                    <StackPanel Spacing="10">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding ReviewProgress}" Foreground="White" FontWeight="SemiBold" />
+                                            <TextBlock Grid.Column="1" Text="{Binding CurrentReviewCard.OriginBadge}" Foreground="White" Opacity="0.8" />
+                                        </Grid>
+                                        <TextBlock Text="{Binding CurrentReviewCard.Question}" Foreground="White" FontSize="18" TextWrapping="Wrap" />
+                                        <StackPanel x:Name="AnswerPanel" Spacing="8" Visibility="{Binding IsAnswerVisible, Converter={StaticResource BoolToVisibility}}">
+                                            <TextBlock Text="{Binding CurrentReviewCard.Answer}" Foreground="White" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding CurrentReviewCard.SourceText}" Foreground="White" Opacity="0.75" FontSize="12" />
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <Button Content="Nu știu" Click="RateAgain_Click" />
+                                                <Button Content="Greu" Click="RateHard_Click" />
+                                                <Button Content="Bine" Click="RateGood_Click" />
+                                                <Button Content="Ușor" Click="RateEasy_Click" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <Button Content="{Binding ReviewButtonText}" Click="ShowAnswer_Click" HorizontalAlignment="Left" />
+                                    </StackPanel>
+                                </Border>
+
+                                <InfoBar
+                                    Severity="Success"
+                                    IsOpen="{Binding ReviewComplete, Mode=OneWay}"
+                                    IsClosable="False"
+                                    Title="Repetare încheiată"
+                                    Message="Progresul a fost salvat local. Cardurile revin conform intervalului de repetare." />
+
+                                <ListView
+                                    ItemsSource="{Binding Flashcards}"
+                                    SelectionMode="None"
+                                    MaxHeight="560"
+                                    HorizontalContentAlignment="Stretch"
+                                    ScrollViewer.HorizontalScrollMode="Disabled"
+                                    ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                    <ListView.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8">
+                                                <StackPanel Spacing="4">
+                                                    <Grid ColumnSpacing="8">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Text="{Binding Question}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                        <Border Grid.Column="1" Style="{StaticResource PillStyle}">
+                                                            <TextBlock Text="{Binding OriginBadge}" FontSize="11" />
+                                                        </Border>
+                                                    </Grid>
+                                                    <TextBlock Text="{Binding Answer}" TextWrapping="Wrap" Opacity="0.85" />
+                                                    <TextBlock Text="{Binding CategoryText}" Style="{StaticResource MutedTextStyle}" />
+                                                    <TextBlock Text="{Binding DifficultyText}" Style="{StaticResource MutedTextStyle}" />
+                                                    <TextBlock Text="{Binding SourceText}" Style="{StaticResource MutedTextStyle}" />
+                                                    <TextBlock Text="{Binding ReviewText}" Style="{StaticResource MutedTextStyle}" />
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <Button Content="{Binding DifficultText}" Click="ToggleDifficult_Click" />
+                                                        <Button Content="Editează" Click="EditFlashcard_Click" />
+                                                        <Button Content="Șterge" Click="DeleteFlashcard_Click" />
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListView.ItemTemplate>
+                                </ListView>
+                                <TextBlock
+                                    Text="Nu există flashcards. Generează din lecția AI sau creează manual din pagina lecției."
+                                    Style="{StaticResource MutedTextStyle}"
+                                    Visibility="{Binding HasFlashcards, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}" />
+                            </StackPanel>
+                        </TabViewItem>
+
+                        <TabViewItem Header="Quiz" IsClosable="False">
+                            <StackPanel Padding="0,10,0,0" Spacing="10">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button Content="Generează quiz" Style="{StaticResource AccentButtonStyle}" Click="GenerateQuiz_Click" IsEnabled="{Binding CanGenerate}" />
+                                    <Button Content="Închide testul" Click="CloseQuiz_Click" Visibility="{Binding IsQuizSession, Converter={StaticResource BoolToVisibility}}" />
+                                    <TextBlock Text="{Binding QuizResultText}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <ScrollViewer
+                                    MaxHeight="620"
+                                    HorizontalScrollMode="Disabled"
+                                    HorizontalScrollBarVisibility="Disabled"
+                                    Visibility="{Binding IsQuizSession, Converter={StaticResource BoolToVisibility}}">
+                                    <StackPanel x:Name="QuizSessionPanel" Spacing="10" />
+                                </ScrollViewer>
+
+                                <ListView
+                                    ItemsSource="{Binding Quizzes}"
+                                    SelectionMode="None"
+                                    MaxHeight="360"
+                                    HorizontalContentAlignment="Stretch"
+                                    ScrollViewer.HorizontalScrollMode="Disabled"
+                                    ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                    <ListView.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8">
+                                                <StackPanel Spacing="4">
+                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding CountText}" Style="{StaticResource MutedTextStyle}" />
+                                                    <TextBlock Text="{Binding LastScoreText}" Style="{StaticResource MutedTextStyle}" />
+                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                        <Button Content="Începe quiz" Click="StartQuiz_Click" />
+                                                        <Button Content="Șterge" Click="DeleteQuiz_Click" />
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListView.ItemTemplate>
+                                </ListView>
+                                <TextBlock
+                                    Text="Nu există quiz-uri. Generează unul din lecția AI."
+                                    Style="{StaticResource MutedTextStyle}"
+                                    Visibility="{Binding HasQuizzes, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}" />
+
+                                <TextBlock Text="Istoric teste" Style="{StaticResource SectionTitleStyle}" />
+                                <ListView
+                                    ItemsSource="{Binding Attempts}"
+                                    SelectionMode="None"
+                                    MaxHeight="220"
+                                    HorizontalContentAlignment="Stretch"
+                                    ScrollViewer.HorizontalScrollMode="Disabled"
+                                    ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                    <ListView.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid ColumnSpacing="12" Padding="0,5">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding ScoreText}" FontWeight="SemiBold" />
+                                                <StackPanel Grid.Column="1" Spacing="1">
+                                                    <TextBlock Text="{Binding PercentText}" Style="{StaticResource MutedTextStyle}" />
+                                                    <TextBlock Text="{Binding CorrectText}" Style="{StaticResource MutedTextStyle}" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="2" Text="{Binding DateText}" Style="{StaticResource MutedTextStyle}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListView.ItemTemplate>
+                                </ListView>
+                            </StackPanel>
+                        </TabViewItem>
+
+                        <TabViewItem Header="Progres" IsClosable="False">
+                            <StackPanel Padding="0,10,0,0" Spacing="10">
+                                <TextBlock Text="Progresul studiului" Style="{StaticResource SectionTitleStyle}" />
+                                <TextBlock Text="{Binding StudySummary}" Style="{StaticResource MutedTextStyle}" />
+                                <TextBlock Text="{Binding ReviewDueText}" Style="{StaticResource MutedTextStyle}" />
+                                <TextBlock Text="Cardurile stăpânite au interval de repetare de cel puțin 21 de zile și cel puțin 3 recapitulări reușite." Style="{StaticResource MutedTextStyle}" />
+                                <TextBlock Text="Statisticile sunt calculate local din recapitulările și încercările salvate; nu se sincronizează cu serverul." Style="{StaticResource MutedTextStyle}" />
+                            </StackPanel>
+                        </TabViewItem>
+                    </TabView>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

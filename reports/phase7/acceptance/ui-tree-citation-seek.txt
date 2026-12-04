@@ -1,0 +1,82 @@
+﻿ControlType.Window |  | Lecture Companion | -9,-9,1938,1038
+  ControlType.Pane |  |  | 0,29,1920,991
+    ControlType.Pane |  |  | 0,29,1920,991
+      ControlType.Custom | NavView |  | 0,29,1920,991
+        ControlType.Button | NavigationViewBackButton | Înapoi | 5,37,55,45
+        ControlType.Button | TogglePaneButton | Închidere navigare | 5,87,55,45
+        ControlType.Window | PaneRoot |  | 0,29,275,991
+          ControlType.Pane | MenuItemsScrollViewer |  | 0,134,275,776
+            ControlType.Group | MenuItemsHost |  | 5,137,265,295
+              ControlType.ListItem |  | Panou | 5,137,265,45
+              ControlType.ListItem |  | Bibliotecă | 5,187,265,45
+              ControlType.ListItem |  | Materii | 5,237,265,45
+              ControlType.ListItem |  | Studiu | 5,287,265,45
+              ControlType.ListItem |  | Sincronizare | 5,337,265,45
+              ControlType.ListItem |  | Asistent | 5,387,265,45
+          ControlType.Pane | FooterItemsScrollViewer |  | 0,915,275,100
+            ControlType.Group | FooterMenuItemsHost |  | 5,918,265,95
+              ControlType.ListItem |  | AI local | 5,918,265,45
+              ControlType.ListItem |  | Setări | 5,968,265,45
+        ControlType.Pane |  |  | 276,30,1644,990
+          ControlType.Text |  | Curs demo - arbori binari (TTS) | 373,80,525,50
+          ControlType.Text |  | Fără materie | 373,136,90,21
+          ControlType.Text |  | · | 476,136,4,21
+          ControlType.Text |  | 24 nov. 2026, 22:47 | 492,136,140,21
+          ControlType.Text |  | · | 644,136,4,21
+          ControlType.Text |  | 1:10 | 661,136,25,21
+          ControlType.Text |  |  | 373,164,986,20
+          ControlType.Button |  | Editează | 1360,80,94,40
+          ControlType.Button |  | Importă atașament | 1464,80,176,40
+          ControlType.Button |  | Arhivează | 1650,80,104,40
+          ControlType.Button |  | Șterge | 1764,80,78,40
+          ControlType.Text |  | Player audio | 396,227,134,32
+          ControlType.Text |  | C:\Users\matte\AppData\Local\LectureCompanion\media\01a20f50-0000-7000-8000-000000000001\audio\lecture.wav | 848,227,467,32
+          ControlType.Button | PlayButton | ▶ Redă | 396,296,115,40
+          ControlType.Button |  | −10 s | 521,296,71,40
+          ControlType.Button |  | +10 s | 602,296,71,40
+          ControlType.ComboBox | SpeedBox |  | 678,291,125,50
+          ControlType.Text | PositionText | 00:56 | 808,305,39,22
+          ControlType.Text |  | / | 857,305,7,22
+          ControlType.Text | DurationText | 01:10 | 874,305,34,22
+          ControlType.Slider | PositionSlider |  | 396,346,920,40
+          ControlType.Text |  | marcaje | 416,456,57,22
+          ControlType.Text |  | notițe pe timeline | 514,456,129,22
+          ControlType.Tab | DetailTabs |  | 373,521,966,498
+            ControlType.List | TabListView |  | 376,521,962,50
+              ControlType.TabItem |  | Notițe | 430,531,134,40
+                ControlType.Text |  | Notițe | 445,542,44,19
+              ControlType.TabItem |  | Marcaje | 560,531,124,40
+                ControlType.Text |  | Marcaje | 571,542,53,19
+              ControlType.TabItem |  | Atașamente | 685,531,125,40
+                ControlType.Text |  | Atașamente | 696,542,80,19
+              ControlType.TabItem |  | Transcriere | 810,531,124,40
+                ControlType.Text |  | Transcriere | 821,542,73,19
+              ControlType.TabItem |  | Lecție AI | 935,531,125,40
+                ControlType.Text |  | Lecție AI | 946,542,57,19
+              ControlType.TabItem |  | Flashcards | 1060,531,125,40
+                ControlType.Text |  | Flashcards | 1071,542,70,19
+              ControlType.TabItem |  | Quiz | 1185,531,99,40
+                ControlType.Text |  | Quiz | 1196,542,30,19
+            ControlType.Button |  | Adaugă notiță | 373,585,139,40
+            ControlType.Text |  | Notițele au timestamp dacă adaugi la poziția curentă. | 522,594,387,22
+            ControlType.List |  |  | 373,648,966,372
+            ControlType.Text |  | Nicio notiță. Scrie o idee sau marchează un moment din înregistrare. | 373,635,966,385
+          ControlType.Text |  | AI local | 1383,227,436,32
+          ControlType.Text |  | Transcriere finalizată | 1383,269,436,24
+          ControlType.Button |  | Transcrie audio | 1383,303,146,40
+          ControlType.Text |  | Lecție generată | 1383,352,436,23
+          ControlType.Button |  | Generează lecția AI | 1383,386,178,40
+          ControlType.Text |  | Modelele rulează local. Fără cloud, fără telemetrie; poți corecta transcrierea fără a pierde textul ASR brut. | 1383,436,436,44
+          ControlType.Text |  | Detalii | 1383,546,436,32
+          ControlType.Text |  | Fără materie | 1383,588,436,23
+          ControlType.Text |  | 24 nov. 2026, 22:47 | 1383,621,436,22
+          ControlType.Text |  | 1:10 | 1383,654,436,22
+          ControlType.Text |  | Local | 1393,690,182,20
+          ControlType.Text |  | Nu a fost încă trimis la server | 1393,711,182,19
+          ControlType.Text |  | Fișierul audio original nu este modificat de player, notițe sau atașamente. | 1383,744,436,43
+          ControlType.Text |  | Istoric sincronizare | 1383,852,436,32
+          ControlType.Text |  | Nu există încă evenimente de sincronizare pentru această lecție. | 1383,904,436,44
+          ControlType.ScrollBar | VerticalScrollBar | Vertical | 1903,31,15,988
+            ControlType.Button | VerticalSmallDecrease | Reducere mică pe verticală | 1903,31,15,15
+            ControlType.Button | VerticalLargeIncrease | Creștere mare pe verticală | 1903,885,15,119
+            ControlType.Button | VerticalSmallIncrease | Creștere mică pe verticală | 1903,1004,15,15

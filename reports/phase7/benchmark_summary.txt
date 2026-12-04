@@ -1,0 +1,16 @@
+﻿Seed: 733 ms pentru 150 lec╚Ťii / 1500 segmente
+Rebuild: 3884 ms, documente=150, fragmente=450, index=974,6 KiB
+Search ÔÇ×arbore binar copiiÔÇŁ: 26,83 ms
+Search ÔÇ×c─âutare binar─â invariant─âÔÇŁ: 28,51 ms
+Search ÔÇ×sortare rapid─â pivotÔÇŁ: 26,92 ms
+Search ÔÇ×graf Dijkstra distan╚Ť─âÔÇŁ: 22,53 ms
+Search ÔÇ×tabel hash coliziuneÔÇŁ: 22,25 ms
+Search ÔÇ×list─â ├«nl─ân╚Ťuit─â stiv─âÔÇŁ: 22,38 ms
+Search ÔÇ×arbore AVL rota╚ŤieÔÇŁ: 22,48 ms
+Search ÔÇ×programare dinamic─â memoizareÔÇŁ: 23,81 ms
+Search ÔÇ×complexitate algoritmÔÇŁ: 25,27 ms
+Search ÔÇ×defini╚Ťie demonstra╚Ťie aplica╚ŤiiÔÇŁ: 24,01 ms
+Search: avg=24,50 ms, median=24,01 ms, max=28,51 ms
+Index size: 974,6 KiB pentru 450 fragmente
+Chat: total=14169 ms, load=2754 ms, generare=9918 ms, tokeniÔëł85, vitez─â=8,57 tok/s, RAM v├órf=2498 MiB, runtime=CPU
+Segmente: 1, cit─âri: 1, insuficient=False

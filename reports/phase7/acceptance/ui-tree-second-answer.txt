@@ -1,0 +1,68 @@
+﻿ControlType.Window |  | Lecture Companion | -9,-9,1938,1038
+  ControlType.Pane |  |  | 0,29,1920,991
+    ControlType.Pane |  |  | 0,29,1920,991
+      ControlType.Custom | NavView |  | 0,29,1920,991
+        ControlType.Button | NavigationViewBackButton | Înapoi | 5,37,55,45
+        ControlType.Button | TogglePaneButton | Închidere navigare | 5,87,55,45
+        ControlType.Window | PaneRoot |  | 0,29,275,991
+          ControlType.Pane | MenuItemsScrollViewer |  | 0,134,275,776
+            ControlType.Group | MenuItemsHost |  | 5,137,265,295
+              ControlType.ListItem |  | Panou | 5,137,265,45
+              ControlType.ListItem |  | Bibliotecă | 5,187,265,45
+              ControlType.ListItem |  | Materii | 5,237,265,45
+              ControlType.ListItem |  | Studiu | 5,287,265,45
+              ControlType.ListItem |  | Sincronizare | 5,337,265,45
+              ControlType.ListItem |  | Asistent | 5,387,265,45
+          ControlType.Pane | FooterItemsScrollViewer |  | 0,915,275,100
+            ControlType.Group | FooterMenuItemsHost |  | 5,918,265,95
+              ControlType.ListItem |  | AI local | 5,918,265,45
+              ControlType.ListItem |  | Setări | 5,968,265,45
+        ControlType.Pane |  |  | 316,60,400,930
+          ControlType.Text |  | Asistent | 316,60,400,50
+          ControlType.Text |  | Întreabă lecțiile tale, cu citări locale. Vocea și răspunsurile rămân pe acest calculator. | 316,115,400,44
+          ControlType.Text |  | Conversații | 339,197,280,40
+          ControlType.Button |  | Nouă | 619,197,73,40
+          ControlType.List |  |  | 339,247,353,56
+            ControlType.ListItem |  | LectureCompanion.App.ViewModels.AssistantConversationRow | 339,247,352,56
+              ControlType.Text |  | Ce este un arbore binar de căutare? | 359,252,317,23
+              ControlType.Text |  | 4 mesaje · 03 dec. 2026, 21:57 | 359,277,317,21
+          ControlType.Button |  | Arhivează / Reactivează | 339,314,211,40
+          ControlType.Button |  | Șterge | 560,314,79,40
+          ControlType.Text |  | Context | 339,415,353,32
+          ControlType.ComboBox |  | Caută în | 334,457,363,80
+          ControlType.Button |  | Doar din materialele mele | 339,543,200,80
+          ControlType.Text |  | „Doar din materialele mele” blochează răspunsurile din cunoștințe generale. Fără sursă, asistentul refuză explicit. | 339,633,353,65
+          ControlType.Text |  | Index local | 339,760,353,31
+          ControlType.Text |  | 10 documente · 36 fragmente · 59,4 KB | 339,801,353,22
+          ControlType.Button |  | Reconstruiește indexul | 339,833,204,40
+          ControlType.Text |  | Transcrieri, lecții AI, notițe, PDF-uri și materiale de studiu. Indexul rămâne în baza de date locală. | 339,883,353,65
+        ControlType.Text |  | Răspuns fundamentat în materialele indexate. | 736,75,1144,22
+        ControlType.List |  |  | 747,120,1122,573
+          ControlType.ListItem |  | LectureCompanion.App.ViewModels.AssistantMessageRow | 747,120,1120,125
+            ControlType.Text |  | Tu | 782,133,20,24
+            ControlType.Text |  | 21:36 | 812,133,36,24
+            ControlType.Text |  | Ce este un arbore binar de căutare? | 782,162,1055,24
+            ControlType.Text |  |  | 782,191,1055,22
+          ControlType.ListItem |  | LectureCompanion.App.ViewModels.AssistantMessageRow | 747,245,1120,225
+            ControlType.Text |  | Asistent | 782,258,64,24
+            ControlType.Text |  | 21:36 | 856,258,37,24
+            ControlType.Text |  | ...Un arbor e binar de căutare este o structură în care fiecare notare cel mult, doi copii, iar toate valorile din subarborele stând sunt mai mici decât valoarea nodului, iar cele din subarborele drept sunt mai mari. Operația de căutare compara valoarea căutată cu rădăcina și coboară la stânga sau la dreapta, reducând la jumătate spațiul de căutare la fiecare pas. | 782,287,1055,70
+            ControlType.Text |  | Din curs | 782,362,1055,22
+            ControlType.Button |  |  | 782,397,287,52
+              ControlType.Text |  | Curs demo - arbori binari (TTS) · 00:00 | 793,402,265,20
+              ControlType.Text |  | Transcriere · din curs | 793,424,265,18
+          ControlType.ListItem |  | LectureCompanion.App.ViewModels.AssistantMessageRow | 747,470,1120,125
+            ControlType.Text |  | Tu | 782,483,20,24
+            ControlType.Text |  | 21:57 | 812,483,36,24
+            ControlType.Text |  | Cum se șterge un nod cu doi copii? | 782,512,1055,23
+            ControlType.Text |  |  | 782,541,1055,22
+          ControlType.ListItem |  | LectureCompanion.App.ViewModels.AssistantMessageRow | 747,596,1120,97
+            ControlType.Text |  | Asistent | 782,608,64,24
+            ControlType.Text |  | 21:57 | 856,608,37,24
+            ControlType.Text |  | ...Un arbor e binar de căutare este o structură în care fiecare notare cel mult, doi copii, iar toate valorile din subarborele stând sunt mai mici decât valoarea nodului, iar cele din subarborele drept sunt mai mari. Operația de căutare compara valoarea căutată cu rădăcina și coboară la stânga sau la dreapta, reducând la jumătate spațiul de căutare la fiecare pas. Înălțimea arborelui determina complexitatea. Dacă arborele este echilibrat, căutarea are complexitate logaritmică, dar dacă este degenerat, poate ajunge lineară. Inserarea urmeaza aceea ascale ca si coutarea și adauga un nod nou ca frunza. Stargerea are trei cazuri, un nod frunza, un nod cu un singur copil și un nod cu 2 copii. | 782,638,1055,55
+        ControlType.Edit | QuestionBox | Întrebare sau comandă | 758,740,1097,121
+          ControlType.Text |  | Întrebare sau comandă | 758,740,178,23
+        ControlType.Button |  | Trimite | 758,871,83,40
+        ControlType.Button | PushToTalkButton | Ține apăsat pentru a vorbi | 852,871,232,40
+        ControlType.Text |  | Inactiv | 1132,881,47,21
+        ControlType.Text |  | Apasă și ține butonul pentru a vorbi. Microfonul este deschis doar în timpul unei întrebări; nu există ascultare permanentă și nici un cuvânt de trezire obligatoriu. | 758,921,1097,44

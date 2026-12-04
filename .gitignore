@@ -1,0 +1,75 @@
+# --- Secrets / local environment -------------------------------------------------
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.pfx
+*.p12
+*.pem
+*.key
+secrets/
+local.properties
+
+# --- Android / Gradle ------------------------------------------------------------
+.gradle/
+**/build/
+**/.kotlin/
+captures/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+android/local.properties
+
+# --- .NET / Windows --------------------------------------------------------------
+[Bb]in/
+[Oo]bj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.msix
+*.msixupload
+*.appx
+*.appxbundle
+AppPackages/
+.vs/
+TestResults/
+*.trx
+*.coverage
+*.nupkg
+
+# --- Server runtime data ---------------------------------------------------------
+server/data/
+server/backups/
+pgdata/
+blobs/
+*.dump
+
+# --- AI models and media ---------------------------------------------------------
+models/
+*.gguf
+*.ggml
+*.onnx
+*.bin.part
+*.wav
+*.pcm
+*.m4a
+*.aac
+*.mp3
+*.mp4
+*.pdf
+
+# --- Tooling / OS ----------------------------------------------------------------
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+*.log
+tool-output/
+__pycache__/
+*.pyc
+.pytest_cache/

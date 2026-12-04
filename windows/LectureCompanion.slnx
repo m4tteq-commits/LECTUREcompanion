@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LectureCompanion.App/LectureCompanion.App.csproj" />
+    <Project Path="src/LectureCompanion.Core/LectureCompanion.Core.csproj" />
+    <Project Path="src/LectureCompanion.Data/LectureCompanion.Data.csproj" />
+    <Project Path="src/LectureCompanion.LocalAI/LectureCompanion.LocalAI.csproj" />
+    <Project Path="src/LectureCompanion.Services/LectureCompanion.Services.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LectureCompanion.Tests/LectureCompanion.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/LectureCompanion.Phase7Bench/LectureCompanion.Phase7Bench.csproj" />
+    <Project Path="tools/LectureCompanion.Phase7Acceptance/LectureCompanion.Phase7Acceptance.csproj" />
+  </Folder>
+</Solution>
