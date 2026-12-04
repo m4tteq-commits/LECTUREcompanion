@@ -9,7 +9,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="NAudio" Version="2.2.1" />
+    <PackageReference Include="NAudio" Version="2.4.0" />
+    <PackageReference Include="NAudio.WinMM" Version="2.4.0" />
   </ItemGroup>
 
   <ItemGroup>
