@@ -58,7 +58,7 @@ public abstract record ServerAddressResult
 
 public static class ServerAddressParser
 {
-    private static readonly char[] HexLikeHostInvalid = { ' ', '\t', '"', '\'' };
+    private static readonly char[] HostInvalid = { ' ', '\t', '\r', '\n', '"', '\'' };
 
     public static ServerAddressResult Parse(string? raw)
     {
@@ -68,7 +68,7 @@ public static class ServerAddressParser
             return new ServerAddressResult.Invalid("Adresa serverului este goală.");
         }
 
-        if (input.IndexOfAny(HexLikeHostInvalid) >= 0)
+        if (input.IndexOfAny(HostInvalid) >= 0)
         {
             return new ServerAddressResult.Invalid("Adresa conține caractere nepermise.");
         }
@@ -77,48 +77,63 @@ public static class ServerAddressParser
                          input.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
             ? input
             : "https://" + input;
-
-        var secure = withScheme.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
-        var withoutScheme = withScheme[(withScheme.IndexOf("://", StringComparison.Ordinal) + 3)..];
-        var authority = withoutScheme.Split('/', 2)[0];
-        if (authority.Length == 0)
+        if (!Uri.TryCreate(withScheme, UriKind.Absolute, out var uri))
         {
-            return new ServerAddressResult.Invalid("Lipsește numele serverului.");
+            return new ServerAddressResult.Invalid("Adresa serverului nu este validă.");
         }
 
-        var host = authority;
-        var portText = string.Empty;
-        var colon = authority.LastIndexOf(':');
-        if (colon > 0)
+        if (uri.Scheme is not ("http" or "https"))
         {
-            host = authority[..colon];
-            portText = authority[(colon + 1)..];
+            return new ServerAddressResult.Invalid("Doar schemele http și https sunt permise.");
+        }
+        if (!string.IsNullOrEmpty(uri.UserInfo))
+        {
+            return new ServerAddressResult.Invalid("Adresa nu poate conține utilizator sau parolă.");
+        }
+        if (!string.IsNullOrEmpty(uri.Query) || !string.IsNullOrEmpty(uri.Fragment))
+        {
+            return new ServerAddressResult.Invalid("Adresa nu poate conține query string sau fragment.");
         }
 
-        var port = secure ? 443 : 80;
-        if (portText.Length > 0 && (!int.TryParse(portText, out port) || port is < 1 or > 65535))
+        var secure = uri.Scheme.Equals("https", StringComparison.OrdinalIgnoreCase);
+        var port = uri.IsDefaultPort
+            ? (secure ? 443 : 80)
+            : uri.Port;
+        if (port is < 1 or > 65535)
         {
             return new ServerAddressResult.Invalid("Portul nu este valid.");
         }
 
-        if (host.Length == 0 ||
-            host.StartsWith('.') ||
-            host.EndsWith('.') ||
-            host.Contains("..", StringComparison.Ordinal) ||
-            host.Any(c => !(char.IsAsciiLetterOrDigit(c) || c is '.' or '-')))
+        var host = uri.DnsSafeHost.Trim('[', ']');
+        if (host.Length == 0)
         {
-            return new ServerAddressResult.Invalid("Numele serverului nu este valid.");
+            return new ServerAddressResult.Invalid("Lipsește numele serverului.");
         }
 
-        if (host == "0.0.0.0")
+        if (System.Net.IPAddress.TryParse(host, out var ipAddress))
         {
-            return new ServerAddressResult.Invalid("Adresa 0.0.0.0 nu este o adresă de server.");
+            if (ipAddress.Equals(System.Net.IPAddress.Any) ||
+                ipAddress.Equals(System.Net.IPAddress.IPv6Any))
+            {
+                return new ServerAddressResult.Invalid("Adresa 0.0.0.0/:: nu este o adresă de server.");
+            }
+        }
+        else
+        {
+            if (host.StartsWith('.') ||
+                host.EndsWith('.') ||
+                host.Contains("..", StringComparison.Ordinal) ||
+                host.Any(c => !(char.IsAsciiLetterOrDigit(c) || c is '.' or '-')))
+            {
+                return new ServerAddressResult.Invalid("Numele serverului nu este valid.");
+            }
         }
 
         var scheme = secure ? "https" : "http";
         var defaultPort = secure ? 443 : 80;
         var portPart = port == defaultPort ? string.Empty : $":{port}";
-        return new ServerAddressResult.Valid($"{scheme}://{host}{portPart}", host, port, secure);
+        var authorityHost = host.Contains(':') ? $"[{host}]" : host;
+        return new ServerAddressResult.Valid($"{scheme}://{authorityHost}{portPart}", host, port, secure);
     }
 
     /// <summary>Combines a parsed base URL with an explicit port setting.</summary>
