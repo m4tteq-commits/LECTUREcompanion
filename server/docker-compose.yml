@@ -42,8 +42,13 @@ services:
       start_period: 20s
 
   db:
-    image: postgres:18-alpine
-    env_file: .env
+    build:
+      context: .
+      dockerfile: Dockerfile.postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     volumes:
       # PostgreSQL 18+ expects the mount at /var/lib/postgresql and keeps
       # cluster data in a major-version subdirectory (pg_upgrade friendly).
@@ -61,9 +66,11 @@ services:
       start_period: 15s
 
   caddy:
-    image: caddy:2-alpine
+    build:
+      context: .
+      dockerfile: Dockerfile.caddy
     ports:
-      - "${LC_HTTPS_PORT:-18443}:8443"
+      - "${LC_BIND_ADDRESS:-127.0.0.1}:${LC_HTTPS_PORT:-18443}:8443"
     environment:
       # Hostname or IP written into the internal-CA certificate (SAN).
       # Clients must connect using this value; it is not hardcoded in code.
@@ -75,10 +82,17 @@ services:
     networks:
       - lc_internal
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     mem_limit: 128m
     cpus: 0.5
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
 
 volumes:
   lc_pgdata:

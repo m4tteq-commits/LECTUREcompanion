@@ -1,0 +1,14 @@
+FROM golang:1.27.3-alpine3.24@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18 AS gosu-build
+WORKDIR /src/gosu
+ENV CGO_ENABLED=0 GOTOOLCHAIN=local
+RUN wget -q -O /tmp/gosu.tar.gz https://codeload.github.com/tianon/gosu/tar.gz/29b939aa5bd4dc588af765b8248f6e39150d2565 \
+    && echo '2b70da8a5480fafedc16bb1fc91b572f064d03df736cbd91a616af2f1b66ab51  /tmp/gosu.tar.gz' | sha256sum -c - \
+    && tar -xzf /tmp/gosu.tar.gz --strip-components=1 \
+    && go mod download \
+    && go mod verify \
+    && go build -trimpath -buildvcs=false -ldflags=-w -o /out/gosu .
+
+FROM postgres:18.7-alpine3.24@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+RUN apk upgrade --no-cache busybox busybox-binsh ssl_client libssl3 libcrypto3 libxml2
+COPY --from=gosu-build /out/gosu /usr/local/bin/gosu
+RUN gosu --version && test "$(gosu postgres id -un)" = postgres
