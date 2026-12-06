@@ -1,5 +1,7 @@
 # Checklist de acceptare
 
+**Faza 8 ACCEPTATĂ. Release 0.8.0 ACCEPTAT pentru utilizare personală la 6 decembrie 2026**, cu limitările documentate. Pașii de mai jos rămân referință pentru reproducerea verificărilor. [Decizia de acceptare](../reports/PHASE_08_FINAL_ACCEPTANCE.md)
+
 Folosește o materie și materiale fictive. Notează modelul dispozitivului, versiunile, ora, rezultatul și orice eroare.
 
 Captura de 2:01:05 pe Xiaomi 14 a trecut cu ecranul predominant stins. Utilizatorul a confirmat nouă aprinderi intenționate pentru a verifica ora. Pentru orice probă lungă ulterioară, notează interacțiunile, evoluția segmentelor și durata audio decodată. Pentru runda de sincronizare folosește un stack izolat, note și marcaje în ambele sensuri și SHA-256 pe blobul original și pe copia descărcată. Exportul unui fișier din Windows este o verificare de export. [Raportul de acceptare](../reports/PHASE_08_FINAL_ACCEPTANCE.md)
@@ -12,4 +14,4 @@ Captura de 2:01:05 pe Xiaomi 14 a trecut cu ecranul predominant stins. Utilizato
 6. Într-o instalare izolată, fă backup și restore conform [ghidului](BACKUP_RESTORE.md). Verifică dumpul, manifestul, fișierele și totalurile. Pe Windows verifică actualizarea fără pierderea bibliotecii și apoi dezinstalarea programului cu datele păstrate.
 7. Calculează SHA-256 pentru cele trei pachete din `release/phase8/`. Verifică certificatul APK și statutul Authenticode al installerului. Revizuiește alertele pe imaginile ZimaOS și acoperirea scanării Android înainte de acceptare.
 
-Folosește manifestul din `release/phase8/remediation/` pentru candidatul remediat. Probe reale, rezultate deschise și limitări. [Raportul de remediere](../reports/PHASE_08_REMEDIATION.md)
+Manifestul release-ului acceptat se află în `release/phase8/remediation/`. [Probe și limitări](../reports/PHASE_08_REMEDIATION.md)

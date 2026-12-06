@@ -1,6 +1,6 @@
 # Revizie finală Faza 8 · Lecture Companion 0.8.0
 
-Revizie din 6 decembrie 2026. Utilizatorul a acceptat anterior build-urile, testele automate, generarea PDF, instalarea Windows și restaurarea ZimaOS. Acceptarea finală este încă deschisă. Această rundă păstrează artefactele 0.8.0 și folosește fixture-uri izolate pentru verificări.
+Revizie din 6 decembrie 2026. Utilizatorul a acceptat explicit Faza 8 și release-ul 0.8.0 pentru utilizare personală la 6 decembrie 2026, cu limitările și riscurile documentate aici și în raportul de remediere. Fazele 0–8 sunt finalizate.
 
 Tabelele de mai jos păstrează rezultatele candidatului inițial și clarificarea utilizatorului despre Xiaomi 14. Pentru rezultatele curente ale sincronizării, redării vocale, securității și distribuției, vezi [ultima rundă de remediere](PHASE_08_REMEDIATION.md).
 
@@ -93,4 +93,4 @@ Whisper Large V3 Turbo a fost măsurat separat. Runtime-ul CUDA 12 a lăsat Whis
 - Pornirea capturii cu un alt recorder care deține deja microfonul, conversația spontană cu voce umană și parcurgerea completă a interfeței Asistent din installer. Probele documentate au folosit serviciile reale și hardware-ul audio.
 - Actualizarea Windows de la un installer mai vechi la 0.8.0. Verificarea anterioară a acoperit reinstalarea peste aceeași versiune și păstrarea bazei de date.
 
-Acceptarea finală a versiunii 0.8.0 așteaptă decizia utilizatorului. Nicio fază nouă nu a fost începută.
+**Decizie finală · Faza 8 ACCEPTATĂ. Release 0.8.0 ACCEPTAT pentru utilizare personală.**

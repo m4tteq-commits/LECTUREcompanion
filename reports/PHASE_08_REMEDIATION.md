@@ -1,6 +1,6 @@
 # Ultima rundă de remediere · Faza 8 · 0.8.0
 
-6 decembrie 2026. Candidatul a fost pregătit pentru decizia utilizatorului. Artefactele din prima rundă și verificările pe hardware rămân disponibile. Nicio fază ulterioară nu a început. [Revizia precedentă](PHASE_08_FINAL_ACCEPTANCE.md)
+6 decembrie 2026. Utilizatorul a acceptat explicit Faza 8 și release-ul 0.8.0 pentru utilizare personală, cu toate limitările și riscurile reziduale din acest raport și din raportul de acceptare. Fazele 0–8 sunt finalizate. [Raportul de acceptare](PHASE_08_FINAL_ACCEPTANCE.md)
 
 ## 1. Modificări și commit-uri
 
@@ -61,4 +61,4 @@ Qwen păstrează selecția CUDA și fallback-ul CPU. Whisper folosește implicit
 
 Au fost folosite date sintetice pentru sincronizare și vocea utilizatorului doar în proba locală. Rapoartele păstrează stările și timpii, fără clipul cu voce umană. Verificările au consultat surse de dependențe și advisories publice. Proiectul de test de pe ZimaOS a fost oprit după probe. [Oprire](phase8/remediation/zimaos-stop.txt)
 
-**Versiunea 0.8.0 rămâne candidat. Decizia de acceptare finală îi aparține utilizatorului.**
+**Faza 8 ACCEPTATĂ. Release 0.8.0 ACCEPTAT pentru utilizare personală.** Pachetele acceptate sunt identificate în manifestul `release/phase8/remediation/SHA256SUMS.txt`. Arhiva rapoartelor și dovezilor se află în `release/phase8/LectureCompanion-0.8.0-final-evidence.zip`.

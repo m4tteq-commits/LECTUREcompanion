@@ -1,6 +1,6 @@
 # Faza 8 — Stabilizare și livrare 0.8.0
 
-Verificări executate la 6 decembrie 2026 în Windows 11, pe emulator Android 17 și într-un proiect Compose izolat pe ZimaOS. Faza 7 a primit acceptarea utilizatorului. Candidatul Fazei 8 rămâne în verificare pentru criteriile care cer fluxul pe dispozitive fizice și sincronizarea materialelor generate.
+Verificări executate la 6 decembrie 2026 în Windows 11, pe emulator Android 17 și într-un proiect Compose izolat pe ZimaOS. Utilizatorul a acceptat Faza 8 și release-ul 0.8.0 pentru utilizare personală la 6 decembrie 2026, cu limitările și riscurile documentate. Fazele 0–8 sunt finalizate. [Decizia de acceptare](PHASE_08_FINAL_ACCEPTANCE.md)
 
 ## Livrabile
 
@@ -42,10 +42,8 @@ Hash-urile fișierelor sunt în `release/phase8/SHA256SUMS.txt`.
 - Sincronizarea lecțiilor AI, flashcard-urilor, quiz-urilor și PDF-urilor către Android și exportul complet unificat rămân criterii deschise. Fișierele generate se pot exporta separat.
 - Urmează [checklistul de acceptare](../docs/ACCEPTANCE_CHECKLIST.md). Documentația operațională include [ghidul de utilizare](../docs/USER_GUIDE.md), [depanare](../docs/TROUBLESHOOTING.md), [backup și restaurare](../docs/BACKUP_RESTORE.md), [securitate](../docs/SECURITY.md) și [notele de versiune](../docs/RELEASE_NOTES.md).
 
-Faza 8 nu este marcată ca acceptată. Nu există o fază ulterioară începută.
-
 ## Rezultatele reviziei finale din 6 decembrie 2026
 
-Revizia a confirmat captura de 2:01:05 pe Xiaomi 14 cu ecranul predominant stins. Utilizatorul a confirmat că a aprins ecranul intenționat de nouă ori pentru a verifica ora. Captura a continuat în timpul verificărilor. Revizia a confirmat și sincronizarea cap-coadă a tipurilor suportate, conversația în română prin hardware audio, execuția CUDA și SHA-256 pentru cele trei artefacte. Sincronizarea transcrierilor, materialelor AI, flashcards, quiz-urilor și PDF-urilor rămâne neîndeplinită. Scanările au raportat alerte în dependențele de build Android, Caddy și PostgreSQL. [Dovezi și stări de acceptare](PHASE_08_FINAL_ACCEPTANCE.md)
+Revizia a confirmat captura de 2:01:05 pe Xiaomi 14 cu ecranul predominant stins. Utilizatorul a confirmat că a aprins ecranul intenționat de nouă ori pentru a verifica ora. Captura a continuat în timpul verificărilor. Revizia inițială a confirmat sincronizarea tipurilor suportate atunci, conversația în română prin hardware audio, execuția CUDA și SHA-256 pentru cele trei artefacte. Sincronizarea materialelor generate și alertele din dependențele de build Android, Caddy și PostgreSQL au trecut în runda de remediere. [Dovezi din revizia inițială](PHASE_08_FINAL_ACCEPTANCE.md)
 
-Runda de remediere a adăugat sincronizarea acelor materiale, a corectat starea redării vocale, a actualizat dependențele și imaginile și a pregătit APK-ul Release semnat. Candidatul a trecut verificarea de instalare peste buildul 0.8.0 anterior și testul de sincronizare a profilului migrat. Acceptarea rămâne în așteptare. [Dovezile candidatului remediat](PHASE_08_REMEDIATION.md)
+Runda de remediere a adăugat sincronizarea acelor materiale, a corectat starea redării vocale, a actualizat dependențele și imaginile și a pregătit APK-ul Release semnat. Buildul acceptat a trecut verificarea de instalare peste buildul 0.8.0 anterior și testul de sincronizare a profilului migrat. [Dovezile release-ului acceptat](PHASE_08_REMEDIATION.md)
