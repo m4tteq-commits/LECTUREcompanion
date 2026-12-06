@@ -1,0 +1,9 @@
+Default speaker=Headphones (USB-C to 3.5mm Headphone Jack Adapter); muted=False; volume=0,12
+Default microphone=Microphone Array (Realtek(R) Audio); muted=False
+WaveIn[0]=Microphone Array (Realtek(R) Au
+WaveOut[0]=Speakers (Steam Streaming Speakers)
+WaveOut[1]=Speakers (Realtek(R) Audio)
+WaveOut[2]=Speakers (Steam Streaming Microphone)
+WaveOut[3]=Headphones (USB-C to 3.5mm Headphone Jack Adapter)
+Windows Media Foundation: header_seconds=2,067 decoded_seconds=2,067 channels=1 sample_rate=44100 pcm_bytes=182272
+WINDOWS_REAL_AUDIO_PLAYBACK_OK

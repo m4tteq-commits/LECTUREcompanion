@@ -1,0 +1,2 @@
+{"Mode":"cpu","Runtime":"WHISPER : COREML = 0 | OPENVINO = 0 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | OPENMP = 1 | REPACK = 1 |","ProcessingMs":15927,"RequestMs":16868,"Language":"ro","ExpectedTerm":true,"PeakRamMiB":1026.0,"PeakVramMiB":0.0}
+{"Mode":"cuda","Runtime":"WHISPER : COREML = 0 | OPENVINO = 0 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | OPENMP = 1 | REPACK = 1 |","ProcessingMs":16149,"RequestMs":17056,"Language":"ro","ExpectedTerm":true,"PeakRamMiB":1025.0,"PeakVramMiB":0.0}

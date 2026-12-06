@@ -1,0 +1,4 @@
+OK 97753e1fe6cf6813a3351759a20cbb8e51834c6c2d6842ffb1baaf2aafc50912  LectureCompanion-Android-0.8.0-release.apk
+OK c4f447c462873e988a4319dadbf81d1d1b54189fafcaece4b34df3662a3ed2fa  LectureCompanion-Windows-0.8.0-x64-setup.exe
+OK b08f6603cf9075552989a2f5143bad9d5e65d9b32a76ea625093c593165a5542  LectureCompanion-ZimaOS-0.8.0.tar.gz
+Windows Authenticode: NotSigned

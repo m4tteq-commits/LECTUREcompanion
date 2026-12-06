@@ -1,0 +1,48 @@
+WARNING: Error loading config file: open /DATA/.docker/config.json: permission denied
+DEPRECATED: The legacy builder is deprecated and will be removed in a future release.
+            BuildKit is currently disabled; enable it by removing the DOCKER_BUILDKIT=0
+            environment-variable.
+
+Sending build context to Docker daemon  260.6kB
+
+Step 1/2 : FROM caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+ ---> 5813f7eb9b94
+Step 2/2 : RUN apk upgrade --no-cache busybox busybox-binsh ssl_client libssl3 libcrypto3
+ ---> Running in d033357e1f17
+(1/5) Upgrading busybox (1.37.0-r31 -> 1.37.0-r32)
+  Executing busybox-1.37.0-r32.post-upgrade
+(2/5) Upgrading busybox-binsh (1.37.0-r31 -> 1.37.0-r32)
+(3/5) Upgrading libcrypto3 (3.5.9-r0 -> 3.5.10-r0)
+(4/5) Upgrading libssl3 (3.5.9-r0 -> 3.5.10-r0)
+(5/5) Upgrading ssl_client (1.37.0-r31 -> 1.37.0-r32)
+Executing busybox-1.37.0-r32.trigger
+Executing ca-certificates-20261020-r0.trigger
+OK: 13.5 MiB in 32 packages
+ ---> Removed intermediate container d033357e1f17
+ ---> 35217b2ee550
+Successfully built 35217b2ee550
+Successfully tagged lc080-remediation-caddy:latest
+WARNING: Error loading config file: open /DATA/.docker/config.json: permission denied
+DEPRECATED: The legacy builder is deprecated and will be removed in a future release.
+            BuildKit is currently disabled; enable it by removing the DOCKER_BUILDKIT=0
+            environment-variable.
+
+Sending build context to Docker daemon  260.6kB
+
+Step 1/2 : FROM postgres:18.7-alpine3.24@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+ ---> 4ea77c7055de
+Step 2/2 : RUN apk upgrade --no-cache busybox busybox-binsh ssl_client libssl3 libcrypto3 libxml2
+ ---> Running in 1c7f769413e0
+(1/6) Upgrading libxml2 (2.13.9-r2 -> 2.13.9-r5)
+(2/6) Upgrading libcrypto3 (3.5.9-r0 -> 3.5.10-r0)
+(3/6) Upgrading libssl3 (3.5.9-r0 -> 3.5.10-r0)
+(4/6) Upgrading busybox (1.37.0-r31 -> 1.37.0-r32)
+  Executing busybox-1.37.0-r32.post-upgrade
+(5/6) Upgrading ssl_client (1.37.0-r31 -> 1.37.0-r32)
+(6/6) Upgrading busybox-binsh (1.37.0-r31 -> 1.37.0-r32)
+Executing busybox-1.37.0-r32.trigger
+OK: 229.4 MiB in 53 packages
+ ---> Removed intermediate container 1c7f769413e0
+ ---> 8800af7087bc
+Successfully built 8800af7087bc
+Successfully tagged lc080-remediation-postgres:latest

@@ -1,0 +1,4 @@
+Test run for C:\Users\matte\Pictures\LECTUREcompanion-main\LECTUREcompanion-main\windows\tests\LectureCompanion.Tests\bin\Debug\net10.0\LectureCompanion.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:   113, Skipped:     0, Total:   113, Duration: 17 s - LectureCompanion.Tests.dll (net10.0)

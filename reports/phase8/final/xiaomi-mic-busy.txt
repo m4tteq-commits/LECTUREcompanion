@@ -1,0 +1,56 @@
+LC080_MicBusy
+Se \xeenregistreaz\u0103
+Microfon activ
+00:02
+Microfonul este activ. Indicatorul r\u0103m\xe2ne vizibil \xeen bara de notific\u0103ri.
+Segmente: 0
+Pauz\u0103
+Opre\u0219te
+Scrie o idee f\u0103r\u0103 s\u0103 opre\u0219ti \xeenregistrarea
+Scrie o idee f\u0103r\u0103 s\u0103 opre\u0219ti \xeenregistrarea
+\xcenregistreaz\u0103 doar cu acordul necesar \u0219i respect\u0103 regulile institu\u021biei.
+12-06 17:52:06:390 rec stop riid:137383 uid:11314 session:162305 src:MIC not silenced pack:com.lecturecompanion
+12-06 17:53:06:174 rec update riid:137399 uid:11314 session:162345 src:MIC not silenced pack:com.lecturecompanion
+12-06 17:53:38:926 rec update riid:137399 uid:11314 session:162345 src:MIC silenced pack:com.lecturecompanion
+12-06 17:53:39:148 rec stop riid:137399 uid:11314 session:162345 src:MIC silenced pack:com.lecturecompanion
+12-06 17:54:34:287 rec update riid:137407 uid:11314 session:162377 src:MIC not silenced pack:com.lecturecompanion
+12-06 17:54:44:527 rec stop riid:137407 uid:11314 session:162377 src:MIC not silenced pack:com.lecturecompanion
+12-06 17:54:57:883 rec start riid:137415 uid:11314 session:162385 src:MIC not silenced pack:com.lecturecompanion
+12-06 17:55:08:772 rec stop riid:137415 uid:11314 session:162385 src:MIC not silenced pack:com.lecturecompanion
+12-06 17:55:32:231 rec update riid:137423 uid:11314 session:162393 src:MIC not silenced pack:com.lecturecompanion
+12-06 17:55:44:786 rec update riid:137423 uid:11314 session:162393 src:MIC silenced pack:com.lecturecompanion
+12-06 17:55:44:842 rec release riid:137423 uid:11314 session:162393 src:MIC silenced pack:com.lecturecompanion
+12-06 17:56:15:345 rec update riid:137431 uid:11314 session:162401 src:MIC not silenced pack:com.lecturecompanion
+12-06 17:56:29:811 rec stop riid:137431 uid:11314 session:162401 src:MIC not silenced pack:com.lecturecompanion
+12-06 17:56:38:992 rec start riid:137439 uid:10317 session:162417 src:MIC not silenced pack:com.android.soundrecorder
+
+LC080_MicBusy
+\xcen pauz\u0103
+00:14
+\xcen pauz\u0103
+Segmente: 1
+\xcen pauz\u0103
+\xcenregistrarea a fost pus\u0103 automat \xeen pauz\u0103: alt\u0103 aplica\u021bie a preluat audio focus. Reia manual.
+Reia
+Opre\u0219te
+Scrie o idee f\u0103r\u0103 s\u0103 opre\u0219ti \xeenregistrarea
+Scrie o idee f\u0103r\u0103 s\u0103 opre\u0219ti \xeenregistrarea
+\xcenregistreaz\u0103 doar cu acordul necesar \u0219i respect\u0103 regulile institu\u021biei.
+LC080_MicBusy
+Se \xeenregistreaz\u0103
+Microfon activ
+00:16
+Microfonul este activ. Indicatorul r\u0103m\xe2ne vizibil \xeen bara de notific\u0103ri.
+Segmente: 1
+Pauz\u0103
+Opre\u0219te
+Scrie o idee f\u0103r\u0103 s\u0103 opre\u0219ti \xeenregistrarea
+Scrie o idee f\u0103r\u0103 s\u0103 opre\u0219ti \xeenregistrarea
+\xcenregistreaz\u0103 doar cu acordul necesar \u0219i respect\u0103 regulile institu\u021biei.
+\xcenregistrat local
+LC080_MicBusy
+Data: 06 dec. 2026, 17:56
+Durat\u0103: 20 s (00:20)
+Segmente pe disc: 2
+Red\u0103 \xeenregistrarea
+Segmente audio

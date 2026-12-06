@@ -1,0 +1,101 @@
+INSTRUMENTATION_STATUS: class=com.lecturecompanion.core.data.sync.ZimaOsDeviceTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stream=
+com.lecturecompanion.core.data.sync.ZimaOsDeviceTest:
+INSTRUMENTATION_STATUS: test=fullFlow
+INSTRUMENTATION_STATUS_CODE: 1
+Admin approved the request on the isolated stack.
+INSTRUMENTATION_STATUS: lc.fixture=01a24c2f-608b-76c6-93fc-4836a546a116 d54eca9886ebe0be1d94abec510e40238671e70965e8b1d1f232fe825bb901b0 19765
+INSTRUMENTATION_STATUS_CODE: 2
+Test run for C:\Users\matte\Pictures\LECTUREcompanion-main\LECTUREcompanion-main\windows\tests\LectureCompanion.Tests\bin\Debug\net10.0\LectureCompanion.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+C:\Users\matte\Pictures\LECTUREcompanion-main\LECTUREcompanion-main\windows\tests\LectureCompanion.Tests\bin\Debug\net10.0\LectureCompanion.Tests.dll
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.5+1b188a7b0a (64-bit .NET 10.0.15)
+[xUnit.net 00:00:00.30]   Discovering: LectureCompanion.Tests
+[xUnit.net 00:00:00.41]   Discovered:  LectureCompanion.Tests
+[xUnit.net 00:00:00.47]   Starting:    LectureCompanion.Tests
+Admin approved the request on the isolated stack.
+[xUnit.net 00:00:15.27]   Finished:    LectureCompanion.Tests
+  Passed LectureCompanion.Tests.SyncApiIntegrationTests.Real_zimaos_pull_imports_android_audio_and_notes [14 s]
+  Standard Output Messages:
+ Pairing pending. Approve 01a24c2f-98e6-7951-b106-b46bedb3b20d externally.
+ Sync: status=success pulled=32 pushed=0 uploaded=0 downloaded=4 message=
+ Lecture 'Conflict local' audio=C:\Users\matte\AppData\Local\Temp\lc-win-f7695518f63d491d97a6c9ad0ae9e2d5\media\01a24c2f-608b-76c6-93fc-4836a546a116\audio\lecture.m4a sha=d54eca9886ebe0be1d94abec510e40238671e70965e8b1d1f232fe825bb901b0 size=19765 notes=2 bookmarks=1
+ WINDOWS_STUDY flashcard 53d0d005208620cc4c686590e92781f3e73456b883c5867d2ae31891210f6a71 585
+ WINDOWS_STUDY lesson 24608369c86d1259ee9e9045a0105d42b4708e8d8004facd752b3e0dd4f49172 429
+ WINDOWS_STUDY pdf a3fde401ee9077fa9c5986541e46219591189f6ba1f79792009a26ae1089f7ec 8338
+ WINDOWS_STUDY quiz 4522b285759a876099bdf75bc08cc8a895374d7fab436ca658d8d7dfdb036a5e 678
+ WINDOWS_STUDY quiz_result e3675bc9343f83388c84025c7948498f156f594444f8852abfa8cdd9101a7389 555
+ WINDOWS_STUDY transcript 17c55a1e8f1f32ebafe1df11aae019b85b3b9d0ff026cdacaf421c83c7c571e8 478
+ WINDOWS_STUDY transcript 130f77ba33fd71b0c9a4418244e529fab230389c0b8cfcf2fd858f3175f23bd8 510
+ WINDOWS_STUDY_INCREMENTAL_ONE_BLOB
+ Bookmark 'Verificat pe Windows 11 18:29:14' pushed and acknowledged.
+
+
+
+Test Run Successful.
+Total tests: 1
+     Passed: 1
+ Total time: 35,7932 Seconds
+INSTRUMENTATION_STATUS: class=com.lecturecompanion.core.data.sync.ZimaOsDeviceTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stack=org.junit.ComparisonFailure: expected:<[SUCCESS]> but was:<[ERROR]>
+	at org.junit.Assert.assertEquals(Assert.java:117)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at com.lecturecompanion.core.data.sync.ZimaOsDeviceTest$fullFlow$1.invokeSuspend(ZimaOsDeviceTest.kt:340)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:263)
+	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:94)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking(Builders.kt:70)
+	at kotlinx.coroutines.BuildersKt.runBlocking(dex-id-e1015181ddb00a9ffceb2208e8c312fdcb2dd7ef:1)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking$default(Builders.kt:48)
+	at kotlinx.coroutines.BuildersKt.runBlocking$default(dex-id-e1015181ddb00a9ffceb2208e8c312fdcb2dd7ef:1)
+	at com.lecturecompanion.core.data.sync.ZimaOsDeviceTest.fullFlow(ZimaOsDeviceTest.kt:132)
+
+INSTRUMENTATION_STATUS: stream=
+Error in fullFlow(com.lecturecompanion.core.data.sync.ZimaOsDeviceTest):
+org.junit.ComparisonFailure: expected:<[SUCCESS]> but was:<[ERROR]>
+	at org.junit.Assert.assertEquals(Assert.java:117)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at com.lecturecompanion.core.data.sync.ZimaOsDeviceTest$fullFlow$1.invokeSuspend(ZimaOsDeviceTest.kt:340)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:263)
+	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:94)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking(Builders.kt:70)
+	at kotlinx.coroutines.BuildersKt.runBlocking(dex-id-e1015181ddb00a9ffceb2208e8c312fdcb2dd7ef:1)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking$default(Builders.kt:48)
+	at kotlinx.coroutines.BuildersKt.runBlocking$default(dex-id-e1015181ddb00a9ffceb2208e8c312fdcb2dd7ef:1)
+	at com.lecturecompanion.core.data.sync.ZimaOsDeviceTest.fullFlow(ZimaOsDeviceTest.kt:132)
+
+INSTRUMENTATION_STATUS: test=fullFlow
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_RESULT: stream=
+
+Time: 236.25
+There was 1 failure:
+1) fullFlow(com.lecturecompanion.core.data.sync.ZimaOsDeviceTest)
+org.junit.ComparisonFailure: expected:<[SUCCESS]> but was:<[ERROR]>
+	at org.junit.Assert.assertEquals(Assert.java:117)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at com.lecturecompanion.core.data.sync.ZimaOsDeviceTest$fullFlow$1.invokeSuspend(ZimaOsDeviceTest.kt:340)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:263)
+	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:94)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking(Builders.kt:70)
+	at kotlinx.coroutines.BuildersKt.runBlocking(dex-id-e1015181ddb00a9ffceb2208e8c312fdcb2dd7ef:1)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking$default(Builders.kt:48)
+	at kotlinx.coroutines.BuildersKt.runBlocking$default(dex-id-e1015181ddb00a9ffceb2208e8c312fdcb2dd7ef:1)
+	at com.lecturecompanion.core.data.sync.ZimaOsDeviceTest.fullFlow(ZimaOsDeviceTest.kt:132)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+INSTRUMENTATION_CODE: -1

@@ -1,0 +1,97 @@
+INSTRUMENTATION_STATUS: class=com.lecturecompanion.core.data.sync.ZimaOsDeviceTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stream=
+com.lecturecompanion.core.data.sync.ZimaOsDeviceTest:
+INSTRUMENTATION_STATUS: test=fullFlow
+INSTRUMENTATION_STATUS_CODE: 1
+Admin approved the request on the isolated stack.
+INSTRUMENTATION_STATUS: lc.fixture=01a24c36-d039-7eac-a9d9-08284a72275f 135487dce31ce6f80a0a88223b05ea53975c89f1682ea28fd6dc5a99b2a641bf 19765
+INSTRUMENTATION_STATUS_CODE: 2
+Test run for C:\Users\matte\Pictures\LECTUREcompanion-main\LECTUREcompanion-main\windows\tests\LectureCompanion.Tests\bin\Debug\net10.0\LectureCompanion.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+C:\Users\matte\Pictures\LECTUREcompanion-main\LECTUREcompanion-main\windows\tests\LectureCompanion.Tests\bin\Debug\net10.0\LectureCompanion.Tests.dll
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.5+1b188a7b0a (64-bit .NET 10.0.15)
+[xUnit.net 00:00:00.24]   Discovering: LectureCompanion.Tests
+[xUnit.net 00:00:00.33]   Discovered:  LectureCompanion.Tests
+[xUnit.net 00:00:00.37]   Starting:    LectureCompanion.Tests
+Admin approved the request on the isolated stack.
+[xUnit.net 00:00:09.03]     LectureCompanion.Tests.SyncApiIntegrationTests.Real_zimaos_pull_imports_android_audio_and_notes [FAIL]
+[xUnit.net 00:00:09.03]       System.InvalidCastException : Unable to cast object of type 'LectureCompanion.Services.WindowsAppPaths' to type 'LectureCompanion.Tests.TestPaths'.
+[xUnit.net 00:00:09.03]       Stack Trace:
+[xUnit.net 00:00:09.04]         C:\Users\matte\Pictures\LECTUREcompanion-main\LECTUREcompanion-main\windows\tests\LectureCompanion.Tests\SyncApiIntegrationTests.cs(221,0): at LectureCompanion.Tests.SyncApiIntegrationTests.Real_zimaos_pull_imports_android_audio_and_notes()
+[xUnit.net 00:00:09.04]         --- End of stack trace from previous location ---
+[xUnit.net 00:00:09.04]       Output:
+[xUnit.net 00:00:09.04]         Pairing pending. Approve 01a24c37-2813-7ee9-be41-aae7dc7a2897 externally.
+[xUnit.net 00:00:09.04]         Sync: status=success pulled=50 pushed=2 uploaded=0 downloaded=11 message=
+[xUnit.net 00:00:09.04]         WINDOWS_MIGRATED_NOTE_SYNCED_TO_ZIMAOS
+[xUnit.net 00:00:09.04]         Lecture 'Conflict local' audio=C:\Users\matte\AppData\Local\Temp\lecture-installer-test-b80d456de6b343bb9c4c2481ead477aa\AppData\Local\LectureCompanion\media\01a24c36-d039-7eac-a9d9-08284a72275f\audio\lecture.m4a sha=135487dce31ce6f80a0a88223b05ea53975c89f1682ea28fd6dc5a99b2a641bf size=19765 notes=2 bookmarks=1
+[xUnit.net 00:00:09.04]         WINDOWS_STUDY flashcard 7e37b16975056686536cd19fc98cf083a38bcc5691453094439bd5d0bfe9b229 585
+[xUnit.net 00:00:09.04]         WINDOWS_STUDY lesson 09573110ba16e54c003afcbd110519a09398f5f583ef02b0814162f5c8a1f280 429
+[xUnit.net 00:00:09.04]         WINDOWS_STUDY pdf 2a692d958e7b2cf5aa668f6e377dbde2584b77d217cc38a6c8513e5e929c462c 8338
+[xUnit.net 00:00:09.04]         WINDOWS_STUDY quiz 917b55b3da324ff50d1767be61accde5458e9eb3280a96ae5bfa7c66dbbbe780 678
+[xUnit.net 00:00:09.04]         WINDOWS_STUDY quiz_result 42803bd745a4c469bc699acf852d54e90876b4b403241f1c894e62422fdc7c2d 555
+[xUnit.net 00:00:09.04]         WINDOWS_STUDY transcript 410c52d6f39348122e350c3b20744c2749a34b2fcb2014a007d42474fb29a324 478
+[xUnit.net 00:00:09.04]         WINDOWS_STUDY transcript 4babeb123df6cbc6002c8959d2f6afb05edc4d2f4c3616558d4abfc0347cc5a1 510
+[xUnit.net 00:00:09.04]         WINDOWS_STUDY_INCREMENTAL_ONE_BLOB
+[xUnit.net 00:00:09.04]         Bookmark 'Verificat pe Windows 11 18:37:02' pushed and acknowledged.
+[xUnit.net 00:00:09.06]   Finished:    LectureCompanion.Tests
+  Failed LectureCompanion.Tests.SyncApiIntegrationTests.Real_zimaos_pull_imports_android_audio_and_notes [8 s]
+  Error Message:
+   System.InvalidCastException : Unable to cast object of type 'LectureCompanion.Services.WindowsAppPaths' to type 'LectureCompanion.Tests.TestPaths'.
+  Stack Trace:
+     at LectureCompanion.Tests.SyncApiIntegrationTests.Real_zimaos_pull_imports_android_audio_and_notes() in C:\Users\matte\Pictures\LECTUREcompanion-main\LECTUREcompanion-main\windows\tests\LectureCompanion.Tests\SyncApiIntegrationTests.cs:line 221
+--- End of stack trace from previous location ---
+  Standard Output Messages:
+ Pairing pending. Approve 01a24c37-2813-7ee9-be41-aae7dc7a2897 externally.
+ Sync: status=success pulled=50 pushed=2 uploaded=0 downloaded=11 message=
+ WINDOWS_MIGRATED_NOTE_SYNCED_TO_ZIMAOS
+ Lecture 'Conflict local' audio=C:\Users\matte\AppData\Local\Temp\lecture-installer-test-b80d456de6b343bb9c4c2481ead477aa\AppData\Local\LectureCompanion\media\01a24c36-d039-7eac-a9d9-08284a72275f\audio\lecture.m4a sha=135487dce31ce6f80a0a88223b05ea53975c89f1682ea28fd6dc5a99b2a641bf size=19765 notes=2 bookmarks=1
+ WINDOWS_STUDY flashcard 7e37b16975056686536cd19fc98cf083a38bcc5691453094439bd5d0bfe9b229 585
+ WINDOWS_STUDY lesson 09573110ba16e54c003afcbd110519a09398f5f583ef02b0814162f5c8a1f280 429
+ WINDOWS_STUDY pdf 2a692d958e7b2cf5aa668f6e377dbde2584b77d217cc38a6c8513e5e929c462c 8338
+ WINDOWS_STUDY quiz 917b55b3da324ff50d1767be61accde5458e9eb3280a96ae5bfa7c66dbbbe780 678
+ WINDOWS_STUDY quiz_result 42803bd745a4c469bc699acf852d54e90876b4b403241f1c894e62422fdc7c2d 555
+ WINDOWS_STUDY transcript 410c52d6f39348122e350c3b20744c2749a34b2fcb2014a007d42474fb29a324 478
+ WINDOWS_STUDY transcript 4babeb123df6cbc6002c8959d2f6afb05edc4d2f4c3616558d4abfc0347cc5a1 510
+ WINDOWS_STUDY_INCREMENTAL_ONE_BLOB
+ Bookmark 'Verificat pe Windows 11 18:37:02' pushed and acknowledged.
+
+
+
+Test Run Failed.
+Total tests: 1
+     Failed: 1
+ Total time: 9,9679 Seconds
+INSTRUMENTATION_STATUS: lc.study=ANDROID_STUDY flashcard 7e37b16975056686536cd19fc98cf083a38bcc5691453094439bd5d0bfe9b229 585
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: lc.study=ANDROID_STUDY lesson 09573110ba16e54c003afcbd110519a09398f5f583ef02b0814162f5c8a1f280 429
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: lc.study=ANDROID_STUDY pdf 2a692d958e7b2cf5aa668f6e377dbde2584b77d217cc38a6c8513e5e929c462c 8338
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: lc.study=ANDROID_STUDY quiz 917b55b3da324ff50d1767be61accde5458e9eb3280a96ae5bfa7c66dbbbe780 678
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: lc.study=ANDROID_STUDY quiz_result 42803bd745a4c469bc699acf852d54e90876b4b403241f1c894e62422fdc7c2d 555
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: lc.study=ANDROID_STUDY transcript 4babeb123df6cbc6002c8959d2f6afb05edc4d2f4c3616558d4abfc0347cc5a1 510
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: lc.study=STUDY_MATERIALS_CONFIRMED_IN_ROOM_AND_FILES
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: lc.windowsRoundTrip=WINDOWS_NOTE_AND_BOOKMARK_CONFIRMED_IN_ROOM
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: class=com.lecturecompanion.core.data.sync.ZimaOsDeviceTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=fullFlow
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=
+
+Time: 41.33
+
+OK (1 test)
+
+
+INSTRUMENTATION_CODE: -1

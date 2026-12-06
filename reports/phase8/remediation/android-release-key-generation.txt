@@ -1,0 +1,2 @@
+Generating 3.072 bit RSA key pair and self-signed certificate (SHA256withRSA) with a validity of 10.000 days
+	for: CN=Lecture Companion Android Release

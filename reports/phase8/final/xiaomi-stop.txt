@@ -1,0 +1,4 @@
+2026-12-06T17:52:00.233343+02:00 Expected test recording confirmed active at the agreed stop time.
+2026-12-06T17:52:06.165354+02:00 Stop method: normal Stop in release UI
+2026-12-06T17:52:06.321646+02:00 Foreground capture after stop: True
+2026-12-06T17:52:06.322082+02:00 Remaining partial segment: False

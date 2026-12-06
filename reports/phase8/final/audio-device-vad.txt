@@ -1,0 +1,16 @@
+Playing C:/Users/matte/Videos/LECTUREcompanion/LECTUREcompanion/reports/phase7/acceptance/audio/q1.wav
+Recording from default microphone to C:\Users\matte\AppData\Local\Temp\lc-mic-loopback-a9accaf20e834ff4bb2dd5575ac7ff6b.wav
+Recorded: rms=23,6 peak=454 samples=58560
+Silero on recording: frames=115 max=0,361 speech=0 (0,0%)
+Silero VAD: C:\Users\matte\AppData\Local\LectureCompanion\models\silero-vad\silero_vad.onnx
+Speech clip: 2,37 s; two-question clip: 6,63 s
+
+Case | Duration | Mean prob | Max prob | Speech ratio | Segments | Result
+---|---|---|---|---|---|---
+speech | 2,37 s | 0,798 | 1,000 | 80,0 % | 0,19-2,11s | PASS
+silence | 3,00 s | 0,016 | 0,039 | 0,0 % |  | PASS
+background noise | 3,00 s | 0,012 | 0,095 | 0,0 % |  | PASS
+speech + noise | 2,37 s | 0,779 | 1,000 | 76,0 % | 0,26-2,08s | PASS
+two questions | 6,63 s | 0,553 | 1,000 | 55,3 % | 0,19-2,11s, 4,61-6,37s | PASS
+
+Segments are contiguous frames with p>=0.50, merging gaps shorter than 0.32 s.

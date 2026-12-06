@@ -1,0 +1,264 @@
+ Service db  Building
+Sending build context to Docker daemon  25.73kB
+
+Step 1/3 : FROM postgres:18.7-alpine3.24@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+ ---> 4ea77c7055de
+Step 2/3 : RUN apk upgrade --no-cache busybox busybox-binsh ssl_client libssl3 libcrypto3 libxml2
+ ---> Using cache
+ ---> 8800af7087bc
+Step 3/3 : LABEL com.docker.compose.image.builder=classic
+ ---> Running in f8d3ada2957f
+ ---> Removed intermediate container f8d3ada2957f
+ ---> 9ebf7d937def
+Successfully built 9ebf7d937def
+ Service db  Built
+ Service api  Building
+Successfully tagged lc080accept-db:latest
+Sending build context to Docker daemon  25.56kB
+
+Step 1/16 : FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+ ---> f5c696e82cbc
+Step 2/16 : WORKDIR /src
+ ---> Running in c77efb82b5fc
+ ---> Removed intermediate container c77efb82b5fc
+ ---> 5f45e21cbd34
+Step 3/16 : COPY src/LectureCompanion.Server/LectureCompanion.Server.csproj src/LectureCompanion.Server/
+ ---> f2dae7cf0552
+Step 4/16 : RUN dotnet restore src/LectureCompanion.Server/LectureCompanion.Server.csproj
+ ---> Running in c696b7580340
+  Determining projects to restore...
+  Restored /src/src/LectureCompanion.Server/LectureCompanion.Server.csproj (in 6.15 sec).
+ ---> Removed intermediate container c696b7580340
+ ---> 2ebda08891ef
+Step 5/16 : COPY src/ src/
+ ---> e3efc4ea8610
+Step 6/16 : RUN dotnet publish src/LectureCompanion.Server/LectureCompanion.Server.csproj     -c Release -o /app/publish /p:UseAppHost=false
+ ---> Running in 4d61ebf20c32
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  LectureCompanion.Server -> /src/src/LectureCompanion.Server/bin/Release/net10.0/LectureCompanion.Server.dll
+  LectureCompanion.Server -> /app/publish/
+ ---> Removed intermediate container 4d61ebf20c32
+ ---> 7d8077b79dc6
+Step 7/16 : FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+ ---> 387e6bdeddcd
+Step 8/16 : WORKDIR /app
+ ---> Running in 155e2ac879d3
+ ---> Removed intermediate container 155e2ac879d3
+ ---> 6236c432d35d
+Step 9/16 : RUN apt-get update     && apt-get install -y --no-install-recommends curl     && rm -rf /var/lib/apt/lists/*
+ ---> Running in ce733684b8e0
+Get:1 http://archive.ubuntu.com/ubuntu noble InRelease [256 kB]
+Get:2 http://security.ubuntu.com/ubuntu noble-security InRelease [126 kB]
+Get:3 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+Get:4 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages [1594 kB]
+Get:5 http://archive.ubuntu.com/ubuntu noble-backports InRelease [126 kB]
+Get:6 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages [19.3 MB]
+Get:7 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages [1556 kB]
+Get:8 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages [68.4 kB]
+Get:9 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages [2369 kB]
+Get:10 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages [1808 kB]
+Get:11 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages [331 kB]
+Get:12 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages [117 kB]
+Get:13 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages [74.6 kB]
+Get:14 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages [2550 kB]
+Get:15 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [2200 kB]
+Get:16 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1903 kB]
+Get:17 http://archive.ubuntu.com/ubuntu noble-backports/multiverse amd64 Packages [669 B]
+Get:18 http://archive.ubuntu.com/ubuntu noble-backports/main amd64 Packages [49.0 kB]
+Get:19 http://archive.ubuntu.com/ubuntu noble-backports/universe amd64 Packages [36.3 kB]
+Fetched 34.6 MB in 3s (10.9 MB/s)
+Reading package lists...
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following additional packages will be installed:
+  libbrotli1 libcurl4t64 libgssapi-krb5-2 libk5crypto3 libkeyutils1 libkrb5-3
+  libkrb5support0 libldap2 libnghttp2-14 libpsl5t64 librtmp1 libsasl2-2
+  libsasl2-modules-db libssh-4
+Suggested packages:
+  krb5-doc krb5-user
+Recommended packages:
+  krb5-locales libldap-common publicsuffix libsasl2-modules
+The following NEW packages will be installed:
+  curl libbrotli1 libcurl4t64 libgssapi-krb5-2 libk5crypto3 libkeyutils1
+  libkrb5-3 libkrb5support0 libldap2 libnghttp2-14 libpsl5t64 librtmp1
+  libsasl2-2 libsasl2-modules-db libssh-4
+0 upgraded, 15 newly installed, 0 to remove and 11 not upgraded.
+Need to get 2170 kB of archives.
+After this operation, 6016 kB of additional disk space will be used.
+Get:1 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libkrb5support0 amd64 1.20.1-6ubuntu2.12 [36.0 kB]
+Get:2 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libk5crypto3 amd64 1.20.1-6ubuntu2.12 [81.9 kB]
+Get:3 http://archive.ubuntu.com/ubuntu noble/main amd64 libkeyutils1 amd64 1.6.3-3build1 [9490 B]
+Get:4 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libkrb5-3 amd64 1.20.1-6ubuntu2.12 [348 kB]
+Get:5 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libgssapi-krb5-2 amd64 1.20.1-6ubuntu2.12 [143 kB]
+Get:6 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libnghttp2-14 amd64 1.59.0-1ubuntu0.5 [74.7 kB]
+Get:7 http://archive.ubuntu.com/ubuntu noble/main amd64 libpsl5t64 amd64 0.21.2-1.1build1 [57.1 kB]
+Get:8 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libbrotli1 amd64 1.1.0-2ubuntu0.1 [331 kB]
+Get:9 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libsasl2-modules-db amd64 2.1.28+dfsg1-5ubuntu3.2 [20.5 kB]
+Get:10 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libsasl2-2 amd64 2.1.28+dfsg1-5ubuntu3.2 [53.2 kB]
+Get:11 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libldap2 amd64 2.6.10+dfsg-0ubuntu0.24.04.1 [198 kB]
+Get:12 http://archive.ubuntu.com/ubuntu noble/main amd64 librtmp1 amd64 2.4+20151223.gitfa8646d.1-2build7 [56.3 kB]
+Get:13 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libssh-4 amd64 0.10.6-2ubuntu0.6 [191 kB]
+Get:14 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libcurl4t64 amd64 8.5.0-2ubuntu10.16 [344 kB]
+Get:15 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 curl amd64 8.5.0-2ubuntu10.16 [226 kB]
+[91mdebconf: delaying package configuration, since apt-utils is not installed
+[0mFetched 2170 kB in 1s (4175 kB/s)
+Selecting previously unselected package libkrb5support0:amd64.
+(Reading database ... 
+(Reading database ... 5%
+(Reading database ... 10%
+(Reading database ... 15%
+(Reading database ... 20%
+(Reading database ... 25%
+(Reading database ... 30%
+(Reading database ... 35%
+(Reading database ... 40%
+(Reading database ... 45%
+(Reading database ... 50%
+(Reading database ... 55%
+(Reading database ... 60%
+(Reading database ... 65%
+(Reading database ... 70%
+(Reading database ... 75%
+(Reading database ... 80%
+(Reading database ... 85%
+(Reading database ... 90%
+(Reading database ... 95%
+(Reading database ... 100%
+(Reading database ... 6110 files and directories currently installed.)
+Preparing to unpack .../00-libkrb5support0_1.20.1-6ubuntu2.12_amd64.deb ...
+Unpacking libkrb5support0:amd64 (1.20.1-6ubuntu2.12) ...
+Selecting previously unselected package libk5crypto3:amd64.
+Preparing to unpack .../01-libk5crypto3_1.20.1-6ubuntu2.12_amd64.deb ...
+Unpacking libk5crypto3:amd64 (1.20.1-6ubuntu2.12) ...
+Selecting previously unselected package libkeyutils1:amd64.
+Preparing to unpack .../02-libkeyutils1_1.6.3-3build1_amd64.deb ...
+Unpacking libkeyutils1:amd64 (1.6.3-3build1) ...
+Selecting previously unselected package libkrb5-3:amd64.
+Preparing to unpack .../03-libkrb5-3_1.20.1-6ubuntu2.12_amd64.deb ...
+Unpacking libkrb5-3:amd64 (1.20.1-6ubuntu2.12) ...
+Selecting previously unselected package libgssapi-krb5-2:amd64.
+Preparing to unpack .../04-libgssapi-krb5-2_1.20.1-6ubuntu2.12_amd64.deb ...
+Unpacking libgssapi-krb5-2:amd64 (1.20.1-6ubuntu2.12) ...
+Selecting previously unselected package libnghttp2-14:amd64.
+Preparing to unpack .../05-libnghttp2-14_1.59.0-1ubuntu0.5_amd64.deb ...
+Unpacking libnghttp2-14:amd64 (1.59.0-1ubuntu0.5) ...
+Selecting previously unselected package libpsl5t64:amd64.
+Preparing to unpack .../06-libpsl5t64_0.21.2-1.1build1_amd64.deb ...
+Unpacking libpsl5t64:amd64 (0.21.2-1.1build1) ...
+Selecting previously unselected package libbrotli1:amd64.
+Preparing to unpack .../07-libbrotli1_1.1.0-2ubuntu0.1_amd64.deb ...
+Unpacking libbrotli1:amd64 (1.1.0-2ubuntu0.1) ...
+Selecting previously unselected package libsasl2-modules-db:amd64.
+Preparing to unpack .../08-libsasl2-modules-db_2.1.28+dfsg1-5ubuntu3.2_amd64.deb ...
+Unpacking libsasl2-modules-db:amd64 (2.1.28+dfsg1-5ubuntu3.2) ...
+Selecting previously unselected package libsasl2-2:amd64.
+Preparing to unpack .../09-libsasl2-2_2.1.28+dfsg1-5ubuntu3.2_amd64.deb ...
+Unpacking libsasl2-2:amd64 (2.1.28+dfsg1-5ubuntu3.2) ...
+Selecting previously unselected package libldap2:amd64.
+Preparing to unpack .../10-libldap2_2.6.10+dfsg-0ubuntu0.24.04.1_amd64.deb ...
+Unpacking libldap2:amd64 (2.6.10+dfsg-0ubuntu0.24.04.1) ...
+Selecting previously unselected package librtmp1:amd64.
+Preparing to unpack .../11-librtmp1_2.4+20151223.gitfa8646d.1-2build7_amd64.deb ...
+Unpacking librtmp1:amd64 (2.4+20151223.gitfa8646d.1-2build7) ...
+Selecting previously unselected package libssh-4:amd64.
+Preparing to unpack .../12-libssh-4_0.10.6-2ubuntu0.6_amd64.deb ...
+Unpacking libssh-4:amd64 (0.10.6-2ubuntu0.6) ...
+Selecting previously unselected package libcurl4t64:amd64.
+Preparing to unpack .../13-libcurl4t64_8.5.0-2ubuntu10.16_amd64.deb ...
+Unpacking libcurl4t64:amd64 (8.5.0-2ubuntu10.16) ...
+Selecting previously unselected package curl.
+Preparing to unpack .../14-curl_8.5.0-2ubuntu10.16_amd64.deb ...
+Unpacking curl (8.5.0-2ubuntu10.16) ...
+Setting up libkeyutils1:amd64 (1.6.3-3build1) ...
+Setting up libbrotli1:amd64 (1.1.0-2ubuntu0.1) ...
+Setting up libpsl5t64:amd64 (0.21.2-1.1build1) ...
+Setting up libnghttp2-14:amd64 (1.59.0-1ubuntu0.5) ...
+Setting up libkrb5support0:amd64 (1.20.1-6ubuntu2.12) ...
+Setting up libsasl2-modules-db:amd64 (2.1.28+dfsg1-5ubuntu3.2) ...
+Setting up librtmp1:amd64 (2.4+20151223.gitfa8646d.1-2build7) ...
+Setting up libk5crypto3:amd64 (1.20.1-6ubuntu2.12) ...
+Setting up libsasl2-2:amd64 (2.1.28+dfsg1-5ubuntu3.2) ...
+Setting up libkrb5-3:amd64 (1.20.1-6ubuntu2.12) ...
+Setting up libldap2:amd64 (2.6.10+dfsg-0ubuntu0.24.04.1) ...
+Setting up libgssapi-krb5-2:amd64 (1.20.1-6ubuntu2.12) ...
+Setting up libssh-4:amd64 (0.10.6-2ubuntu0.6) ...
+Setting up libcurl4t64:amd64 (8.5.0-2ubuntu10.16) ...
+Setting up curl (8.5.0-2ubuntu10.16) ...
+Processing triggers for libc-bin (2.39-0ubuntu8.12) ...
+ ---> Removed intermediate container ce733684b8e0
+ ---> 406bdd0de6ad
+Step 10/16 : ENV ASPNETCORE_URLS=http://+:8080     DOTNET_NOLOGO=1     DOTNET_CLI_TELEMETRY_OPTOUT=1
+ ---> Running in c7c15f4c7b27
+ ---> Removed intermediate container c7c15f4c7b27
+ ---> fb9f981421c4
+Step 11/16 : EXPOSE 8080
+ ---> Running in 8de8452a0779
+ ---> Removed intermediate container 8de8452a0779
+ ---> 928f31a546cb
+Step 12/16 : COPY --from=build /app/publish .
+ ---> 07e542447872
+Step 13/16 : RUN mkdir -p /data/blobs && chown -R "$APP_UID:$APP_UID" /data
+ ---> Running in d72c200e1cd7
+ ---> Removed intermediate container d72c200e1cd7
+ ---> d3ad9678c09f
+Step 14/16 : USER $APP_UID
+ ---> Running in d6ebcc70f471
+ ---> Removed intermediate container d6ebcc70f471
+ ---> fab8d0fef730
+Step 15/16 : ENTRYPOINT ["dotnet", "LectureCompanion.Server.dll"]
+ ---> Running in e5e33cd353b5
+ ---> Removed intermediate container e5e33cd353b5
+ ---> 34417a7ef045
+Step 16/16 : LABEL com.docker.compose.image.builder=classic
+ ---> Running in 8c5241db8475
+ ---> Removed intermediate container 8c5241db8475
+ ---> dfbb1ffd0fd5
+Successfully built dfbb1ffd0fd5
+ Service api  Built
+ Service caddy  Building
+Successfully tagged lc080accept-api:latest
+Sending build context to Docker daemon  25.72kB
+
+Step 1/3 : FROM caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+ ---> 5813f7eb9b94
+Step 2/3 : RUN apk upgrade --no-cache busybox busybox-binsh ssl_client libssl3 libcrypto3
+ ---> Using cache
+ ---> 35217b2ee550
+Step 3/3 : LABEL com.docker.compose.image.builder=classic
+ ---> Running in 8868b8fa911c
+ ---> Removed intermediate container 8868b8fa911c
+ ---> e300ac814bf2
+Successfully built e300ac814bf2
+Successfully tagged lc080accept-caddy:latest
+ Service caddy  Built
+ api  Built
+ caddy  Built
+ db  Built
+ Container lc080accept-api-1  Stopping
+ Container lc080accept-api-1  Stopped
+ Container lc080accept-db-1  Recreate
+ Container lc080accept-db-1  Recreated
+ Container lc080accept-caddy-1  Stopping
+ Container lc080accept-caddy-1  Stopped
+ Container lc080accept-api-1  Recreate
+ Container lc080accept-api-1  Recreated
+ Container lc080accept-caddy-1  Recreate
+ Container lc080accept-caddy-1  Recreated
+ Container lc080accept-db-1  Starting
+ Container lc080accept-db-1  Started
+ Container lc080accept-db-1  Waiting
+ Container lc080accept-db-1  Healthy
+ Container lc080accept-api-1  Starting
+ Container lc080accept-api-1  Started
+ Container lc080accept-api-1  Waiting
+ Container lc080accept-api-1  Healthy
+ Container lc080accept-caddy-1  Starting
+ Container lc080accept-caddy-1  Started
+ Container lc080accept-caddy-1  Waiting
+ Container lc080accept-api-1  Waiting
+ Container lc080accept-db-1  Waiting
+ Container lc080accept-api-1  Healthy
+ Container lc080accept-db-1  Healthy
+ Container lc080accept-caddy-1  Healthy

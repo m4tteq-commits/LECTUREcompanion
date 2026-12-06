@@ -1,0 +1,11 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  LectureCompanion.Core -> C:\Users\matte\Pictures\LECTUREcompanion-main\LECTUREcompanion-main\windows\src\LectureCompanion.Core\bin\Debug\net10.0\LectureCompanion.Core.dll
+  LectureCompanion.Data -> C:\Users\matte\Pictures\LECTUREcompanion-main\LECTUREcompanion-main\windows\src\LectureCompanion.Data\bin\Debug\net10.0\LectureCompanion.Data.dll
+  LectureCompanion.Services -> C:\Users\matte\Pictures\LECTUREcompanion-main\LECTUREcompanion-main\windows\src\LectureCompanion.Services\bin\Debug\net10.0\LectureCompanion.Services.dll
+  LectureCompanion.Server -> C:\Users\matte\Pictures\LECTUREcompanion-main\LECTUREcompanion-main\server\src\LectureCompanion.Server\bin\Debug\net10.0\LectureCompanion.Server.dll
+  LectureCompanion.Server.Tests -> C:\Users\matte\Pictures\LECTUREcompanion-main\LECTUREcompanion-main\server\tests\LectureCompanion.Server.Tests\bin\Debug\net10.0\LectureCompanion.Server.Tests.dll
+Test run for C:\Users\matte\Pictures\LECTUREcompanion-main\LECTUREcompanion-main\server\tests\LectureCompanion.Server.Tests\bin\Debug\net10.0\LectureCompanion.Server.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    14, Skipped:     0, Total:    14, Duration: 4 s - LectureCompanion.Server.Tests.dll (net10.0)

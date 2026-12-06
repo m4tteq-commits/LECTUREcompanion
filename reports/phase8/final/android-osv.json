@@ -1,0 +1,55 @@
+{
+  "coordinates": 251,
+  "scopes": {
+    "app_runtime": 134,
+    "buildscript": 117
+  },
+  "matched": [
+    {
+      "package": "com.google.guava:guava",
+      "version": "33.4.0-jre",
+      "advisories": [
+        "GHSA-xxph-c9ww-hj94"
+      ]
+    },
+    {
+      "package": "org.apache.commons:commons-lang3",
+      "version": "3.16.0",
+      "advisories": [
+        "GHSA-j288-q9x7-2f5v"
+      ]
+    },
+    {
+      "package": "org.bitbucket.b_c:jose4j",
+      "version": "0.9.5",
+      "advisories": [
+        "GHSA-3677-xxcr-wjqv"
+      ]
+    },
+    {
+      "package": "org.bouncycastle:bcpkix-jdk18on",
+      "version": "1.79",
+      "advisories": [
+        "GHSA-wg6q-6289-32hp"
+      ]
+    },
+    {
+      "package": "org.bouncycastle:bcprov-jdk18on",
+      "version": "1.79",
+      "advisories": [
+        "GHSA-574f-3g2m-x479",
+        "GHSA-9pwp-9qqc-pr26",
+        "GHSA-c3fc-8qff-9hwx",
+        "GHSA-p93r-85wp-75v3",
+        "GHSA-qp49-qgx5-5m26"
+      ]
+    },
+    {
+      "package": "org.jdom:jdom2",
+      "version": "2.0.6",
+      "advisories": [
+        "GHSA-2363-cqg2-863c"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,260 @@
+Calculating task graph as no cached configuration is available for tasks: :app:assembleDebug :core:data:assembleDebugAndroidTest :app:lintDebug testDebugUnitTest
+> Task :core:data:preBuild UP-TO-DATE
+> Task :core:domain:generateDebugAssets UP-TO-DATE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :core:data:generateDebugAndroidTestAssets UP-TO-DATE
+> Task :core:designsystem:preBuild UP-TO-DATE
+> Task :core:data:generateDebugAssets UP-TO-DATE
+> Task :core:domain:preBuild UP-TO-DATE
+> Task :core:designsystem:generateDebugAssets UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
+> Task :core:data:preDebugBuild UP-TO-DATE
+> Task :core:designsystem:preDebugBuild UP-TO-DATE
+> Task :core:domain:preDebugBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :core:data:prepareLintJarForPublish UP-TO-DATE
+> Task :core:designsystem:prepareLintJarForPublish UP-TO-DATE
+> Task :core:domain:prepareLintJarForPublish UP-TO-DATE
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :core:data:writeDebugAarMetadata
+> Task :core:domain:javaPreCompileDebug FROM-CACHE
+> Task :core:designsystem:processDebugNavigationResources FROM-CACHE
+> Task :core:domain:generateDebugResources FROM-CACHE
+> Task :core:data:processDebugNavigationResources FROM-CACHE
+> Task :core:designsystem:generateDebugResources FROM-CACHE
+> Task :core:data:generateDebugResources FROM-CACHE
+> Task :app:javaPreCompileDebug FROM-CACHE
+> Task :core:designsystem:javaPreCompileDebug FROM-CACHE
+> Task :core:data:javaPreCompileDebug FROM-CACHE
+> Task :core:domain:processDebugNavigationResources FROM-CACHE
+> Task :core:data:mergeDebugAssets
+> Task :core:designsystem:mergeDebugAssets
+> Task :core:domain:mergeDebugAssets
+> Task :app:generateDebugResources
+> Task :app:extractDeepLinksDebug FROM-CACHE
+> Task :app:mapDebugSourceSetPaths
+> Task :app:createDebugCompatibleScreenManifests
+> Task :core:data:extractDeepLinksDebug FROM-CACHE
+> Task :core:data:processDebugManifest FROM-CACHE
+> Task :app:desugarDebugFileDependencies
+> Task :core:designsystem:extractDeepLinksDebug FROM-CACHE
+> Task :core:domain:extractDeepLinksDebug FROM-CACHE
+> Task :core:data:mapDebugSourceSetPaths
+> Task :core:domain:mapDebugSourceSetPaths
+> Task :core:designsystem:processDebugManifest FROM-CACHE
+> Task :core:designsystem:mapDebugSourceSetPaths
+> Task :core:domain:processDebugManifest FROM-CACHE
+> Task :core:designsystem:packageDebugResources
+> Task :core:data:packageDebugResources
+> Task :core:domain:packageDebugResources
+> Task :core:domain:writeDebugAarMetadata
+> Task :core:designsystem:writeDebugAarMetadata
+> Task :core:designsystem:parseDebugLocalResources FROM-CACHE
+> Task :core:designsystem:mergeDebugJniLibFolders
+> Task :core:data:parseDebugLocalResources FROM-CACHE
+> Task :core:domain:parseDebugLocalResources FROM-CACHE
+> Task :core:data:generateDebugRFile FROM-CACHE
+> Task :core:designsystem:generateDebugRFile FROM-CACHE
+> Task :core:domain:generateDebugRFile FROM-CACHE
+> Task :core:designsystem:compileDebugLibraryResources
+> Task :core:domain:compileDebugLibraryResources FROM-CACHE
+> Task :core:designsystem:mergeDebugNativeLibs NO-SOURCE
+> Task :core:designsystem:copyDebugJniLibsProjectOnly
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
+> Task :core:data:preDebugAndroidTestBuild UP-TO-DATE
+> Task :app:mergeDebugJniLibFolders
+> Task :core:data:generateDebugAndroidTestResources FROM-CACHE
+> Task :core:domain:mergeDebugJniLibFolders
+> Task :core:data:mergeDebugJniLibFolders
+> Task :core:domain:mergeDebugNativeLibs NO-SOURCE
+> Task :core:data:processDebugAndroidTestNavigationResources FROM-CACHE
+> Task :core:domain:copyDebugJniLibsProjectOnly
+> Task :core:data:javaPreCompileDebugAndroidTest FROM-CACHE
+> Task :core:data:mergeDebugNativeLibs NO-SOURCE
+> Task :core:data:compileDebugLibraryResources
+> Task :app:packageDebugResources
+> Task :app:validateSigningDebug
+> Task :core:data:desugarDebugAndroidTestFileDependencies FROM-CACHE
+> Task :core:data:packageDebugAndroidTestResources
+> Task :core:data:mapDebugAndroidTestSourceSetPaths
+> Task :core:data:parseDebugAndroidTestLocalResources FROM-CACHE
+> Task :core:data:compileDebugAndroidTestNavigationResources FROM-CACHE
+> Task :app:processDebugNavigationResources
+> Task :app:checkDebugDuplicateClasses
+> Task :core:data:mergeDebugAndroidTestAssets
+> Task :app:compileDebugNavigationResources FROM-CACHE
+> Task :core:data:compressDebugAndroidTestAssets
+> Task :app:checkDebugAarMetadata
+> Task :core:data:generateDebugAndroidTestRFile
+> Task :core:data:validateSigningDebugAndroidTest
+> Task :core:data:writeDebugAndroidTestSigningConfigVersions
+> Task :core:data:copyDebugJniLibsProjectOnly
+> Task :app:processDebugMainManifest
+> Task :core:data:checkDebugAarMetadata
+> Task :core:data:extractDeepLinksForAarDebug FROM-CACHE
+> Task :core:data:prepareDebugArtProfile
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
+> Task :app:mergeDebugNativeLibs
+> Task :core:domain:extractDebugAnnotations FROM-CACHE
+> Task :core:domain:extractDeepLinksForAarDebug FROM-CACHE
+> Task :core:domain:prepareDebugArtProfile
+> Task :core:data:mergeDebugAndroidTestManifest
+> Task :core:data:processDebugAndroidTestManifest
+> Task :core:designsystem:extractDebugAnnotations
+> Task :core:designsystem:extractDeepLinksForAarDebug FROM-CACHE
+> Task :core:designsystem:prepareDebugArtProfile
+> Task :app:preDebugAndroidTestBuild SKIPPED
+> Task :core:data:writeDebugLintModelMetadata
+> Task :core:designsystem:writeDebugLintModelMetadata
+> Task :core:domain:writeDebugLintModelMetadata
+> Task :app:extractProguardFiles UP-TO-DATE
+> Task :core:data:extractProguardFiles UP-TO-DATE
+> Task :core:domain:extractProguardFiles UP-TO-DATE
+> Task :core:designsystem:extractProguardFiles UP-TO-DATE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :core:data:preDebugUnitTestBuild UP-TO-DATE
+> Task :core:designsystem:preDebugAndroidTestBuild UP-TO-DATE
+> Task :core:designsystem:preDebugUnitTestBuild UP-TO-DATE
+> Task :core:domain:preDebugAndroidTestBuild UP-TO-DATE
+> Task :core:domain:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :core:data:checkDebugAndroidTestAarMetadata
+> Task :core:data:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :app:parseDebugLocalResources
+> Task :core:data:generateDebugUnitTestStubRFile
+> Task :core:designsystem:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :core:data:mergeDebugAndroidTestJniLibFolders
+> Task :core:data:generateDebugAndroidTestGlobalSynthetics
+> Task :core:domain:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :core:data:mergeDebugAndroidTestNativeLibs NO-SOURCE
+> Task :core:data:stripDebugAndroidTestDebugSymbols NO-SOURCE
+> Task :core:domain:generateDebugUnitTestStubRFile
+> Task :app:generateDebugGlobalSynthetics
+> Task :core:designsystem:generateDebugUnitTestStubRFile
+> Task :app:generateDebugRFile
+> Task :core:domain:compileDebugKotlin
+> Task :core:domain:compileDebugJavaWithJavac NO-SOURCE
+> Task :core:domain:processDebugJavaRes
+> Task :core:domain:bundleLibCompileToJarDebug
+> Task :core:data:kspDebugKotlin FROM-CACHE
+> Task :core:domain:bundleLibRuntimeToDirDebug
+> Task :core:domain:mergeDebugGeneratedProguardFiles
+> Task :core:domain:mergeDebugConsumerProguardFiles
+> Task :core:data:extractDebugAnnotations FROM-CACHE
+> Task :core:domain:mergeDebugJavaResource
+> Task :core:domain:syncDebugLibJars
+> Task :core:domain:generateDebugLintModel
+> Task :core:domain:compileDebugUnitTestKotlin
+> Task :core:domain:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :core:domain:processDebugUnitTestJavaRes
+> Task :core:domain:checkDebugAarMetadata
+> Task :core:domain:bundleDebugLocalLintAar
+> Task :core:designsystem:checkDebugAarMetadata
+> Task :core:data:checkDebugAndroidTestDuplicateClasses
+> Task :app:stripDebugDebugSymbols
+> Task :app:mergeDebugResources
+> Task :app:mergeDebugAssets
+> Task :core:designsystem:compileDebugKotlin
+> Task :core:data:mergeDebugAndroidTestResources
+> Task :app:mergeExtDexDebug
+> Task :core:designsystem:compileDebugJavaWithJavac NO-SOURCE
+> Task :core:designsystem:processDebugJavaRes
+> Task :core:designsystem:bundleLibRuntimeToDirDebug
+> Task :core:designsystem:mergeDebugGeneratedProguardFiles
+> Task :core:designsystem:mergeDebugConsumerProguardFiles
+> Task :core:designsystem:mergeDebugJavaResource
+> Task :core:designsystem:syncDebugLibJars
+> Task :core:designsystem:bundleDebugLocalLintAar
+> Task :core:designsystem:generateDebugLintModel
+> Task :app:compressDebugAssets FROM-CACHE
+> Task :core:designsystem:bundleLibCompileToJarDebug
+> Task :core:designsystem:compileDebugUnitTestKotlin NO-SOURCE
+> Task :core:designsystem:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :core:designsystem:processDebugUnitTestJavaRes NO-SOURCE
+> Task :core:designsystem:bundleLibRuntimeToJarDebug
+> Task :core:designsystem:createFullJarDebug
+> Task :core:designsystem:generateDebugAndroidTestLintModel
+> Task :core:designsystem:generateDebugUnitTestLintModel
+> Task :core:designsystem:testDebugUnitTest NO-SOURCE
+> Task :core:data:processDebugAndroidTestResources
+> Task :core:domain:bundleLibRuntimeToJarDebug
+> Task :core:domain:createFullJarDebug
+> Task :core:domain:generateDebugAndroidTestLintModel
+> Task :app:processDebugResources
+> Task :core:designsystem:lintAnalyzeDebugAndroidTest
+> Task :core:domain:generateDebugUnitTestLintModel
+> Task :core:data:compileDebugKotlin
+> Task :core:domain:lintAnalyzeDebug
+> Task :core:designsystem:lintAnalyzeDebugUnitTest
+> Task :core:domain:lintAnalyzeDebugAndroidTest
+> Task :core:data:mergeExtDexDebugAndroidTest
+> Task :core:designsystem:lintAnalyzeDebug
+> Task :core:domain:lintAnalyzeDebugUnitTest
+> Task :core:domain:testDebugUnitTest
+> Task :core:data:compileDebugJavaWithJavac NO-SOURCE
+> Task :core:data:mergeDebugGeneratedProguardFiles
+> Task :core:data:mergeDebugConsumerProguardFiles
+> Task :core:data:processDebugJavaRes
+> Task :core:data:generateDebugLintModel
+> Task :core:data:mergeDebugJavaResource
+> Task :core:data:bundleLibRuntimeToJarDebug
+> Task :core:data:bundleLibCompileToJarDebug
+> Task :core:data:createFullJarDebug
+> Task :core:data:syncDebugLibJars
+> Task :core:data:kspDebugUnitTestKotlin
+> Task :core:data:bundleDebugLocalLintAar
+> Task :core:data:generateDebugUnitTestLintModel
+> Task :core:data:generateDebugAndroidTestLintModel
+> Task :core:data:kspDebugAndroidTestKotlin
+> Task :core:data:bundleLibRuntimeToDirDebug
+> Task :core:data:compileDebugUnitTestKotlin
+> Task :core:data:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :core:data:processDebugUnitTestJavaRes
+> Task :core:data:compileDebugAndroidTestKotlin
+> Task :core:data:compileDebugAndroidTestJavaWithJavac NO-SOURCE
+> Task :core:data:processDebugAndroidTestJavaRes
+> Task :core:data:mergeDebugAndroidTestJavaResource
+> Task :core:data:lintAnalyzeDebugUnitTest
+> Task :core:data:mergeLibDexDebugAndroidTest
+> Task :app:mergeLibDexDebug
+> Task :core:data:dexBuilderDebugAndroidTest
+> Task :core:data:mergeProjectDexDebugAndroidTest
+> Task :core:data:testDebugUnitTest
+> Task :app:compileDebugKotlin
+> Task :app:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes
+> Task :app:generateDebugLintReportModel
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:compileDebugUnitTestKotlin NO-SOURCE
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes NO-SOURCE
+> Task :app:testDebugUnitTest NO-SOURCE
+> Task :app:generateDebugUnitTestLintModel
+> Task :app:generateDebugAndroidTestLintModel
+> Task :core:data:packageDebugAndroidTest
+> Task :core:data:assembleDebugAndroidTest
+> Task :core:data:createDebugAndroidTestApkListingFileRedirect
+> Task :app:dexBuilderDebug
+> Task :app:mergeDebugJavaResource
+> Task :app:mergeProjectDexDebug
+> Task :app:lintAnalyzeDebugAndroidTest
+> Task :core:data:lintAnalyzeDebugAndroidTest
+> Task :app:lintAnalyzeDebugUnitTest
+> Task :core:data:lintAnalyzeDebug
+> Task :app:packageDebug
+> Task :app:assembleDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:lintAnalyzeDebug
+
+> Task :app:lintReportDebug
+Wrote HTML report to file:///C:/Users/matte/Pictures/LECTUREcompanion-main/LECTUREcompanion-main/android/app/build/reports/lint-results-debug.html
+Wrote SARIF report to file:///C:/Users/matte/Pictures/LECTUREcompanion-main/LECTUREcompanion-main/android/app/build/reports/lint-results-debug.sarif
+
+> Task :app:lintDebug
+
+BUILD SUCCESSFUL in 2m 28s
+207 actionable tasks: 158 executed, 42 from cache, 7 up-to-date
+Configuration cache entry stored.

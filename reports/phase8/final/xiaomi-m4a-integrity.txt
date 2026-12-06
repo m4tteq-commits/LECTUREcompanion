@@ -1,0 +1,12 @@
+Phone SHA256: 23d414fe115aa84ad2d0e1760439243d2ed0ae8d5171e5e0bc225646d47d55de
+Windows SHA256: 23d414fe115aa84ad2d0e1760439243d2ed0ae8d5171e5e0bc225646d47d55de
+Bytes: 88547197
+Default speaker=Headphones (USB-C to 3.5mm Headphone Jack Adapter); muted=False; volume=0,25
+Default microphone=Microphone Array (Realtek(R) Audio); muted=False
+WaveIn[0]=Microphone Array (Realtek(R) Au
+WaveOut[0]=Speakers (Steam Streaming Speakers)
+WaveOut[1]=Speakers (Realtek(R) Audio)
+WaveOut[2]=Speakers (Steam Streaming Microphone)
+WaveOut[3]=Headphones (USB-C to 3.5mm Headphone Jack Adapter)
+Windows Media Foundation: header_seconds=7265,344 decoded_seconds=7265,344 channels=1 sample_rate=48000 pcm_bytes=697473024
+WINDOWS_REAL_AUDIO_PLAYBACK_OK

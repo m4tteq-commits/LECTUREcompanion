@@ -1,0 +1,23 @@
+LC080_Recovery
+Se \xeenregistreaz\u0103
+Microfon activ
+00:02
+Microfonul este activ. Indicatorul r\u0103m\xe2ne vizibil \xeen bara de notific\u0103ri.
+Segmente: 0
+Pauz\u0103
+Opre\u0219te
+Scrie o idee f\u0103r\u0103 s\u0103 opre\u0219ti \xeenregistrarea
+Scrie o idee f\u0103r\u0103 s\u0103 opre\u0219ti \xeenregistrarea
+\xcenregistreaz\u0103 doar cu acordul necesar \u0219i respect\u0103 regulile institu\u021biei.
+Active fixture segment: files/recordings/01a24c11-4dad-72d8-a937-89a3e54d7141/seg-0000.aac.part
+149553
+149553
+total 296
+-rw------- 1 u0_a1314 u0_a1314 148617 2026-12-06 17:55 lecture.m4a
+-rw------- 1 u0_a1314 u0_a1314 149553 2026-12-06 17:55 seg-0000.aac
+\xcenregistrare audio local\u0103, noti\u021be \u0219i marcaje pentru cursurile tale.
+\xcenregistr\u0103ri recuperate
+Segmente recuperate: 1. Lec\u021bii marcate \xeentrerupte: 1. Doar datele scrise pe disc au fost recuperate.
+\xcenregistreaz\u0103 cursul
+\xcenregistreaz\u0103 doar cu acordul necesar \u0219i respect\u0103 regulile institu\u021biei.
+Ultimele lec\u021bii salvate pe acest telefon.

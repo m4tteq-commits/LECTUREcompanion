@@ -1,0 +1,1 @@
+{"Mode":"cuda13","Runtime":"WHISPER : COREML = 0 | OPENVINO = 0 | CUDA : ARCHS = 750,800,860,890,900,1200,1210 | PEER_MAX_BATCH_SIZE = 128 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | OPENMP = 1 | REPACK = 1 |","ProcessingMs":54171,"RequestMs":56568,"Language":"ro","ExpectedTerm":true,"PeakRamMiB":758.0,"PeakVramMiB":0.0}

@@ -340,3 +340,9 @@ targetSdk 36 și primește grantul implicit prin `INTERNET`.
   umplerea fizică a telefonului.
 - Descărcarea nu are încă politică de păstrare/evictare locală (audio rămâne
   pe telefon până la ștergerea lecției).
+
+## Candidatul 0.8.0 · materiale de studiu
+
+Tipul `study_material` reutilizează operațiile, cursorul incremental, reviziile, tombstone-urile și deduplicarea existentă. Manifestul JSON are `lectureId`, `kind`, `title`, `createdAt`, `sha256` și `sizeBytes`. `kind` poate fi `transcript`, `lesson`, `flashcard`, `quiz`, `quiz_result` sau `pdf`. Datele JSON includ conținutul și referințele către sursă. Fișierul PDF circulă prin endpointurile de blob cu hash verificat.
+
+Windows generează și poate modifica materialele offline. Sync trimite numai o revizie al cărei conținut s-a schimbat. Android consultă copia locală după verificarea hash-ului și lungimii. Într-un conflict, Windows păstrează ambele manifeste până la alegerea utilizatorului. Clienții remediați reiau feed-ul la prima migrare pentru a recupera tipul nou. Operațiile offline recunoscute anterior rămân în coadă dacă au modificări mai noi.

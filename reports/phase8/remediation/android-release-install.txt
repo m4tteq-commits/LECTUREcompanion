@@ -1,0 +1,14 @@
+Performing Incremental Install
+Performing Streamed Install
+Success
+Starting: Intent { cmp=com.lecturecompanion/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.lecturecompanion/.MainActivity
+TotalTime: 3174
+WaitTime: 3233
+Complete
+
+    versionCode=8 minSdk=34 targetSdk=36
+    versionName=0.8.0
+

@@ -1,0 +1,18 @@
+12-06 17:52:06:390 rec stop riid:137383 uid:11314 session:162305 src:MIC not silenced pack:com.lecturecompanion
+12-06 17:53:06:174 rec update riid:137399 uid:11314 session:162345 src:MIC not silenced pack:com.lecturecompanion
+12-06 17:53:38:926 rec update riid:137399 uid:11314 session:162345 src:MIC silenced pack:com.lecturecompanion
+12-06 17:53:39:148 rec stop riid:137399 uid:11314 session:162345 src:MIC silenced pack:com.lecturecompanion
+12-06 17:54:34:287 rec update riid:137407 uid:11314 session:162377 src:MIC not silenced pack:com.lecturecompanion
+12-06 17:54:44:527 rec stop riid:137407 uid:11314 session:162377 src:MIC not silenced pack:com.lecturecompanion
+12-06 17:54:57:883 rec start riid:137415 uid:11314 session:162385 src:MIC not silenced pack:com.lecturecompanion
+12-06 17:55:08:772 rec stop riid:137415 uid:11314 session:162385 src:MIC not silenced pack:com.lecturecompanion
+12-06 17:55:32:231 rec update riid:137423 uid:11314 session:162393 src:MIC not silenced pack:com.lecturecompanion
+12-06 17:55:44:786 rec update riid:137423 uid:11314 session:162393 src:MIC silenced pack:com.lecturecompanion
+12-06 17:55:44:842 rec release riid:137423 uid:11314 session:162393 src:MIC silenced pack:com.lecturecompanion
+12-06 17:56:15:345 rec update riid:137431 uid:11314 session:162401 src:MIC not silenced pack:com.lecturecompanion
+12-06 17:56:29:811 rec stop riid:137431 uid:11314 session:162401 src:MIC not silenced pack:com.lecturecompanion
+12-06 17:56:38:992 rec start riid:137439 uid:10317 session:162417 src:MIC not silenced pack:com.android.soundrecorder
+12-05 14:22:08:828 adjustStreamVolume(stream:STREAM_MUSIC dir:ADJUST_MUTE flags:0x0) from com.android.soundrecorder
+12-05 14:27:45:534 adjustStreamVolume(stream:STREAM_MUSIC dir:ADJUST_UNMUTE flags:0x0) from com.android.soundrecorder
+12-06 17:56:38:955 adjustStreamVolume(stream:STREAM_MUSIC dir:ADJUST_MUTE flags:0x0) from com.android.soundrecorder
+12-06 17:56:38:955 adjustStreamVolume(stream:STREAM_MUSIC dir:ADJUST_MUTE flags:0x0) from com.android.soundrecorder

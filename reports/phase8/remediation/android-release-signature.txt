@@ -1,0 +1,17 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): false
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=Lecture Companion Android Release
+Signer #1 certificate SHA-256 digest: da2908c6e5295005ebefdb02f123c64db863445790a82951d16917dad589db72
+Signer #1 certificate SHA-1 digest: 158bf0386c8ab104f327e37776ec565a457b47d8
+Signer #1 certificate MD5 digest: cb9adf56e6f25da98b1c54dc3036a4ed
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 3072
+Signer #1 public key SHA-256 digest: 73084810cce9aadd3c2372a11362f98a70b8384160bc83779368d3c0fb31d10f
+Signer #1 public key SHA-1 digest: 09a6b502b7fb0de5ef8b73e9c839fa4e7f5e1611
+Signer #1 public key MD5 digest: fd766d1283047dc10a2ba9cfdc474b61

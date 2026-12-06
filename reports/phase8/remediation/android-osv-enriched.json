@@ -1,0 +1,278 @@
+[
+  {
+    "package": "com.google.guava:guava",
+    "installed": "33.4.0-jre",
+    "ghsa": "GHSA-xxph-c9ww-hj94",
+    "cve": "CVE-2026-102554",
+    "severity": "high",
+    "fixed": [
+      "33.7.2-android"
+    ],
+    "summary": "Google Guava: CompactHashMap/CompactHashSet/MapMakerInternalMap deserialization triggers uncontrolled memory allocation",
+    "references": [
+      "https://github.com/google/guava/security/advisories/GHSA-xxph-c9ww-hj94",
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-102554",
+      "https://github.com/google/guava/commit/b931fe9d6d5cf00bc55714ad3308d086f71850fe",
+      "https://github.com/google/guava/releases/tag/v33.7.2",
+      "https://github.com/advisories/GHSA-xxph-c9ww-hj94"
+    ]
+  },
+  {
+    "package": "org.apache.commons:commons-lang3",
+    "installed": "3.16.0",
+    "ghsa": "GHSA-j288-q9x7-2f5v",
+    "cve": "CVE-2025-48924",
+    "severity": "medium",
+    "fixed": [
+      "3.18.0"
+    ],
+    "summary": "Apache Commons Lang is vulnerable to Uncontrolled Recursion when processing long inputs",
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2025-48924",
+      "https://lists.apache.org/thread/bgv0lpswokgol11tloxnjfzdl7yrc1g1",
+      "https://github.com/apache/commons-lang/commit/b424803abdb2bec818e4fbcb251ce031c22aca53",
+      "https://lists.debian.org/debian-lts-announce/2025/08/msg00000.html",
+      "https://lists.debian.org/debian-lts-announce/2025/08/msg00026.html",
+      "https://lists.debian.org/debian-lts-announce/2025/09/msg00032.html",
+      "https://lists.debian.org/debian-lts-announce/2025/09/msg00036.html",
+      "http://www.openwall.com/lists/oss-security/2025/07/11/1",
+      "https://github.com/advisories/GHSA-j288-q9x7-2f5v"
+    ]
+  },
+  {
+    "package": "org.bitbucket.b_c:jose4j",
+    "installed": "0.9.5",
+    "ghsa": "GHSA-3677-xxcr-wjqv",
+    "cve": "CVE-2024-29371",
+    "severity": "high",
+    "fixed": [
+      "0.9.6"
+    ],
+    "summary": "jose4j is vulnerable to DoS via compressed JWE content",
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2024-29371",
+      "https://bitbucket.org/b_c/jose4j/issues/220/vuln-zip-bomb-attack",
+      "https://bitbucket.org/b_c/jose4j/commits/19a90a64c47bb07c4aa5462f1316d5c293d81fcf",
+      "https://github.com/advisories/GHSA-3677-xxcr-wjqv"
+    ]
+  },
+  {
+    "package": "org.bouncycastle:bcpkix-jdk18on",
+    "installed": "1.79",
+    "ghsa": "GHSA-wg6q-6289-32hp",
+    "cve": "CVE-2026-5588",
+    "severity": "medium",
+    "fixed": [
+      "1.84"
+    ],
+    "summary": "Bouncy Castle Crypto Package For Java: Use of a Broken or Risky Cryptographic Algorithm vulnerability in bcpkix modules",
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-5588",
+      "https://github.com/bcgit/bc-java/wiki/CVE%E2%80%902026%E2%80%905588",
+      "https://github.com/bcgit/bc-java/commit/656bae0dbd9b1521f840521ff786e78749fe3057",
+      "https://github.com/advisories/GHSA-wg6q-6289-32hp"
+    ]
+  },
+  {
+    "package": "org.bouncycastle:bcprov-jdk18on",
+    "installed": "1.79",
+    "ghsa": "GHSA-574f-3g2m-x479",
+    "cve": "CVE-2025-14813",
+    "severity": "critical",
+    "fixed": [
+      "1.80.2",
+      "1.81.1",
+      "1.84"
+    ],
+    "summary": "Bouncy Castle for Java GOST 28147 CTR mode reuses keystream after 255 blocks",
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2025-14813",
+      "https://github.com/bcgit/bc-java/commit/701686cb0184cd9ae103c801b3581fdf95c6d4f3",
+      "https://github.com/bcgit/bc-java/commit/b42574345414e4b7c8051b16fa1fafe01c29871f",
+      "https://github.com/bcgit/bc-java/wiki/CVE%E2%80%902025%E2%80%9014813",
+      "https://security.access.redhat.com/data/csaf/v2/vex/2025/cve-2025-14813.json",
+      "https://bugzilla.redhat.com/show_bug.cgi?id=2458640",
+      "https://access.redhat.com/security/cve/CVE-2025-14813",
+      "https://access.redhat.com/errata/RHSA-2026:24977",
+      "https://access.redhat.com/errata/RHSA-2026:21772",
+      "https://access.redhat.com/errata/RHSA-2026:18059",
+      "https://access.redhat.com/errata/RHSA-2026:18055",
+      "https://access.redhat.com/errata/RHSA-2026:18054",
+      "https://access.redhat.com/errata/RHSA-2026:17668",
+      "https://access.redhat.com/errata/RHSA-2026:14276",
+      "https://access.redhat.com/errata/RHSA-2026:14272",
+      "https://access.redhat.com/errata/RHSA-2026:13631",
+      "https://access.redhat.com/errata/RHSA-2026:11721",
+      "https://access.redhat.com/errata/RHSA-2026:11720",
+      "https://access.redhat.com/errata/RHSA-2026:60247",
+      "https://access.redhat.com/errata/RHSA-2026:60248",
+      "https://access.redhat.com/errata/RHSA-2026:60249",
+      "https://access.redhat.com/errata/RHSA-2026:60250",
+      "https://access.redhat.com/errata/RHSA-2026:60251",
+      "https://access.redhat.com/errata/RHSA-2026:60252",
+      "https://access.redhat.com/errata/RHSA-2026:60254",
+      "https://access.redhat.com/errata/RHSA-2026:60256",
+      "https://access.redhat.com/errata/RHSA-2026:60259",
+      "https://access.redhat.com/errata/RHSA-2026:66488",
+      "https://access.redhat.com/errata/RHSA-2026:53644",
+      "https://access.redhat.com/errata/RHSA-2026:53645",
+      "https://access.redhat.com/errata/RHSA-2026:53646",
+      "https://access.redhat.com/errata/RHSA-2026:53806",
+      "https://access.redhat.com/errata/RHSA-2026:60239",
+      "https://access.redhat.com/errata/RHSA-2026:60246",
+      "https://github.com/advisories/GHSA-574f-3g2m-x479"
+    ]
+  },
+  {
+    "package": "org.bouncycastle:bcprov-jdk18on",
+    "installed": "1.79",
+    "ghsa": "GHSA-9pwp-9qqc-pr26",
+    "cve": "CVE-2026-8763",
+    "severity": "critical",
+    "fixed": [
+      "1.85"
+    ],
+    "summary": "Bouncy Castle: Name Constraints bypass via trailing dot in rfc822Name and URI",
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-8763",
+      "https://github.com/bcgit/bc-java/commit/2c28b253a44681fbbc562561eab6ad383d2ae558",
+      "https://github.com/bcgit/bc-java/wiki/CVE-2026-8763",
+      "https://github.com/bcgit/bc-java/wiki/CVE%E2%80%902026%E2%80%908763",
+      "https://github.com/bcgit/bc-java/releases/tag/r1rv85v2",
+      "https://github.com/advisories/GHSA-9pwp-9qqc-pr26"
+    ]
+  },
+  {
+    "package": "org.bouncycastle:bcprov-jdk18on",
+    "installed": "1.79",
+    "ghsa": "GHSA-c3fc-8qff-9hwx",
+    "cve": "CVE-2026-0636",
+    "severity": "medium",
+    "fixed": [
+      "1.80.2",
+      "1.81.1",
+      "1.84"
+    ],
+    "summary": "Bouncy Castle has an LDAP injection",
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-0636",
+      "https://github.com/bcgit/bc-java/commit/d20cdb8430e09224114fec0179a71859929fcbde",
+      "https://github.com/bcgit/bc-java/wiki/CVE%E2%80%902026%E2%80%900636",
+      "https://security.access.redhat.com/data/csaf/v2/vex/2026/cve-2026-0636.json",
+      "https://bugzilla.redhat.com/show_bug.cgi?id=2458641",
+      "https://access.redhat.com/security/cve/CVE-2026-0636",
+      "https://access.redhat.com/errata/RHSA-2026:66488",
+      "https://access.redhat.com/errata/RHSA-2026:60259",
+      "https://access.redhat.com/errata/RHSA-2026:60256",
+      "https://access.redhat.com/errata/RHSA-2026:60254",
+      "https://access.redhat.com/errata/RHSA-2026:60252",
+      "https://access.redhat.com/errata/RHSA-2026:60251",
+      "https://access.redhat.com/errata/RHSA-2026:60250",
+      "https://access.redhat.com/errata/RHSA-2026:60249",
+      "https://access.redhat.com/errata/RHSA-2026:60248",
+      "https://access.redhat.com/errata/RHSA-2026:60247",
+      "https://access.redhat.com/errata/RHSA-2026:60246",
+      "https://access.redhat.com/errata/RHSA-2026:60239",
+      "https://access.redhat.com/errata/RHSA-2026:53806",
+      "https://access.redhat.com/errata/RHSA-2026:53646",
+      "https://access.redhat.com/errata/RHSA-2026:53645",
+      "https://access.redhat.com/errata/RHSA-2026:53644",
+      "https://access.redhat.com/errata/RHSA-2026:21772",
+      "https://access.redhat.com/errata/RHSA-2026:18059",
+      "https://access.redhat.com/errata/RHSA-2026:18055",
+      "https://access.redhat.com/errata/RHSA-2026:18054",
+      "https://access.redhat.com/errata/RHSA-2026:17668",
+      "https://access.redhat.com/errata/RHSA-2026:14276",
+      "https://access.redhat.com/errata/RHSA-2026:14272",
+      "https://access.redhat.com/errata/RHSA-2026:13631",
+      "https://access.redhat.com/errata/RHSA-2026:11721",
+      "https://access.redhat.com/errata/RHSA-2026:11720",
+      "https://github.com/advisories/GHSA-c3fc-8qff-9hwx"
+    ]
+  },
+  {
+    "package": "org.bouncycastle:bcprov-jdk18on",
+    "installed": "1.79",
+    "ghsa": "GHSA-p93r-85wp-75v3",
+    "cve": "CVE-2026-5598",
+    "severity": "high",
+    "fixed": [
+      "1.84",
+      "1.84",
+      "1.80.2"
+    ],
+    "summary": "Bouncy Castle Has Covert Timing Channel Vulnerability",
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-5598",
+      "https://github.com/bcgit/bc-java/commit/8692e6b2b191fc4aafa32545c7a78bdb9bf110c5",
+      "https://github.com/bcgit/bc-java/commit/94abbd56413dfdac651fd878bc60253871ef5e87",
+      "https://github.com/bcgit/bc-java/wiki/CVE-2026-5598",
+      "https://github.com/bcgit/bc-java/wiki/CVE%E2%80%902026%E2%80%905598",
+      "https://security.access.redhat.com/data/csaf/v2/vex/2026/cve-2026-5598.json",
+      "https://bugzilla.redhat.com/show_bug.cgi?id=2458635",
+      "https://access.redhat.com/security/cve/CVE-2026-5598",
+      "https://access.redhat.com/errata/RHSA-2026:53806",
+      "https://access.redhat.com/errata/RHSA-2026:53646",
+      "https://access.redhat.com/errata/RHSA-2026:53645",
+      "https://access.redhat.com/errata/RHSA-2026:53644",
+      "https://access.redhat.com/errata/RHSA-2026:18059",
+      "https://access.redhat.com/errata/RHSA-2026:18055",
+      "https://access.redhat.com/errata/RHSA-2026:18054",
+      "https://access.redhat.com/errata/RHSA-2026:12269",
+      "https://access.redhat.com/errata/RHSA-2026:12267",
+      "https://github.com/advisories/GHSA-p93r-85wp-75v3"
+    ]
+  },
+  {
+    "package": "org.bouncycastle:bcprov-jdk18on",
+    "installed": "1.79",
+    "ghsa": "GHSA-qp49-qgx5-5m26",
+    "cve": "CVE-2026-13506",
+    "severity": "high",
+    "fixed": [
+      "1.85"
+    ],
+    "summary": "Bouncy Castle: Lazy ASN.1 sequence forcing resets nesting-depth guard",
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-13506",
+      "https://github.com/bcgit/bc-java/commit/77454da9b3dcaaa2991412d1c3c1a6e1a338ff84",
+      "https://github.com/bcgit/bc-java/wiki/CVE-2026-13506",
+      "https://github.com/advisories/GHSA-qp49-qgx5-5m26"
+    ]
+  },
+  {
+    "package": "org.jdom:jdom2",
+    "installed": "2.0.6",
+    "ghsa": "GHSA-2363-cqg2-863c",
+    "cve": "CVE-2021-33813",
+    "severity": "high",
+    "fixed": [
+      "2.0.6.1"
+    ],
+    "summary": "XML External Entity (XXE) Injection in JDOM",
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2021-33813",
+      "https://github.com/hunterhacker/jdom/pull/188",
+      "https://alephsecurity.com/vulns/aleph-2021003",
+      "https://lists.apache.org/thread.html/r89b3800cfabb1e773e49425e5d4239c28a659839a2eca6af3431482e@%3Cissues.solr.apache.org%3E",
+      "https://lists.apache.org/thread.html/r9974f64723875052e02787b2a5eda689ac5247c71b827d455e5dc9a6@%3Cissues.solr.apache.org%3E",
+      "https://lists.apache.org/thread.html/rbc075a4ac85e7a8e47420b7383f16ffa0af3b792b8423584735f369f@%3Cissues.solr.apache.org%3E",
+      "https://lists.debian.org/debian-lts-announce/2021/06/msg00026.html",
+      "https://lists.debian.org/debian-lts-announce/2021/07/msg00012.html",
+      "https://lists.apache.org/thread.html/r21c406c7ed88fe340db7dbae75e58355159e6c324037c7d5547bf40b@%3Cissues.solr.apache.org%3E",
+      "https://lists.apache.org/thread.html/r5674106135bb1a6ef57483f4c63a9c44bca85d0e2a8a05895a8f1d89@%3Cissues.solr.apache.org%3E",
+      "https://lists.apache.org/thread.html/r6db397ae7281ead825338200d1f62d2827585a70797cc9ac0c4bd23f@%3Cissues.solr.apache.org%3E",
+      "https://lists.apache.org/thread.html/r845e987b7cd8efe610284958e997b84583f5a98d3394adc09e3482fe@%3Cissues.solr.apache.org%3E",
+      "https://lists.apache.org/thread.html/rfb7a93e40ebeb1e0068cde0bf3834dcab46bb1ef06d6424db48ed9fd@%3Cdev.tika.apache.org%3E",
+      "https://github.com/hunterhacker/jdom/commit/dd4f3c2fc7893edd914954c73eb577f925a7d361",
+      "https://github.com/hunterhacker/jdom/releases",
+      "https://www.oracle.com/security-alerts/cpuapr2022.html",
+      "https://www.oracle.com/security-alerts/cpujul2022.html",
+      "https://github.com/hunterhacker/jdom/issues/189",
+      "https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/EWFVYTHGILOQXUA7U3SPOERQXL7OPSZG",
+      "https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/AH46QHE5GIMT6BL6C3GDTOYF27JYILXM",
+      "https://github.com/hunterhacker/jdom/releases/tag/JDOM-2.0.6.1",
+      "https://github.com/advisories/GHSA-2363-cqg2-863c"
+    ]
+  }
+]

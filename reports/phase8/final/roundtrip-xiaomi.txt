@@ -1,0 +1,51 @@
+INSTRUMENTATION_STATUS: class=com.lecturecompanion.core.data.sync.ZimaOsDeviceTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stream=
+com.lecturecompanion.core.data.sync.ZimaOsDeviceTest:
+INSTRUMENTATION_STATUS: test=fullFlow
+INSTRUMENTATION_STATUS_CODE: 1
+Admin approved the request on the isolated stack.
+INSTRUMENTATION_STATUS: lc.fixture=01a24c10-6529-7d82-adaa-2de86860803b 247cf5ee2f73dfa2b0c26bccc0f5d770d8c88d26877a79e1f66b8acc047f9bcd 17657
+INSTRUMENTATION_STATUS_CODE: 2
+Test run for C:\Users\matte\Pictures\LECTUREcompanion-main\LECTUREcompanion-main\windows\tests\LectureCompanion.Tests\bin\Debug\net10.0\LectureCompanion.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+C:\Users\matte\Pictures\LECTUREcompanion-main\LECTUREcompanion-main\windows\tests\LectureCompanion.Tests\bin\Debug\net10.0\LectureCompanion.Tests.dll
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.5+1b188a7b0a (64-bit .NET 10.0.15)
+[xUnit.net 00:00:00.14]   Discovering: LectureCompanion.Tests
+[xUnit.net 00:00:00.22]   Discovered:  LectureCompanion.Tests
+[xUnit.net 00:00:00.26]   Starting:    LectureCompanion.Tests
+Admin approved the request on the isolated stack.
+[xUnit.net 00:00:05.69]   Finished:    LectureCompanion.Tests
+  Passed LectureCompanion.Tests.SyncApiIntegrationTests.Real_zimaos_pull_imports_android_audio_and_notes [5 s]
+  Standard Output Messages:
+ Pairing pending. Approve 01a24c10-7990-7437-be08-a408f57714e8 externally.
+ Sync: status=success pulled=23 pushed=0 uploaded=0 downloaded=3 message=
+ Lecture 'Conflict local' audio=C:\Users\matte\AppData\Local\Temp\lc-win-d97623efc049442da450514b65674b7f\media\01a24c10-6529-7d82-adaa-2de86860803b\audio\lecture.m4a sha=247cf5ee2f73dfa2b0c26bccc0f5d770d8c88d26877a79e1f66b8acc047f9bcd size=17657 notes=2 bookmarks=1
+ Bookmark 'Verificat pe Windows 11 17:54:45' pushed and acknowledged.
+
+
+
+Test Run Successful.
+Total tests: 1
+     Passed: 1
+ Total time: 6,3257 Seconds
+INSTRUMENTATION_STATUS: lc.windowsRoundTrip=WINDOWS_NOTE_AND_BOOKMARK_CONFIRMED_IN_ROOM
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: class=com.lecturecompanion.core.data.sync.ZimaOsDeviceTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=fullFlow
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=
+
+Time: 15,545
+
+OK (1 test)
+
+
+INSTRUMENTATION_CODE: -1
+PASS Android -> ZimaOS -> Windows -> Android with confirmed M4A SHA-256.

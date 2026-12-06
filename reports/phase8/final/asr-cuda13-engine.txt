@@ -1,0 +1,46 @@
+info: LectureCompanion.LocalAI[0]
+      Local AI engine listening on http://127.0.0.1:63847 (contract v1)
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://127.0.0.1:63847
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Production
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: C:\Users\matte\Pictures\LECTUREcompanion-main\LECTUREcompanion-main
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 GET http://127.0.0.1:63847/v1/health - - -
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+      Executing endpoint 'HTTP: GET /v1/health'
+info: Microsoft.AspNetCore.Http.Result.JsonResult[3]
+      Writing value of type '<>f__AnonymousType7`4' as Json.
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+      Executed endpoint 'HTTP: GET /v1/health'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 GET http://127.0.0.1:63847/v1/health - 200 - application/json;+charset=utf-8 182.0779ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 POST http://127.0.0.1:63847/v1/asr/voice - application/json 208
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+      Executing endpoint 'HTTP: POST /v1/asr/voice'
+info: LectureCompanion.LocalAI.Asr.VoiceAsr[0]
+      Voice ASR completed: chars=34 language=ro uncertain=False
+info: Microsoft.AspNetCore.Http.Result.JsonResult[3]
+      Writing value of type 'AiVoiceTranscribeResult' as Json.
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+      Executed endpoint 'HTTP: POST /v1/asr/voice'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 POST http://127.0.0.1:63847/v1/asr/voice - 200 - application/json;+charset=utf-8 56552.5439ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 POST http://127.0.0.1:63847/v1/shutdown - application/x-www-form-urlencoded 0
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+      Executing endpoint 'HTTP: POST /v1/shutdown'
+info: Microsoft.AspNetCore.Http.Result.AcceptedResult[1]
+      Setting HTTP status code 202.
+info: Microsoft.AspNetCore.Http.Result.AcceptedResult[3]
+      Writing value of type '<>f__AnonymousType8`1' as Json.
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+      Executed endpoint 'HTTP: POST /v1/shutdown'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 POST http://127.0.0.1:63847/v1/shutdown - 202 - application/json;+charset=utf-8 11.5138ms
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...

@@ -1,5 +1,16 @@
 # Securitate — Faza 3 (operațional)
 
+## Actualizare Faza 8
+
+- Candidatul remediat actualizează pachetele Alpine vulnerabile în imaginile Caddy și PostgreSQL. Păstrează PostgreSQL 18.7 și reconstruiește helperul gosu 1.20 din sursa upstream verificată prin SHA-256, cu Go 1.27.3. Rescanarea a raportat 0 critice și 0 ridicate în imaginea PostgreSQL, inclusiv dispariția CVE-2025-68121. Caddy are două alerte ridicate în binarul upstream. Justificările de accesibilitate se aplică numai configurației documentate. [Inventar per alertă](../reports/phase8/remediation/SECURITY_ADVISORIES.md)
+- APK-ul Release folosește o cheie separată de Debug, păstrată în afara repository-ului. Installerul Windows remediat este nesemnat și destinat distribuirii personale. Verifică proveniența și manifestul candidatului înainte de instalare. [Ghidul de actualizare](USER_GUIDE.md#verificarea-pachetelor-și-actualizarea)
+- Transcrierile, materialele de studiu și PDF-urile publicate pentru sincronizare devin lizibile serverului și dispozitivelor asociate cu permisiunile de citire. Clientul verifică lungimea și SHA-256 înainte să expună un fișier descărcat. Datele rămân pe dispozitive și pe serverul configurat.
+
+- Portul Caddy este legat implicit de loopback. `LC_BIND_ADDRESS` permite accesul pe interfața LAN aleasă. API-ul și PostgreSQL nu au porturi publicate, iar verificarea Caddy pe `8081` ascultă doar în container.
+- PostgreSQL primește numai variabilele bazei de date. Contextul imaginii API exclude `.env`, fișierele de build, logurile și directoarele de date din afara surselor.
+- Testele automatizate includ autentificarea, asocierea și revocarea, reluarea transferurilor, verificarea checksum și un client Windows real conectat la API-ul Kestrel. Restaurarea unui snapshot restic cu date sintetice a fost verificată pe ZimaOS. [Backup și restaurare](BACKUP_RESTORE.md)
+- Transportul client–server folosește TLS. Serverul poate citi metadatele și audio sincronizate. Inferența AI rulează local pe Windows, cu API loopback autentificat. Descărcările de modele folosesc sursele din catalog și cer confirmare.
+
 > Acest document descrie **ce este implementat și verificat** în Faza 3.
 > Modelul de amenințare complet, politica de backup și checklist-ul pe faze
 > rămân în [`SECURITY_DESIGN.md`](SECURITY_DESIGN.md). Nu există E2EE în v1.

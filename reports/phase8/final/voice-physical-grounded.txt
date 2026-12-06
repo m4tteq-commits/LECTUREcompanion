@@ -1,0 +1,28 @@
+Default speaker=Headphones (USB-C to 3.5mm Headphone Jack Adapter); muted=False; volume=0,04
+Default microphone=Microphone Array (Realtek(R) Audio); muted=False
+WaveIn[0]=Microphone Array (Realtek(R) Au
+WaveOut[0]=Speakers (Steam Streaming Speakers)
+WaveOut[1]=Speakers (Realtek(R) Audio)
+WaveOut[2]=Speakers (Steam Streaming Microphone)
+WaveOut[3]=Headphones (USB-C to 3.5mm Headphone Jack Adapter)
+state=Listening t=429,2
+microphone peak normalized=1,000
+state=Recognizing t=6956,4
+state=Thinking t=14974,7
+Inference runtime=CPU; generation_ms=12772
+state=Speaking t=31611,6
+state=Idle t=46075,9
+turn=1 asr_ms=8018,3 rag_ms=83,6 llm_ms=16351,3 tts_ms=2222,4 release_to_audio_ms=26949,6 total_ms=45886,9 heard=True interrupted=False citations=1 playback_completed=True
+Recognized expected token: True
+Synthetic test error: 
+state=Listening t=46300,0
+microphone peak normalized=0,632
+state=Recognizing t=52785,5
+state=Thinking t=57603,0
+Inference runtime=CPU; generation_ms=15790
+state=Speaking t=76560,6
+state=Idle t=79537,0
+state=Idle t=79547,9
+turn=2 asr_ms=4817,5 rag_ms=14,3 llm_ms=18931,2 tts_ms=2409,5 release_to_audio_ms=26238,0 total_ms=33469,8 heard=True interrupted=True citations=1 playback_completed=True
+Recognized expected token: True
+Synthetic test error: 

@@ -11,10 +11,12 @@ Agentul trebuie să actualizeze acest fișier la finalul fiecărei faze. Nu marc
 | 4 — Windows Workspace | **Implementată — build, 63 teste și sync real ZimaOS; acceptare pending** | ✅ `dotnet build LectureCompanion.slnx` (0 erori) | ✅ **63** teste xUnit (62 locale + test opt-in real ZimaOS) + sync real Android→Windows→ZimaOS | — | Bibliotecă, materii/semestre, import validat, player + timeline, notițe/marcaje, atașamente locale, FTS5, sync bidirecțional; `reports/PHASE_04_REPORT.md`, `docs/WINDOWS_APP.md` |
 | 5 — AI local | **Implementată — build, 70 teste, ASR + LLM măsurate pe CPU; acceptare pending** | ✅ `dotnet build LectureCompanion.slnx` (0 erori); ✅ engine separat copiat în output | ✅ **70** teste xUnit (63 Faza 4 + **7** noi) + benchmark ASR/LLM real | — | Engine loopback + cheie DPAPI, model manager cu hash/licență/confirmare, ASR Whisper, coadă persistentă, lecție groundedă, UI transcriere/lecție; **CPU-only** (runtime CUDA absent); `reports/PHASE_05_REPORT.md`, `docs/LOCAL_AI_ENGINE.md`, `docs/AI_MODELS.md` |
 | 6 — Studio & PDF | **Implementată — build, 74 teste, UI real și PDF-uri verificate; acceptare pending** | ✅ `dotnet build LectureCompanion.slnx` (0 erori) | ✅ **74** teste xUnit (70 Fazele 4–5 + **4** Faza 6) + flux UI real pe lecția demo | — | Flashcards/quiz grounded din lecție, repetare SM-2 simplificat, notare tolerantă, progres; PDF offline cu 3 șabloane, cuprins cu numere reale, diacritice `ă â î ș ț`, istoric; **CPU-only**; `reports/PHASE_06_REPORT.md`, `docs/STUDY_STUDIO.md`, `docs/PDF_EXPORT.md` |
-| 7 — RAG & Voice | **Implementată — build, 94 teste, benchmark CPU; acceptare pending** | ✅ `dotnet build LectureCompanion.slnx` (0 erori); ✅ engine real pornit/oprit în test | ✅ **94** teste xUnit (74 Fazele 4–6 + **12** RAG/chat + **8** voce) + benchmark RAG/chat | — | Index FTS5 + embeddings lexicale, chat cu citări/refuz, conversații, comenzi cu confirmare, voce push-to-talk cu Whisper/Qwen/Piper opțional, scheduler; **CPU-only**, Piper/VAD reale lipsesc; `reports/PHASE_07_REPORT.md`, `docs/RAG_AND_SEARCH.md`, `docs/VOICE_ASSISTANT.md` |
-| 8 — Hardening & Release | Neîncepută | — | — | — | Necesită acceptarea Fazei 7 + hardware |
+| 7 — RAG & Voice | **Acceptată** | ✅ `dotnet build LectureCompanion.slnx` (0 erori); ✅ engine real pornit/oprit în test | ✅ **94** teste xUnit (74 Fazele 4–6 + **12** RAG/chat + **8** voce) + benchmark RAG/chat | ✅ 6 dec. 2026 | Index FTS5 + embeddings lexicale, chat cu citări/refuz, conversații, comenzi cu confirmare, voce push-to-talk cu Whisper/Qwen/Piper opțional, scheduler; **CPU-only**, Piper/VAD reale lipsesc; `reports/PHASE_07_REPORT.md`, `docs/RAG_AND_SEARCH.md`, `docs/VOICE_ASSISTANT.md` |
+| 8 — Hardening & Release | **Candidat remediat 0.8.0, acceptare în așteptare** | APK Release semnat, installer personal Windows, Compose pe ZimaOS izolat | Captură fizică Xiaomi, 113 teste Windows, 14 server, 4 contracte/politici, build și lint Android, șase SHA-256 E2E, profil migrat, voce și CUDA | În așteptare | Captura de 2:01:05 cu ecranul predominant stins a trecut. Materialele de studiu au trecut E2E pe emulator, Windows și ZimaOS. [Raport de remediere](reports/PHASE_08_REMEDIATION.md) |
 
 ## Jurnal de decizii
+
+Faza 7 a fost acceptată explicit la 6 decembrie 2026. [Reverificarea Fazei 7](reports/PHASE_07_REPORT.md#10-reverificare-locală--6-decembrie-2026)
 
 | ID | Decizie | Status | Document |
 |---|---|---|---|
@@ -166,12 +168,6 @@ Agentul trebuie să actualizeze acest fișier la finalul fiecărei faze. Nu marc
 | `7cd08f7` | `feat: phase 6 study materials and offline pdf export` — flashcards/quiz grounded, repetare, notare, progres, PDF cu 3 șabloane, 74 teste, documentație și dovezi |
 | `98c2d20` | `feat: phase 7 local rag, grounded chat and voice assistant` — index FTS5 + embeddings lexicale, chat cu citări/refuz, conversații, comenzi cu confirmare, voce push-to-talk cu Whisper/Qwen/Piper opțional, scheduler, 94 teste, benchmark-uri, documentație și ADR-0016 |
 
-## Următoarea acțiune
+## Acceptare curentă
 
-1. **Faza 7 este implementată, construită, testată și documentată; acceptarea este pending.** Windows 11: build 0 erori, **94/94** teste xUnit.
-2. **RAG:** index FTS5 + embeddings lexicale locale; rebuild 3,9 s și căutare mediană 24,0 ms pe 450 fragmente sintetice (`reports/phase7/`).
-3. **Chat:** Qwen2.5 3B pe CPU a răspuns în 14,2 s (2,8 s încărcare + 9,9 s generare, 2 498 MiB RAM); citările și refuzul sunt testate.
-4. **Voce:** push-to-talk, întreruperea redării, microfon ocupat, lipsa TTS și scheduler-ul sunt testate; engine-ul real pornește/oprește în test. Piper, vocea română și Silero VAD lipsesc din mediu.
-5. **De verificat la acceptare:** pagina Asistent într-o sesiune reală, o întrebare cu citare, o întrebare fără sursă, un tur vocal (fără Piper răspunsul rămâne în text).
-6. **Limitări asumate:** embedding lexical, CPU-only/CUDA nefolosit, fără OCR/structură PDF, fără API AI în LAN, total voice response nemăsurat.
-7. **Nu se începe Faza 8** până la acceptarea explicită a Fazei 7. Rezultatele sunt în `reports/PHASE_07_REPORT.md`; documentația în `docs/RAG_AND_SEARCH.md`, `docs/VOICE_ASSISTANT.md`, `docs/LOCAL_NETWORK_AI.md`.
+Faza 8 așteaptă acceptarea explicită a candidatului remediat 0.8.0. Runda a păstrat probele Xiaomi și CUDA, a trecut sincronizarea incrementală a materialelor și a verificat ASR în română cu vorbire spontană și oprirea redării. Alertele rămase, limitele probelor și cele trei artefacte sunt consemnate în raport. [Rezultate trecute, eșuate și neexecutate](reports/PHASE_08_REMEDIATION.md#7-stare-și-limitări-rămase)

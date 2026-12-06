@@ -1,0 +1,24 @@
+Default speaker=Headphones (USB-C to 3.5mm Headphone Jack Adapter); muted=False; volume=0,41
+Default microphone=Microphone Array (Realtek(R) Audio); muted=False
+WaveIn[0]=Microphone Array (Realtek(R) Au
+WaveOut[0]=Speakers (Steam Streaming Speakers)
+WaveOut[1]=Speakers (Realtek(R) Audio)
+WaveOut[2]=Speakers (Steam Streaming Microphone)
+WaveOut[3]=Headphones (USB-C to 3.5mm Headphone Jack Adapter)
+READY_1
+state=Listening playback= t=12233,3
+SPEAK_NOW
+microphone peak normalized=0,033
+state=Recognizing playback= t=34888,1
+state=Thinking playback= t=63906,9
+state=Speaking playback=Pending t=64264,2
+state=Speaking playback=Playing t=70149,2
+state=Idle playback=Completed t=81377,0
+turn=1 asr_ms=29018,8 rag_ms=90,1 llm_ms=0,0 tts_ms=5883,6 release_to_audio_ms=35360,2 total_ms=69440,7 heard=True interrupted=False citations=0 playback_state=Completed playback_completed=True
+Recognized expected token: False
+Voice test error: 
+Unhandled exception. System.InvalidOperationException: No verified Romanian grounded response over the real devices.
+   at Program.<Main>$(String[] args) in C:\Users\matte\AppData\Local\Temp\lc080-voice-67488dfba5c64c7ab597eeebd5f690c4\Program.cs:line 153
+   at Program.<Main>$(String[] args) in C:\Users\matte\AppData\Local\Temp\lc080-voice-67488dfba5c64c7ab597eeebd5f690c4\Program.cs:line 92
+   at Program.<Main>$(String[] args) in C:\Users\matte\AppData\Local\Temp\lc080-voice-67488dfba5c64c7ab597eeebd5f690c4\Program.cs:line 158
+   at Program.<Main>(String[] args)
