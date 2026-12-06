@@ -34,10 +34,11 @@
     <ProjectReference Include="..\LectureCompanion.Data\LectureCompanion.Data.csproj" />
     <ProjectReference Include="..\LectureCompanion.Services\LectureCompanion.Services.csproj" />
     <!-- Build the engine and copy its whole output next to the app; it runs as a separate process. -->
-    <ProjectReference Include="..\LectureCompanion.LocalAI\LectureCompanion.LocalAI.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\LectureCompanion.LocalAI\LectureCompanion.LocalAI.csproj" ReferenceOutputAssembly="false"
+                      Condition="'$(PackageStandaloneApp)' != 'true'" />
   </ItemGroup>
 
-  <Target Name="CopyLocalAiEngine" AfterTargets="Build">
+  <Target Name="CopyLocalAiEngine" AfterTargets="Build" Condition="'$(PackageStandaloneApp)' != 'true'">
     <ItemGroup>
       <LocalAiOutput Include="..\LectureCompanion.LocalAI\bin\$(Configuration)\net10.0\**\*" />
     </ItemGroup>
@@ -45,6 +46,16 @@
       SourceFiles="@(LocalAiOutput)"
       DestinationFiles="@(LocalAiOutput->'$(OutDir)LocalAI\%(RecursiveDir)%(Filename)%(Extension)')"
       SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="PublishCompiledWinUiResources" AfterTargets="ComputeFilesToPublish">
+    <ItemGroup>
+      <CompiledWinUiResource Include="$(TargetDir)**\*.xbf;$(TargetDir)$(AssemblyName).pri" />
+      <ResolvedFileToPublish Include="@(CompiledWinUiResource)" Exclude="@(ResolvedFileToPublish)">
+        <RelativePath>%(CompiledWinUiResource.RecursiveDir)%(CompiledWinUiResource.Filename)%(CompiledWinUiResource.Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </ResolvedFileToPublish>
+    </ItemGroup>
   </Target>
 
 </Project>

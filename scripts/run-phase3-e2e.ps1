@@ -30,7 +30,7 @@ $env:LC_ADMIN_TOKEN = $AdminToken
 $env:Database__Provider = "sqlite"
 $env:ConnectionStrings__Sqlite = "Data Source=$dbPath"
 $env:Storage__BlobRoot = $blobRoot
-$env:ASPNETCORE_URLS = "http://0.0.0.0:$Port"
+$env:ASPNETCORE_URLS = "http://127.0.0.1:$Port"
 
 Write-Host "Building server..."
 dotnet build $project -c Debug | Out-Host
@@ -38,9 +38,9 @@ if ($LASTEXITCODE -ne 0) {
     throw "Server build failed."
 }
 
-Write-Host "Starting server on http://0.0.0.0:$Port"
+Write-Host "Starting server on http://127.0.0.1:$Port"
 Write-Host "SQLite: $dbPath"
 Write-Host "Blobs:  $blobRoot"
 Write-Host "Press Ctrl+C to stop."
 
-dotnet run --project $project --no-build --no-launch-profile --urls "http://0.0.0.0:$Port"
+dotnet run --project $project --no-build --no-launch-profile

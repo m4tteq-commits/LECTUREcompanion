@@ -218,7 +218,7 @@ Validatorul verifică: schema, lungimi, prezența `source_segment_ids` pentru af
 | TTS | Piper `ro_RO/mihai/medium` | cod MIT, date CC0 | CPU | 22.050 Hz; singura voce RO verificată |
 | Embeddings eficient | multilingual-e5-small | MIT | CPU/GPU la cerere | 384 dimensiuni, footprint redus |
 | Embeddings echilibrat/calitate | bge-m3 | MIT | GPU la cerere, apoi descărcat | 1024 dimensiuni, multilingv |
-| LLM principal | Qwen2.5-Instruct (3B/7B/14B) | Apache-2.0 | GPU/CPU | cuantizare Q4_K_M/Q6_K |
+| LLM principal | Qwen2.5-Instruct (3B/7B/14B) | Qwen Research License (3B); Apache-2.0 (7B, 14B) | GPU/CPU | cuantizare Q4_K_M/Q6_K |
 | ASR principal | Whisper large-v3-turbo | MIT | GPU/CPU | fallback CPU obligatoriu |
 
 Embeddings și TTS nu se încarcă simultan cu LLM-ul dacă memoria este limitată; se folosește coada secvențială.

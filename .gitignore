@@ -38,6 +38,7 @@ android/local.properties
 AppPackages/
 .vs/
 TestResults/
+/release/
 *.trx
 *.coverage
 *.nupkg
@@ -51,6 +52,8 @@ blobs/
 
 # --- AI models and media ---------------------------------------------------------
 models/
+# Keep the local engine's C# model catalog and manager in source control.
+!/windows/src/LectureCompanion.LocalAI/Models/
 *.gguf
 *.ggml
 *.onnx

@@ -50,6 +50,8 @@ Piper nu este inclus în repository. Pentru voce română:
 2. descărcați o voce românească `.onnx` + `.onnx.json`;
 3. puneți fișierele în `%LOCALAPPDATA%\LectureCompanion\voices\ro_RO\...`.
 
+Pentru vocea `ro_RO/mihai/medium`, folosește o versiune Piper compatibilă cu configurația modelului. În verificarea Fazei 8, binarul nativ vechi a respins un fonem din configurație. Executabilul din pachetul Python `piper-tts`, configurat explicit ca `PiperExecutablePath`, a sintetizat text românesc trimis în UTF-8.
+
 `PiperSpeechSynthesizer` caută:
 
 - calea explicită din `PiperExecutablePath`;

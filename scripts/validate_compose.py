@@ -66,6 +66,8 @@ def validate_compose(path: Path = COMPOSE_PATH) -> list[str]:
         errors.append("db: PostgreSQL must not publish ports")
     if db.get("network_mode") == "host":
         errors.append("db: PostgreSQL must not use host networking")
+    if db.get("env_file") or "LC_ADMIN_TOKEN" in (db.get("environment") or {}):
+        errors.append("db: pass only PostgreSQL variables, not the application environment")
     db_volumes = [str(volume) for volume in db.get("volumes") or []]
     if any(volume.endswith(":/var/lib/postgresql/data") for volume in db_volumes):
         errors.append("db: postgres:18+ requires the mount at /var/lib/postgresql, not .../data")
@@ -82,6 +84,8 @@ def validate_compose(path: Path = COMPOSE_PATH) -> list[str]:
         errors.append("caddy: must not expose PostgreSQL")
     if "18443" not in joined and not any("LC_HTTPS_PORT" in str(p) for p in caddy_ports):
         errors.append("caddy: expected the HTTPS port (default 18443)")
+    if len(caddy_ports) != 1 or not str(caddy_ports[0]).startswith("${LC_BIND_ADDRESS:-127.0.0.1}:"):
+        errors.append("caddy: HTTPS must bind to loopback by default")
 
     caddy_env = services.get("caddy", {}).get("environment") or {}
     if "LC_TLS_HOST" not in caddy_env:
@@ -124,8 +128,8 @@ def validate_caddyfile(path: Path = CADDY_PATH) -> list[str]:
         errors.append("caddy: expected `tls internal`")
     if "https://{$LC_TLS_HOST" not in text:
         errors.append("caddy: site address must use `https://{$LC_TLS_HOST...}`")
-    if re.search(r"\b(?:\d{1,3}\.){3}\d{1,3}\b", text):
-        errors.append("caddy: no hardcoded IPv4 address; use LC_TLS_HOST")
+    if _hardcoded_ips(text) or "0.0.0.0" in text:
+        errors.append("caddy: only the container-local health probe may use a literal IP")
 
     return errors
 

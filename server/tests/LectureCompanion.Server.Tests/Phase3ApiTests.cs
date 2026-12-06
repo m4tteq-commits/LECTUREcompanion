@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using LectureCompanion.Server.Contracts;
+using LectureCompanion.Services;
 using Microsoft.Data.Sqlite;
 using Xunit;
 
@@ -49,6 +50,45 @@ public sealed class Phase3ApiTests : IClassFixture<ServerTestFactory>
     public Phase3ApiTests(ServerTestFactory factory)
     {
         _factory = factory;
+    }
+
+    [Fact]
+    public async Task Windows_http_client_pairs_and_resumes_audio_over_kestrel()
+    {
+        using var server = new ServerTestFactory();
+        server.UseKestrel(0);
+        using var admin = server.CreateAdminClient();
+        using var windows = new HttpSyncApi();
+        var baseUrl = admin.BaseAddress!.GetLeftPart(UriPartial.Authority);
+        var pairing = await CreatePairingCode(admin, "Windows release test");
+        var redeemed = await windows.RedeemAsync(baseUrl, pairing.Code, "Windows release test", "0.8.0", null);
+        await Approve(admin, redeemed.PairingId);
+        var issued = await windows.IssueTokenAsync(baseUrl, redeemed.PairingId, redeemed.PairingSecret, null);
+        var token = Assert.IsType<string>(issued.Token);
+
+        var fixture = Encoding.UTF8.GetBytes("Local release test audio payload");
+        var hash = Convert.ToHexStringLower(SHA256.HashData(fixture));
+        var firstUpload = await windows.CreateUploadAsync(baseUrl, token, hash, fixture.Length, "audio/mp4", "fixture.m4a", null);
+        var session = Assert.IsType<LectureCompanion.Core.Domain.UploadSessionDto>(firstUpload.Session);
+        const int boundary = 8;
+        Assert.Equal(boundary, await windows.UploadChunkAsync(baseUrl, token, session.UploadId, 0, fixture[..boundary], null));
+
+        var resumedUpload = await windows.CreateUploadAsync(baseUrl, token, hash, fixture.Length, "audio/mp4", "fixture.m4a", null);
+        var resumedSession = Assert.IsType<LectureCompanion.Core.Domain.UploadSessionDto>(resumedUpload.Session);
+        Assert.Equal(session.UploadId, resumedSession.UploadId);
+        Assert.Equal(boundary, resumedSession.Offset);
+        Assert.Equal(fixture.Length, await windows.UploadChunkAsync(baseUrl, token, session.UploadId, boundary, fixture[boundary..], null));
+        Assert.True((await windows.CompleteUploadAsync(baseUrl, token, session.UploadId, null)).Verified);
+
+        var target = Path.Combine(server.BlobRoot, "test-download.m4a");
+        await File.WriteAllBytesAsync(target, fixture[..boundary]);
+        var download = await windows.DownloadBlobAsync(baseUrl, token, hash, target, boundary, null);
+        Assert.True(download.Resumed);
+        Assert.Equal(fixture.Length, download.TotalBytes);
+        Assert.Equal(fixture, await File.ReadAllBytesAsync(target));
+        await windows.RevokeSelfAsync(baseUrl, token, null);
+        var revoked = await Assert.ThrowsAsync<ApiException>(() => windows.StatusAsync(baseUrl, token, null));
+        Assert.Equal((int)HttpStatusCode.Unauthorized, revoked.Status);
     }
 
     [Fact]

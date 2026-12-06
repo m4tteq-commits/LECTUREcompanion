@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\LectureCompanion.Server\LectureCompanion.Server.csproj" />
+    <ProjectReference Include="..\..\..\windows\src\LectureCompanion.Services\LectureCompanion.Services.csproj" />
   </ItemGroup>
 
 </Project>

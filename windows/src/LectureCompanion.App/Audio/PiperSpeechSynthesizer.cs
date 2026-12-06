@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text;
 using LectureCompanion.Core.Domain;
 using LectureCompanion.Services;
 
@@ -42,9 +43,11 @@ public sealed class PiperSpeechSynthesizer(IAppPaths paths) : ISpeechSynthesizer
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardInput = true,
+            StandardInputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
+        startInfo.Environment["PYTHONIOENCODING"] = "utf-8";
         startInfo.ArgumentList.Add("--model");
         startInfo.ArgumentList.Add(model);
         startInfo.ArgumentList.Add("--output_file");
@@ -56,9 +59,11 @@ public sealed class PiperSpeechSynthesizer(IAppPaths paths) : ISpeechSynthesizer
             throw new InvalidOperationException("Piper nu a putut fi pornit.");
         }
 
+        var standardOutput = process.StandardOutput.ReadToEndAsync();
+        var standardError = process.StandardError.ReadToEndAsync();
         try
         {
-            await process.StandardInput.WriteAsync(text);
+            await process.StandardInput.WriteLineAsync(text.AsMemory(), ct);
             process.StandardInput.Close();
             await process.WaitForExitAsync(ct);
         }
@@ -76,8 +81,9 @@ public sealed class PiperSpeechSynthesizer(IAppPaths paths) : ISpeechSynthesizer
             throw;
         }
 
-        var error = await process.StandardError.ReadToEndAsync(ct);
-        if (process.ExitCode != 0 || !File.Exists(outputPath))
+        await standardOutput;
+        var error = await standardError;
+        if (process.ExitCode != 0 || !File.Exists(outputPath) || new FileInfo(outputPath).Length <= 44)
         {
             throw new InvalidOperationException(
                 string.IsNullOrWhiteSpace(error)

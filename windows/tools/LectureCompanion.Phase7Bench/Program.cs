@@ -152,6 +152,12 @@ finally
 
 if (args.Contains("--chat"))
 {
+    if (args.Contains("--native-diagnostics"))
+    {
+        LLama.Native.NativeLibraryConfig.All.WithLogCallback((level, message) =>
+            Console.Error.Write($"[llama {level}] {message}"));
+        Console.WriteLine($"CUDA runtime detected: {LectureCompanion.LocalAI.Hardware.HardwareDetector.CudaRuntimePresent()}");
+    }
     await RunChatBenchAsync();
 }
 

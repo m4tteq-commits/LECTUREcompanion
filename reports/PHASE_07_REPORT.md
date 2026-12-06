@@ -224,3 +224,12 @@ la acceptare.
 Limitările de mai sus sunt asumate și documentate; în special asset-urile vocale
 reale (Piper/VAD) și un eventual model neural de embeddings rămân îmbunătățiri
 viitoare, nu blocaje ascunse.
+
+## 10. Reverificare locală — 6 decembrie 2026
+
+- Arhiva omitea `ModelCatalog.cs` și `ModelManager.cs`. Am recuperat fișierele originale din copia locală a proiectului și am verificat că au aceleași hash-uri SHA-256. `.gitignore` permite acum directorul sursă `Models` al motorului, păstrând excluderea modelelor descărcate.
+- Testele existente au detectat că parserul Windows accepta o adresă `ftp://`. Parserul validează acum schema explicită înainte de normalizare. Adresele fără schemă folosesc în continuare HTTPS implicit.
+- `dotnet build windows/LectureCompanion.slnx --no-restore --nologo -v quiet` a trecut cu 0 erori și 2 avertismente la build-ul incremental. `dotnet test windows/tests/LectureCompanion.Tests/LectureCompanion.Tests.csproj --no-build --nologo` a raportat 108 teste trecute, dintre care 107 au exercitat fluxuri locale. Testul opțional de integrare a ieșit fără conectare la ZimaOS.
+- `dotnet run --no-build --project windows/tools/LectureCompanion.Phase7Acceptance -- --rag-eval` a găsit lecția corectă în primele rezultate în toate cele 9 cazuri cu sursă. Un sinonim nu a trecut pragul de dovezi, iar cele două întrebări fără sursă au fost refuzate. Microfonul și Piper nu au fost verificate în această rundă.
+
+Utilizatorul a acceptat Faza 7 la 6 decembrie 2026.

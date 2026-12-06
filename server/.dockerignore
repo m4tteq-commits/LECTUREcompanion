@@ -1,0 +1,7 @@
+**
+!Dockerfile
+!src/
+!src/**
+**/bin/
+**/obj/
+**/.env*

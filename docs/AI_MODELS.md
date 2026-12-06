@@ -26,11 +26,13 @@ Transcript de test LLM: trei segmente românești (45 s în total) despre sortar
 | `whisper-small-q5_1` | ASR | `ggerganov/whisper.cpp` | MIT (cod + greutăți Whisper) | q5_1 | 190 085 487 B (181 MiB) | 1 400 MB | 900 MB | Eficient |
 | `whisper-large-v3-turbo-q5_0` | ASR | `ggerganov/whisper.cpp` | MIT | q5_0 | 574 041 195 B (547 MiB) | 3 000 MB | 2 400 MB | Echilibrat |
 | `whisper-large-v3-q5_0` | ASR | `ggerganov/whisper.cpp` | MIT | q5_0 | 1 081 140 203 B (1 031 MiB) | 4 800 MB | 3 200 MB | Calitate |
-| `qwen2.5-3b-instruct-q4_k_m` | LLM | `Qwen/Qwen2.5-3B-Instruct-GGUF` | Apache-2.0 | Q4_K_M | 2 104 932 768 B (1,96 GiB) | 4 500 MB | 2 600 MB | Eficient |
+| `qwen2.5-3b-instruct-q4_k_m` | LLM | `Qwen/Qwen2.5-3B-Instruct-GGUF` | Qwen Research License | Q4_K_M | 2 104 932 768 B (1,96 GiB) | 4 500 MB | 2 600 MB | Eficient |
 | `qwen2.5-7b-instruct-q4_k_m` | LLM | `Qwen/Qwen2.5-7B-Instruct-GGUF` | Apache-2.0 | Q4_K_M | 4 683 073 632 B (4,36 GiB, 2 fișiere) | 11 000 MB | 5 000 MB | Echilibrat |
 | `qwen2.5-14b-instruct-q4_k_m` | LLM | `Qwen/Qwen2.5-14B-Instruct-GGUF` | Apache-2.0 | Q4_K_M | 8 988 110 496 B (8,37 GiB, 3 fișiere) | 15 000 MB | 9 000 MB | Calitate |
 
 Total aprobat și descărcat: **~17,6 GB** (16,4 GiB).
+
+Modelul 3B are termeni pentru cercetare sau evaluare necomercială. Consultă [licența modelului 3B](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/blob/main/LICENSE) înainte de utilizare. Modelele 7B și 14B folosesc Apache-2.0.
 
 Licențele runtime-urilor: Whisper.net și whisper.cpp — MIT; LLamaSharp și llama.cpp — MIT; .NET și ASP.NET Core — MIT; NAudio — MIT; Microsoft.Data.Sqlite — MIT.
 

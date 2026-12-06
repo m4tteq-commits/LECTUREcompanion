@@ -2,6 +2,8 @@ using LectureCompanion.Data;
 using LectureCompanion.Data.Entities;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Xunit;
 
 namespace LectureCompanion.Tests;
@@ -74,6 +76,30 @@ public sealed class DatabaseTests : IDisposable
 
         Assert.Equal(1, await db.Courses.CountAsync());
         Assert.Equal(1, await db.Lectures.CountAsync());
+    }
+
+    [Fact]
+    public async Task Upgrade_from_study_studio_preserves_existing_library()
+    {
+        const string previousVersion = "20261128225444_Phase6StudyMaterialsAndPdf";
+        const string courseId = "phase6-course";
+        await using (var oldDatabase = LectureCompanionDbContext.Create(_dbPath))
+        {
+            await oldDatabase.GetService<IMigrator>().MigrateAsync(previousVersion);
+            oldDatabase.Courses.Add(new CourseEntity
+            {
+                Id = courseId,
+                Title = "Logică matematică",
+                CreatedAt = 1,
+                UpdatedAt = 1,
+            });
+            await oldDatabase.SaveChangesAsync();
+        }
+
+        await using var upgradedDatabase = LectureCompanionDbContext.Create(_dbPath);
+        await DatabaseInitializer.InitializeAsync(upgradedDatabase);
+        Assert.Empty(await upgradedDatabase.Database.GetPendingMigrationsAsync());
+        Assert.Equal("Logică matematică", (await upgradedDatabase.Courses.SingleAsync(x => x.Id == courseId)).Title);
     }
 
     public void Dispose()

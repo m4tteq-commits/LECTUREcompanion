@@ -13,6 +13,12 @@
 	default_sni {$LC_TLS_HOST:localhost}
 }
 
+# Container-local health probe. TLS is checked separately from the host.
+http://127.0.0.1:8081 {
+	bind 127.0.0.1
+	reverse_proxy /healthz api:8080
+}
+
 https://{$LC_TLS_HOST:localhost}:8443 {
 	tls internal
 

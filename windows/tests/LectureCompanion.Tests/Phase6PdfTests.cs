@@ -13,11 +13,13 @@ public sealed class Phase6PdfTests : IDisposable
 {
     private readonly List<string> _tempRoots = [];
 
-    [Fact]
-    public async Task Pdf_export_contains_diacritics_toc_sources_and_optional_transcript()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Pdf_export_contains_diacritics_toc_sources_and_optional_transcript(bool longLesson)
     {
         var root = NewTempRoot();
-        var paths = new TestPaths();
+        using var paths = new TestPaths();
         paths.EnsureDirectories();
         var dbPath = Path.Combine(root, "library.db");
         await using (var db = LectureCompanionDbContext.Create(dbPath))
@@ -67,6 +69,13 @@ public sealed class Phase6PdfTests : IDisposable
         var lessonGenerationId = await transcripts.CreatePendingLessonAsync(
             "lecture-1", (await transcripts.GetLatestTranscriptAsync("lecture-1"))!.Transcript.Id,
             "job-l", "qwen2.5-3b", "balanced", "study_guide");
+        var heightChapter = "Înălțimea se măsoară în muchii, de la rădăcină la cea mai adâncă frunză.";
+        if (longLesson)
+        {
+            var paragraphs = Enumerable.Range(1, 200).Select(index => $"Exemplul {index}. {heightChapter}");
+            heightChapter += "\n" + string.Join("\n", paragraphs) +
+                "\n| Mărime | Unitate |\n| --- | --- |\n| Înălțime | muchii |\nUltimul exemplu verificat.";
+        }
         var lesson = new AiLessonDocument(
             "Arbori binari și parcurgeri",
             ["Arborele binar este o structură ierarhică cu cel mult doi copii pe nod."],
@@ -82,7 +91,7 @@ public sealed class Phase6PdfTests : IDisposable
                     "Înălțimea arborelui",
                     45_000,
                     70_000,
-                    "Înălțimea se măsoară în muchii, de la rădăcină la cea mai adâncă frunză.",
+                    heightChapter,
                     ["seg-3"]),
             ],
             [
@@ -143,7 +152,8 @@ public sealed class Phase6PdfTests : IDisposable
         var media = new MediaLibrary(paths, new MemorySettingsService());
         var library = new LibraryService(factory, media);
         var pdf = new PdfExportService(factory, library, transcripts, study);
-        var output = Environment.GetEnvironmentVariable("LC_PHASE6_OUT") ?? Path.Combine(root, "lectie.pdf");
+        var evidencePath = longLesson ? null : Environment.GetEnvironmentVariable("LC_PHASE6_OUT");
+        var output = evidencePath ?? Path.Combine(root, "lectie.pdf");
         var options = new PdfExportOptions(
             Template: PdfTemplates.StudyGuide,
             IncludeTranscript: true,
@@ -152,13 +162,13 @@ public sealed class Phase6PdfTests : IDisposable
 
         Assert.True(File.Exists(output));
         Assert.True(result.SizeBytes > 10_000);
-        Assert.True(result.PageCount >= 5);
+        Assert.True(result.PageCount >= (longLesson ? 10 : 5));
         Assert.True(result.Verified);
         Assert.Matches("^[0-9a-f]{64}$", result.Sha256);
 
         using var pdfDocument = PdfDocument.Open(output);
         var text = string.Concat(pdfDocument.GetPages().Select(p => p.Text));
-        if (Environment.GetEnvironmentVariable("LC_PHASE6_OUT") is { } evidencePath)
+        if (evidencePath is not null)
         {
             File.WriteAllText(evidencePath + ".txt", text);
         }
@@ -178,6 +188,11 @@ public sealed class Phase6PdfTests : IDisposable
         Assert.Contains("h = max", text);
         Assert.Contains("Quiz de verificare", text);
         Assert.DoesNotContain("\uFFFD", text);
+        if (longLesson)
+        {
+            Assert.Contains("Mărime", text);
+            Assert.Contains("Ultimul exemplu verificat", text);
+        }
 
         var history = await pdf.GetHistoryAsync("lecture-1");
         Assert.Single(history);

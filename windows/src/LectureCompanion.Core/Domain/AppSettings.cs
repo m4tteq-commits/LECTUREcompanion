@@ -73,10 +73,9 @@ public static class ServerAddressParser
             return new ServerAddressResult.Invalid("Adresa conține caractere nepermise.");
         }
 
-        var withScheme = input.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
-                         input.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
-            ? input
-            : "https://" + input;
+        var schemeSeparator = input.IndexOf("://", StringComparison.Ordinal);
+        var hasExplicitScheme = schemeSeparator >= 0 && input.IndexOf('/') == schemeSeparator + 1;
+        var withScheme = hasExplicitScheme ? input : "https://" + input;
         if (!Uri.TryCreate(withScheme, UriKind.Absolute, out var uri))
         {
             return new ServerAddressResult.Invalid("Adresa serverului nu este validă.");

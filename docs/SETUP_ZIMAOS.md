@@ -23,6 +23,8 @@
 
 ## 2. Configurare `.env`
 
+Configurația Fazei 8 ascultă implicit pe `127.0.0.1`. Pentru acces din LAN, setează `LC_BIND_ADDRESS` la adresa LAN locală a serverului ZimaOS. Configurează `LC_TLS_HOST` cu adresa sau numele pe care îl folosesc clienții, iar `LC_PUBLIC_URL` cu URL-ul HTTPS corespunzător. La actualizarea unui stack existent, adaugă `LC_BIND_ADDRESS` înainte de a recrea containerul Caddy.
+
 ```bash
 cd /DATA/AppData/lecturecompanion/app
 cp .env.example .env
