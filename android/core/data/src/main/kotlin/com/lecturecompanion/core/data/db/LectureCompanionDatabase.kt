@@ -16,8 +16,9 @@ import androidx.room.RoomDatabase
         SyncConflictEntity::class,
         SyncMetaEntity::class,
         BlobUploadEntity::class,
+        StudyMaterialEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class LectureCompanionDatabase : RoomDatabase() {
@@ -30,6 +31,7 @@ abstract class LectureCompanionDatabase : RoomDatabase() {
     abstract fun syncConflictDao(): SyncConflictDao
     abstract fun syncMetaDao(): SyncMetaDao
     abstract fun blobUploadDao(): BlobUploadDao
+    abstract fun studyMaterialDao(): StudyMaterialDao
 
     companion object {
         const val NAME = "lecturecompanion.db"
@@ -38,7 +40,7 @@ abstract class LectureCompanionDatabase : RoomDatabase() {
             Room.databaseBuilder(context, LectureCompanionDatabase::class.java, NAME)
                 // Migrations are mandatory from version 2 onwards. Destructive
                 // migration is intentionally NOT enabled: local notes must survive.
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build()
     }
 }

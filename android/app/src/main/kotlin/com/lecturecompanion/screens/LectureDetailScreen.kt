@@ -96,6 +96,7 @@ fun LectureDetailScreen(
     val notes by viewModel.notes.collectAsStateWithLifecycle()
     val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
     val segments by viewModel.segments.collectAsStateWithLifecycle()
+    val materials by viewModel.studyMaterials.collectAsStateWithLifecycle()
     val courses by viewModel.courses.collectAsStateWithLifecycle()
     val capture by viewModel.capture.collectAsStateWithLifecycle()
 
@@ -272,6 +273,11 @@ fun LectureDetailScreen(
             }
             bookmarks.forEach { bookmark ->
                 BookmarkRow(bookmark = bookmark, onDelete = { viewModel.deleteBookmark(bookmark.id) })
+            }
+
+            if (materials.isNotEmpty()) {
+                SectionHeader(title = "Materiale sincronizate")
+                StudyMaterialList(materials)
             }
 
             SectionHeader(title = stringResource(R.string.lecture_segments))

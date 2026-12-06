@@ -32,6 +32,8 @@ class AppContainer(context: Context) {
 
     val database: LectureCompanionDatabase by lazy { LectureCompanionDatabase.build(appContext) }
 
+    fun observeStudyMaterials(lectureId: String) = database.studyMaterialDao().observe(lectureId)
+
     val settings: SettingsRepository by lazy { PrefsSettingsRepository(appContext) }
 
     val files: RecordingFiles by lazy { RecordingFiles(appContext) }

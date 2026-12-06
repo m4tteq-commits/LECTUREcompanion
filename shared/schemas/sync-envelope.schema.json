@@ -9,7 +9,7 @@
   "properties": {
     "entity_type": {
       "type": "string",
-      "enum": ["course", "lecture", "note", "bookmark", "recording_segment"]
+      "enum": ["course", "lecture", "note", "bookmark", "recording_segment", "study_material"]
     },
     "entity_id": {
       "type": "string",

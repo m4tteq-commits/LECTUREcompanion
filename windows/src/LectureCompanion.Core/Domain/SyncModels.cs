@@ -80,6 +80,7 @@ public static class SyncEntityTypes
     public const string Note = "note";
     public const string Bookmark = "bookmark";
     public const string RecordingSegment = "recording_segment";
+    public const string StudyMaterial = "study_material";
 
     public static readonly string[] All =
     {
@@ -88,6 +89,7 @@ public static class SyncEntityTypes
         Note,
         Bookmark,
         RecordingSegment,
+        StudyMaterial,
     };
 
     public static int Priority(string? type) => type switch
@@ -95,7 +97,7 @@ public static class SyncEntityTypes
         Course => 0,
         Lecture => 1,
         Note or Bookmark => 2,
-        RecordingSegment => 3,
+        RecordingSegment or StudyMaterial => 3,
         _ => 99,
     };
 }

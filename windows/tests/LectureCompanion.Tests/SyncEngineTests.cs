@@ -149,6 +149,45 @@ public sealed class SyncEngineTests : IDisposable
     }
 
     [Fact]
+    public async Task Study_material_conflict_keeps_both_revisions_until_the_user_chooses()
+    {
+        var lectureId = await _h.Library.CreateLectureAsync(null, "Lecție", 1000, null);
+        const string materialId = "flashcard:study-fixture";
+        await using var db = _h.Factory.CreateDbContext();
+        var card = new Data.Entities.StudyFlashcardEntity
+        {
+            Id = "study-fixture", LectureId = lectureId, Question = "Întrebare", Answer = "Versiune inițială",
+            Category = "fixture", CreatedAt = 1, UpdatedAt = 1,
+        };
+        db.StudyFlashcards.Add(card);
+        await db.SaveChangesAsync();
+        Assert.True((await _h.Sync.SyncNowAsync(manual: true)).Ok);
+
+        var serverContent = Convert.FromHexString("7B7D");
+        var serverSha = Convert.ToHexStringLower(SHA256.HashData(serverContent));
+        _h.Api.AddBlob(serverSha, serverContent);
+        var serverPayload = JsonNode.Parse(_h.Api.Payload("study_material", materialId)!)!.AsObject();
+        serverPayload["sha256"] = serverSha;
+        serverPayload["sizeBytes"] = serverContent.Length;
+        _h.Api.Seed("study_material", materialId, serverPayload.ToJsonString(), rev: 2);
+
+        card.Answer = "Versiune locală offline";
+        card.UpdatedAt++;
+        await db.SaveChangesAsync();
+        Assert.True((await _h.Sync.SyncNowAsync(manual: true)).Ok);
+
+        var conflict = Assert.Single(await _h.Sync.GetConflictsAsync());
+        Assert.Equal(materialId, conflict.EntityId);
+        Assert.Contains(serverSha, conflict.ServerPayload);
+        Assert.DoesNotContain(serverSha, conflict.LocalPayload);
+        Assert.True(await _h.Sync.ResolveConflictAsync("study_material", materialId, keepLocal: true));
+        Assert.True((await _h.Sync.SyncNowAsync(manual: true)).Ok);
+        Assert.Empty(await _h.Sync.GetConflictsAsync());
+        Assert.Equal((3L, false), _h.Api.Get("study_material", materialId));
+        Assert.DoesNotContain(serverSha, _h.Api.Payload("study_material", materialId));
+    }
+
+    [Fact]
     public async Task Offline_sync_keeps_local_data_and_pending_outbox()
     {
         var courseId = await _h.Library.CreateCourseAsync("Offline", null, null, null, null, null);

@@ -1,7 +1,10 @@
 using LectureCompanion.Core.Domain;
 using LectureCompanion.Data;
+using LectureCompanion.Data.Entities;
 using LectureCompanion.Services;
 using Microsoft.EntityFrameworkCore;
+using QuestPDF.Fluent;
+using QuestPDF.Infrastructure;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -37,6 +40,9 @@ public sealed class SyncApiIntegrationTests(ITestOutputHelper output)
         var expectedSha = Environment.GetEnvironmentVariable("LC_EXPECT_SHA");
         var useAppProfile = Environment.GetEnvironmentVariable("LC_USE_APP_PROFILE") == "1";
         var keepPaired = Environment.GetEnvironmentVariable("LC_KEEP_PAIRED") == "1";
+        var verifyRoundTrip = Environment.GetEnvironmentVariable("LC_VERIFY_WINDOWS_ROUNDTRIP") == "1";
+        var verifyStudy = Environment.GetEnvironmentVariable("LC_VERIFY_STUDY_MATERIALS") == "1";
+        var migratedProfile = Environment.GetEnvironmentVariable("LC_TEST_MIGRATED_PROFILE");
 
         var serverAddress = ServerAddressParser.Parse(server);
         Assert.IsType<ServerAddressResult.Valid>(serverAddress);
@@ -44,7 +50,8 @@ public sealed class SyncApiIntegrationTests(ITestOutputHelper output)
             ((ServerAddressResult.Valid)serverAddress).BaseUrl,
             int.Parse(portText));
 
-        IAppPaths paths = useAppProfile ? new WindowsAppPaths() : new TestPaths();
+        IAppPaths paths = !string.IsNullOrWhiteSpace(migratedProfile) ? new WindowsAppPaths(migratedProfile)
+            : useAppProfile ? new WindowsAppPaths() : new TestPaths();
         paths.EnsureDirectories();
         var factory = TestDbContextFactory.For(paths.DatabasePath);
         await using (var db = await factory.CreateDbContextAsync())
@@ -111,6 +118,14 @@ public sealed class SyncApiIntegrationTests(ITestOutputHelper output)
             $"Sync: status={report.Status} pulled={report.Pulled} pushed={report.Pushed} " +
             $"uploaded={report.Uploaded} downloaded={report.Downloaded} message={report.Message}");
         Assert.True(report.Ok, report.Message ?? report.Status);
+        if (migratedProfile is not null)
+        {
+            await using var migratedDb = await factory.CreateDbContextAsync();
+            var oldNote = await migratedDb.Notes.SingleAsync(x => x.Id == "upgrade-note");
+            Assert.Equal(750L, oldNote.TimestampMs);
+            Assert.NotNull(oldNote.SyncedRev);
+            output.WriteLine("WINDOWS_MIGRATED_NOTE_SYNCED_TO_ZIMAOS");
+        }
 
         var lectures = await library.GetLecturesAsync(new LectureQuery(IncludeArchived: true));
         var target = string.IsNullOrWhiteSpace(expectedLecture)
@@ -148,8 +163,41 @@ public sealed class SyncApiIntegrationTests(ITestOutputHelper output)
             $"notes={detail.Notes.Count} bookmarks={detail.Bookmarks.Count}");
 
         var label = "Verificat pe Windows 11 " + DateTimeOffset.Now.ToString("HH:mm:ss");
+        if (verifyRoundTrip)
+        {
+            Assert.Contains(detail.Bookmarks, item => item.Label == "LC080 Android bookmark" && item.TimestampMs == 750);
+            await library.CreateNoteAsync(target.Id, "LC080 Windows note", 1250, "quick");
+        }
+        if (verifyStudy) await SeedStudyMaterialsAsync(factory, paths, target.Id);
         var bookmarkId = await library.CreateBookmarkAsync(target.Id, label, 1500, "important");
-        await sync.SyncNowAsync(manual: true);
+        var windowsPush = await sync.SyncNowAsync(manual: true);
+        Assert.True(windowsPush.Ok, windowsPush.Message);
+        if (verifyStudy)
+        {
+            await using var studyDb = await factory.CreateDbContextAsync();
+            var materials = await studyDb.StudyMaterialSync.Where(x => x.LectureId == target.Id).ToListAsync();
+            Assert.Equal(6, materials.Count);
+            Assert.All(materials, material => Assert.NotNull(material.SyncedRev));
+            foreach (var material in materials.OrderBy(x => x.Kind))
+            {
+                output.WriteLine($"WINDOWS_STUDY {material.Kind} {material.Sha256} {material.SizeBytes}");
+            }
+            var repeat = await sync.SyncNowAsync(manual: true);
+            Assert.True(repeat.Ok, repeat.Message);
+            Assert.Equal(0, repeat.Pushed);
+            Assert.Equal(0, repeat.Uploaded);
+            var segment = await studyDb.AiTranscriptSegments.SingleAsync(x => x.TranscriptId == target.Id);
+            segment.TextEdited = "Transcriere revizuită offline";
+            segment.UpdatedAt++;
+            await studyDb.SaveChangesAsync();
+            var incremental = await sync.SyncNowAsync(manual: true);
+            Assert.True(incremental.Ok, incremental.Message);
+            Assert.Equal(1, incremental.Pushed);
+            Assert.Equal(1, incremental.Uploaded);
+            var revised = await studyDb.StudyMaterialSync.AsNoTracking().SingleAsync(x => x.LectureId == target.Id && x.Kind == "transcript");
+            output.WriteLine($"WINDOWS_STUDY {revised.Kind} {revised.Sha256} {revised.SizeBytes}");
+            output.WriteLine("WINDOWS_STUDY_INCREMENTAL_ONE_BLOB");
+        }
 
         detail = await library.GetLectureDetailAsync(target.Id);
         var bookmark = detail!.Bookmarks.Single(b => b.Id == bookmarkId);
@@ -170,7 +218,64 @@ public sealed class SyncApiIntegrationTests(ITestOutputHelper output)
 
         if (!useAppProfile)
         {
-            ((TestPaths)paths).Dispose();
+            if (paths is TestPaths temporaryPaths) temporaryPaths.Dispose();
         }
+    }
+
+    private static async Task SeedStudyMaterialsAsync(IDbContextFactory<LectureCompanionDbContext> factory, IAppPaths paths, string id)
+    {
+        var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        var pdf = Path.Combine(paths.RootDirectory, "acceptance-study.pdf");
+        QuestPDF.Settings.License = LicenseType.Community;
+        Document.Create(document => document.Page(page => page.Content().Text("Probă PDF de studiu"))).GeneratePdf(pdf);
+        var (sha, bytes) = await MediaLibrary.ComputeSha256Async(pdf);
+        await using var db = await factory.CreateDbContextAsync();
+        db.AiTranscripts.Add(new AiTranscriptEntity
+        {
+            Id = id, LectureId = id, JobId = id, ModelId = "fixture-whisper", Language = "ro",
+            Status = AiTranscriptEntity.StateCompleted, CreatedAt = now, UpdatedAt = now,
+        });
+        db.AiTranscriptSegments.Add(new AiTranscriptSegmentEntity
+        {
+            Id = id, TranscriptId = id, StartMs = 1250, EndMs = 2000, TextRaw = "Transcriere de probă",
+            CreatedAt = now, UpdatedAt = now,
+        });
+        var refs = System.Text.Json.JsonSerializer.Serialize(new[] { id });
+        db.AiLessonGenerations.Add(new AiLessonGenerationEntity
+        {
+            Id = id, LectureId = id, TranscriptId = id, JobId = id, ModelId = "fixture-qwen",
+            Level = "standard", Style = "standard", PromptVersion = "fixture",
+            Status = AiLessonGenerationEntity.StateCompleted, CreatedAt = now, UpdatedAt = now,
+            DocumentJson = $$"""{"title":"Lecție de probă","keyPoints":[{"text":"O idee din curs","origin":"course","sourceSegmentIds":{{refs}}}]}""",
+        });
+        db.StudyFlashcards.Add(new StudyFlashcardEntity
+        {
+            Id = id, LectureId = id, Category = "acceptance", Question = "Ce am verificat?", Answer = "Proveniența",
+            CreatedAt = now, UpdatedAt = now, SourceSegmentIdsJson = refs,
+        });
+        db.StudyQuizzes.Add(new StudyQuizEntity
+        {
+            Id = id, LectureId = id, Title = "Quiz de probă", Category = "acceptance", QuestionCount = 1,
+            CreatedAt = now, UpdatedAt = now,
+        });
+        db.StudyQuizQuestions.Add(new StudyQuizQuestionEntity
+        {
+            Id = id, QuizId = id, Kind = "free_text", Prompt = "Unde rulează AI?", CorrectAnswer = "Windows", SourceSegmentIdsJson = refs,
+        });
+        db.StudyQuizAttempts.Add(new StudyQuizAttemptEntity
+        {
+            Id = id, QuizId = id, LectureId = id, StartedAt = now, CompletedAt = now,
+            Score = 1, MaxScore = 1, CorrectCount = 1, QuestionCount = 1, CreatedAt = now,
+        });
+        db.StudyQuizAnswers.Add(new StudyQuizAnswerEntity
+        {
+            Id = id, AttemptId = id, QuestionId = id, AnswerText = "Windows", IsCorrect = true, AwardedPoints = 1, CreatedAt = now,
+        });
+        db.PdfExports.Add(new PdfExportEntity
+        {
+            Id = id, LectureId = id, LessonGenerationId = id, Template = "fixture", FileName = "acceptance-study.pdf",
+            FilePath = pdf, Sha256 = sha, SizeBytes = bytes, PageCount = 1, CreatedAt = now,
+        });
+        await db.SaveChangesAsync();
     }
 }

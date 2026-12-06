@@ -36,6 +36,7 @@ public sealed class LectureCompanionDbContext(DbContextOptions<LectureCompanionD
     public DbSet<StudyQuizAttemptEntity> StudyQuizAttempts => Set<StudyQuizAttemptEntity>();
     public DbSet<StudyQuizAnswerEntity> StudyQuizAnswers => Set<StudyQuizAnswerEntity>();
     public DbSet<PdfExportEntity> PdfExports => Set<PdfExportEntity>();
+    public DbSet<StudyMaterialSyncEntity> StudyMaterialSync => Set<StudyMaterialSyncEntity>();
     public DbSet<RagDocumentEntity> RagDocuments => Set<RagDocumentEntity>();
     public DbSet<RagChunkEntity> RagChunks => Set<RagChunkEntity>();
     public DbSet<ChatConversationEntity> ChatConversations => Set<ChatConversationEntity>();
@@ -43,6 +44,13 @@ public sealed class LectureCompanionDbContext(DbContextOptions<LectureCompanionD
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<StudyMaterialSyncEntity>(entity =>
+        {
+            entity.ToTable("study_material_sync");
+            entity.HasKey(material => material.Id);
+            entity.HasIndex(material => material.LectureId);
+        });
+
         modelBuilder.Entity<SemesterEntity>(entity =>
         {
             entity.ToTable("semesters");

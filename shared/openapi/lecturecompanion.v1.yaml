@@ -293,7 +293,7 @@ components:
       properties:
         entity_type:
           type: string
-          enum: [course, lecture, note, bookmark, recording_segment]
+          enum: [course, lecture, note, bookmark, recording_segment, study_material]
         entity_id:
           type: string
           pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"

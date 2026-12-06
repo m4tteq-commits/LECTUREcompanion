@@ -103,3 +103,15 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
         db.execSQL("ALTER TABLE lectures ADD COLUMN audio_mime_type TEXT")
     }
 }
+
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE study_material_sync (id TEXT NOT NULL PRIMARY KEY, lectureId TEXT, kind TEXT, " +
+                "title TEXT, createdAt INTEGER NOT NULL, sha256 TEXT, sizeBytes INTEGER NOT NULL, " +
+                "rev INTEGER NOT NULL, deleted INTEGER NOT NULL, ready INTEGER NOT NULL)",
+        )
+        db.execSQL("CREATE INDEX index_study_material_sync_lectureId ON study_material_sync (lectureId)")
+        db.execSQL("DELETE FROM sync_meta WHERE key = 'last_change_seq'")
+    }
+}

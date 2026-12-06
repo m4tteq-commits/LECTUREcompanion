@@ -1308,6 +1308,48 @@ namespace LectureCompanion.Data.Migrations
                     b.ToTable("study_flashcard_reviews", (string)null);
                 });
 
+            modelBuilder.Entity("LectureCompanion.Data.Entities.StudyMaterialSyncEntity", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Deleted")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Kind")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LectureId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LocalSourceSha256")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Rev")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Sha256")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("SyncedRev")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Title")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LectureId");
+
+                    b.ToTable("study_material_sync", (string)null);
+                });
+
             modelBuilder.Entity("LectureCompanion.Data.Entities.StudyQuizAnswerEntity", b =>
                 {
                     b.Property<string>("Id")

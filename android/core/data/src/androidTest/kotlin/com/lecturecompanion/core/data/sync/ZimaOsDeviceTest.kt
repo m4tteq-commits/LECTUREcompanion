@@ -6,18 +6,23 @@ import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.media.MediaMuxer
+import android.graphics.pdf.PdfRenderer
 import android.os.Build
+import android.os.Bundle
+import android.os.ParcelFileDescriptor
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.lecturecompanion.core.data.db.BlobUploadEntity
+import com.lecturecompanion.core.data.db.BookmarkEntity
 import com.lecturecompanion.core.data.db.CourseEntity
 import com.lecturecompanion.core.data.db.LectureCompanionDatabase
 import com.lecturecompanion.core.data.db.LectureEntity
 import com.lecturecompanion.core.data.db.MIGRATION_1_2
 import com.lecturecompanion.core.data.db.MIGRATION_2_3
 import com.lecturecompanion.core.data.db.MIGRATION_3_4
+import com.lecturecompanion.core.data.db.MIGRATION_4_5
 import com.lecturecompanion.core.data.db.NoteEntity
 import com.lecturecompanion.core.data.files.RecordingFiles
 import com.lecturecompanion.core.data.settings.SettingsRepository
@@ -29,6 +34,7 @@ import java.util.UUID
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
@@ -129,6 +135,8 @@ class ZimaOsDeviceTest {
         val lectureId = UuidV7.generate(now + 1)
         val noteId = UuidV7.generate(now + 2)
         val offlineNoteId = UuidV7.generate(now + 3)
+        val verifyWindows = args.getString("lc.windowsRoundTrip") == "1"
+        val verifyStudy = args.getString("lc.studyMaterials") == "1"
         lectureIds += lectureId
 
         // ---- 1. Pairing requires an explicit external approval -------------
@@ -210,6 +218,12 @@ class ZimaOsDeviceTest {
             ),
         )
 
+        if (verifyWindows) {
+            database.bookmarkDao().upsert(BookmarkEntity(
+                id = UuidV7.generate(now + 4), lectureId = lectureId, label = "LC080 Android bookmark",
+                timestampMs = 750, createdAt = now, updatedAt = now,
+            ))
+        }
         val firstSync = engine.syncNow(manual = true)
         assertEquals("first sync failed: ${firstSync.message}", SyncEngine.STATUS_SUCCESS, firstSync.status)
         assertTrue("no metadata pushed", firstSync.pushed >= 1)
@@ -314,7 +328,68 @@ class ZimaOsDeviceTest {
         } finally {
             retriever.release()
         }
-        downloadDb.close()
+        if (verifyWindows) {
+            InstrumentationRegistry.getInstrumentation().sendStatus(2, Bundle().apply {
+                putString("lc.fixture", "$lectureId $audioSha ${audioBytes.size}")
+            })
+            try {
+                var windowsChanges = false
+                for (attempt in 1..90) {
+                    now += 2_000
+                    val pull = downloadEngine.syncNow(manual = true)
+                    assertEquals(SyncEngine.STATUS_SUCCESS, pull.status)
+                    val windowsBookmark = downloadDb.bookmarkDao().observeByLecture(lectureId).first()
+                        .any { it.label.startsWith("Verificat pe Windows 11 ") && it.timestampMs == 1_500L }
+                    val windowsNote = downloadDb.noteDao().observeByLecture(lectureId).first()
+                        .any { it.body == "LC080 Windows note" && it.timestampMs == 1_250L }
+                    val materials = downloadDb.studyMaterialDao().observe(lectureId).first()
+                    val transcript = materials.firstOrNull { it.kind == "transcript" && it.ready }
+                    val studyReady = !verifyStudy || materials.size == 6 && materials.all { it.ready } &&
+                        transcript != null && JSONObject(StudyMaterialFiles.localFile(context, transcript.sha256!!, "transcript").readText())
+                            .getJSONArray("segments").getJSONObject(0).optString("textEdited") == "Transcriere revizuită offline"
+                    windowsChanges = windowsBookmark && windowsNote && studyReady
+                    if (windowsChanges) break
+                    delay(2_000)
+                }
+                assertTrue("Windows bookmark and note did not reach the Android Room database", windowsChanges)
+                if (verifyStudy) {
+                    val materials = downloadDb.studyMaterialDao().observe(lectureId).first().associateBy { it.kind }
+                    for ((kind, material) in materials) {
+                        val file = StudyMaterialFiles.localFile(context, material.sha256!!, kind!!)
+                        assertEquals(material.sha256, files.sha256(file))
+                        assertEquals(material.sizeBytes, file.length())
+                        if (kind == "pdf") {
+                            PdfRenderer(ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)).use { pdf ->
+                                assertEquals(1, pdf.pageCount)
+                            }
+                        } else {
+                            val content = JSONObject(file.readText())
+                            when (kind) {
+                                "transcript" -> assertEquals(1250L, content.getJSONArray("segments").getJSONObject(0).getLong("startMs"))
+                                "lesson" -> assertEquals(lectureId, content.getJSONObject("document").getJSONArray("keyPoints")
+                                    .getJSONObject(0).getJSONArray("sourceSegmentIds").getString(0))
+                                "flashcard" -> assertEquals("Proveniența", content.getJSONObject("card").getString("answer"))
+                                "quiz" -> assertEquals("Windows", content.getJSONArray("questions").getJSONObject(0).getString("correctAnswer"))
+                                "quiz_result" -> assertEquals("Windows", content.getJSONArray("answers").getJSONObject(0).getString("answerText"))
+                            }
+                        }
+                        InstrumentationRegistry.getInstrumentation().sendStatus(2, Bundle().apply {
+                            putString("lc.study", "ANDROID_STUDY $kind ${material.sha256} ${file.length()}")
+                        })
+                    }
+                    InstrumentationRegistry.getInstrumentation().sendStatus(2, Bundle().apply {
+                        putString("lc.study", "STUDY_MATERIALS_CONFIRMED_IN_ROOM_AND_FILES")
+                    })
+                }
+                InstrumentationRegistry.getInstrumentation().sendStatus(2, Bundle().apply {
+                    putString("lc.windowsRoundTrip", "WINDOWS_NOTE_AND_BOOKMARK_CONFIRMED_IN_ROOM")
+                })
+            } finally {
+                downloadDb.close()
+            }
+        } else {
+            downloadDb.close()
+        }
 
         // ---- 7. Revocation: the old token must be rejected -----------------
         val revokedToken = tokens.token()
@@ -517,7 +592,7 @@ class ZimaOsDeviceTest {
 
     private fun buildDatabase(name: String): LectureCompanionDatabase =
         Room.databaseBuilder(context, LectureCompanionDatabase::class.java, name)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
             .allowMainThreadQueries()
             .build()
 

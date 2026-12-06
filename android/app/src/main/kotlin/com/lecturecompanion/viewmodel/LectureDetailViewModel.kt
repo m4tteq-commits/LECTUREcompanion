@@ -43,6 +43,9 @@ class LectureDetailViewModel(
     val segments: StateFlow<List<RecordingSegment>> = container.recordingRepository.observeSegments(lectureId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    val studyMaterials = container.observeStudyMaterials(lectureId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     val courses: StateFlow<List<Course>> = container.courseRepository.observeAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 

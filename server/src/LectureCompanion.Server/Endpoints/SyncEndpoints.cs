@@ -16,6 +16,7 @@ public static class SyncEndpoints
         "note",
         "bookmark",
         "recording_segment",
+        "study_material",
     };
 
     public static IEndpointRouteBuilder MapSyncEndpoints(this IEndpointRouteBuilder app)
@@ -265,9 +266,13 @@ public static class SyncEndpoints
         string payloadRaw = "";
         if (kind == "upsert")
         {
-            if (!JsonPayload.TryReadObject(op.Payload, out payloadRaw, out _, out var payloadError))
+            if (!JsonPayload.TryReadObject(op.Payload, out payloadRaw, out var payload, out var payloadError))
             {
                 return Rejected(opId, payloadError ?? "payload invalid");
+            }
+            if (entityType == "study_material" && !IsStudyMaterial(payload))
+            {
+                return Rejected(opId, "manifest material de studiu invalid");
             }
         }
 
@@ -457,6 +462,22 @@ public static class SyncEndpoints
     private static PushResultDto Rejected(string opId, string detail) =>
         new(opId, "rejected", null, null, null, detail);
 
+    private static bool IsStudyMaterial(JsonElement payload)
+    {
+        string? ReadString(string name) => payload.TryGetProperty(name, out var field) &&
+            field.ValueKind == JsonValueKind.String ? field.GetString() : null;
+
+        var sha = ReadString("sha256");
+        return ReadString("lectureId") is { Length: > 0 and <= 64 } lectureId && !string.IsNullOrWhiteSpace(lectureId)
+            && ReadString("title") is { Length: > 0 and <= 512 } title && !string.IsNullOrWhiteSpace(title)
+            && ReadString("kind") is "transcript" or "lesson" or "flashcard" or "quiz" or "quiz_result" or "pdf"
+            && sha is { Length: 64 } && sha.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f')
+            && payload.TryGetProperty("createdAt", out var created) && created.ValueKind == JsonValueKind.Number
+            && created.TryGetInt64(out var createdAt) && createdAt >= 0
+            && payload.TryGetProperty("sizeBytes", out var size) && size.ValueKind == JsonValueKind.Number
+            && size.TryGetInt64(out var bytes) && bytes is > 0 and <= 2L * 1024 * 1024 * 1024;
+    }
+
     private static string? NormalizeEntityType(string? value) =>
         value?.Trim().ToLowerInvariant() switch
         {
@@ -465,6 +486,7 @@ public static class SyncEndpoints
             "note" or "quick_note" => "note",
             "bookmark" => "bookmark",
             "recording_segment" or "segment" => "recording_segment",
+            "study_material" => "study_material",
             _ => null,
         };
 }

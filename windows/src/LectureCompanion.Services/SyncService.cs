@@ -367,12 +367,17 @@ public sealed class SyncService(
             await SetMetaAsync(KeyLastError, string.Empty, ct);
             try
             {
+                await using (var db = await factory.CreateDbContextAsync(ct))
+                {
+                    await StudyMaterialSync.StageAsync(db, await media.ResolveRootAsync(ct), _clock(), ct);
+                }
                 await MaterializeMetadataAsync(ct);
                 await MaterializeBlobsAsync(ct);
                 var pushed = await PushOutboxAsync(baseUrl, token, current, manual, ct);
                 var uploaded = await UploadBlobsAsync(baseUrl, token, current, manual, ct);
                 var pulled = await PullChangesAsync(baseUrl, token, current, ct);
                 var (downloaded, downloadNote) = await DownloadBlobsAsync(baseUrl, token, current, ct);
+                downloaded += await DownloadStudyMaterialsAsync(baseUrl, token, current, ct);
                 await SetMetaAsync(KeyLastSyncAt, _clock().ToString(System.Globalization.CultureInfo.InvariantCulture), ct);
                 await SetMetaAsync(KeyLastStatus, SyncStates.Success, ct);
                 await SetMetaAsync(KeyLastError, downloadNote ?? string.Empty, ct);
@@ -655,6 +660,10 @@ public sealed class SyncService(
             s => s.DeletedAt != null || s.SyncedRev == null || s.Rev != s.SyncedRev,
             s => new DirtyRow(s.Id, s.Rev, s.SyncedRev, s.DeletedAt != null),
             ct));
+        dirty.AddRange(await LoadDirtyAsync(
+            db.StudyMaterialSync.AsNoTracking(), SyncEntityTypes.StudyMaterial,
+            s => s.SyncedRev == null || s.Rev != s.SyncedRev,
+            s => new DirtyRow(s.Id, s.Rev, s.SyncedRev, s.Deleted), ct));
 
         foreach (var row in dirty.OrderBy(d => SyncEntityTypes.Priority(d.Type)))
         {
@@ -1019,6 +1028,16 @@ public sealed class SyncService(
     {
         switch (entityType)
         {
+            case SyncEntityTypes.StudyMaterial:
+            {
+                var entity = await db.StudyMaterialSync.FindAsync([entityId], ct);
+                if (entity is not null)
+                {
+                    if (entity.Rev <= localRevSnapshot) entity.Rev = serverRev;
+                    entity.SyncedRev = serverRev;
+                }
+                break;
+            }
             case SyncEntityTypes.Course:
             {
                 var entity = await db.Courses.FirstOrDefaultAsync(c => c.Id == entityId, ct);
@@ -1436,12 +1455,7 @@ public sealed class SyncService(
         var knownRev = await SyncedRevAsync(db, type, change.EntityId, ct);
         if (knownRev is not null && knownRev >= change.Rev)
         {
-            var pending = await db.SyncOutbox.FirstOrDefaultAsync(
-                o => o.EntityType == type && o.EntityId == change.EntityId, ct);
-            if (pending is not null && pending.State != SyncOutboxEntity.StateRejected)
-            {
-                db.SyncOutbox.Remove(pending);
-            }
+            // A replay of an acknowledged revision must not discard newer offline work.
 
             return;
         }
@@ -1508,6 +1522,26 @@ public sealed class SyncService(
         var json = document.RootElement;
         switch (type)
         {
+            case SyncEntityTypes.StudyMaterial:
+            {
+                var manifest = StudyMaterialSync.Manifest.Read(payloadJson);
+                var entity = await db.StudyMaterialSync.FindAsync([entityId], ct);
+                if (entity is null)
+                {
+                    entity = new StudyMaterialSyncEntity { Id = entityId };
+                    db.StudyMaterialSync.Add(entity);
+                }
+                entity.LectureId = manifest.LectureId;
+                entity.Kind = manifest.Kind;
+                entity.Title = manifest.Title;
+                entity.CreatedAt = manifest.CreatedAt;
+                entity.Sha256 = manifest.Sha256;
+                entity.SizeBytes = manifest.SizeBytes;
+                entity.Rev = rev;
+                entity.SyncedRev = rev;
+                entity.Deleted = false;
+                break;
+            }
             case SyncEntityTypes.Course:
             {
                 var mapped = SyncPayloadMapper.CourseFromJson(json, entityId, rev);
@@ -1629,6 +1663,19 @@ public sealed class SyncService(
         var now = _clock();
         switch (type)
         {
+            case SyncEntityTypes.StudyMaterial:
+            {
+                var entity = await db.StudyMaterialSync.FindAsync([entityId], ct);
+                if (entity is null)
+                {
+                    entity = new StudyMaterialSyncEntity { Id = entityId };
+                    db.StudyMaterialSync.Add(entity);
+                }
+                entity.Deleted = true;
+                entity.Rev = rev;
+                entity.SyncedRev = rev;
+                break;
+            }
             case SyncEntityTypes.Course:
             {
                 var entity = db.Courses.Local.FirstOrDefault(c => c.Id == entityId) ??
@@ -1711,6 +1758,51 @@ public sealed class SyncService(
         }
 
         db.SyncEvents.Add(NewEvent(type, entityId, "deleted", rev, null));
+    }
+
+    private async Task<int> DownloadStudyMaterialsAsync(string baseUrl, string token, AppSettings current, CancellationToken ct)
+    {
+        await using var db = await factory.CreateDbContextAsync(ct);
+        var root = await media.ResolveRootAsync(ct);
+        var materials = await db.StudyMaterialSync.AsNoTracking().Where(x => !x.Deleted && x.Sha256 != null)
+            .OrderBy(x => x.CreatedAt).ToListAsync(ct);
+        var downloaded = 0;
+        foreach (var material in materials)
+        {
+            var sha = material.Sha256!;
+            var path = StudyMaterialSync.PathFor(root, sha, material.Kind!);
+            if (File.Exists(path)) continue;
+
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var part = path + ".download.part";
+            var offset = File.Exists(part) ? new FileInfo(part).Length : 0;
+            if (offset > material.SizeBytes)
+            {
+                File.Delete(part);
+                offset = 0;
+            }
+            if (!await media.HasFreeSpaceAsync(material.SizeBytes - offset, MinFreeMargin, ct)) break;
+            try
+            {
+                if (offset < material.SizeBytes)
+                {
+                    await api.DownloadBlobAsync(baseUrl, token, sha, part, offset, current.TlsCaPin, ct);
+                }
+                var (actualSha, size) = await MediaLibrary.ComputeSha256Async(part, ct);
+                if (size != material.SizeBytes || actualSha != sha)
+                {
+                    File.Delete(part);
+                    throw new InvalidDataException("SHA-256 sau dimensiunea materialului de studiu diferă.");
+                }
+                File.Move(part, path, overwrite: true);
+                downloaded++;
+            }
+            catch (ApiException ex) when (ex.Status == 404)
+            {
+                // The manifest can reach a client before the blob upload completes.
+            }
+        }
+        return downloaded;
     }
 
     private async Task<(int Downloaded, string? Note)> DownloadBlobsAsync(
@@ -1932,6 +2024,11 @@ public sealed class SyncService(
     {
         switch (type)
         {
+            case SyncEntityTypes.StudyMaterial:
+            {
+                var entity = await db.StudyMaterialSync.FindAsync([id], ct);
+                return entity is { Deleted: false } ? StudyMaterialSync.Manifest.Write(entity) : null;
+            }
             case SyncEntityTypes.Course:
             {
                 var entity = await db.Courses.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, ct);
@@ -1973,6 +2070,7 @@ public sealed class SyncService(
         SyncEntityTypes.Note => await db.Notes.FirstOrDefaultAsync(n => n.Id == id, ct),
         SyncEntityTypes.Bookmark => await db.Bookmarks.FirstOrDefaultAsync(b => b.Id == id, ct),
         SyncEntityTypes.RecordingSegment => await db.RecordingSegments.FirstOrDefaultAsync(s => s.Id == id, ct),
+        SyncEntityTypes.StudyMaterial => await db.StudyMaterialSync.FindAsync([id], ct),
         _ => null,
     };
 
@@ -1983,6 +2081,7 @@ public sealed class SyncService(
         NoteEntity note => note.DeletedAt is not null,
         BookmarkEntity bookmark => bookmark.DeletedAt is not null,
         RecordingSegmentEntity segment => segment.DeletedAt is not null,
+        StudyMaterialSyncEntity material => material.Deleted,
         _ => false,
     };
 
@@ -1993,6 +2092,7 @@ public sealed class SyncService(
         NoteEntity note => note.Rev,
         BookmarkEntity bookmark => bookmark.Rev,
         RecordingSegmentEntity segment => segment.Rev,
+        StudyMaterialSyncEntity material => material.Rev,
         _ => 0,
     };
 
@@ -2012,6 +2112,7 @@ public sealed class SyncService(
             .Where(b => b.Id == id).Select(b => b.SyncedRev).FirstOrDefaultAsync(ct),
         SyncEntityTypes.RecordingSegment => await db.RecordingSegments.AsNoTracking()
             .Where(s => s.Id == id).Select(s => s.SyncedRev).FirstOrDefaultAsync(ct),
+        SyncEntityTypes.StudyMaterial => (await db.StudyMaterialSync.FindAsync([id], ct))?.SyncedRev,
         _ => null,
     };
 

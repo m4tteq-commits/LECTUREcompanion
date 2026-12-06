@@ -97,6 +97,7 @@ class SyncEngine(
     private val conflictDao = database.syncConflictDao()
     private val metaDao = database.syncMetaDao()
     private val blobDao = database.blobUploadDao()
+    private val materials = StudyMaterialSync(context, database.studyMaterialDao(), files, api)
 
     private val tokenPresent = MutableStateFlow(tokens.token() != null)
     private val running = MutableStateFlow(false)
@@ -265,7 +266,8 @@ class SyncEngine(
             val pushed = pushOutbox(base, token, pin(settingsNow))
             val uploaded = uploadBlobs(base, token, pin(settingsNow))
             val pulled = pullChanges(base, token, pin(settingsNow))
-            val downloaded = downloadBlobs(base, token, pin(settingsNow))
+            val downloaded = downloadBlobs(base, token, pin(settingsNow)) +
+                materials.download(base, token, pin(settingsNow))
             val downloadNote = metaDao.get(KEY_LAST_ERROR)?.takeIf { it.isNotBlank() }
             val finishedAt = clock()
             metaDao.put(KEY_LAST_SYNC_AT, finishedAt.toString())
@@ -1125,6 +1127,10 @@ class SyncEngine(
 
     private suspend fun applyChange(change: ChangeDto) {
         val type = change.entityType.lowercase()
+        if (type == "study_material") {
+            materials.applyChange(change)
+            return
+        }
         if (type !in SUPPORTED_TYPES) return
 
         val conflict = conflictDao.find(type, change.entityId)
@@ -1132,12 +1138,7 @@ class SyncEngine(
 
         val knownRev = localSyncedRev(type, change.entityId)
         if (knownRev != null && knownRev >= change.rev) {
-            // Our own acknowledged change, or an already-applied older one.
-            outbox.find(type, change.entityId)?.let { pending ->
-                if (pending.state != SyncOutboxEntity.STATE_REJECTED) {
-                    outbox.delete(pending.opId)
-                }
-            }
+            // A replay of an acknowledged revision must not discard newer offline work.
             return
         }
 
