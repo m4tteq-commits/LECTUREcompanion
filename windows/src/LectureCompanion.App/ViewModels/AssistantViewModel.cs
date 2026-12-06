@@ -611,7 +611,7 @@ public partial class AssistantViewModel : ObservableObject
             VoiceState.Listening => "Ascult…",
             VoiceState.Recognizing => "Recunosc vocea…",
             VoiceState.Thinking => "Gândesc…",
-            VoiceState.Speaking => "Vorbesc…",
+            VoiceState.Speaking => state.Detail ?? "Vorbesc…",
             VoiceState.Error => state.Detail ?? "Eroare",
             _ => "Inactiv",
         };

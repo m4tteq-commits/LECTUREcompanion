@@ -69,7 +69,10 @@ public sealed class WhisperTranscriber(ModelManager models, ILogger<WhisperTrans
         var monitor = new ResourceMonitor();
         monitor.Start();
         var loadWatch = Stopwatch.StartNew();
-        var disableGpu = string.Equals(
+        var disableGpu = !string.Equals(
+            Environment.GetEnvironmentVariable("LC_AI_ENABLE_WHISPER_GPU"),
+            "1",
+            StringComparison.Ordinal) || string.Equals(
             Environment.GetEnvironmentVariable("LC_AI_DISABLE_GPU"),
             "1",
             StringComparison.Ordinal);

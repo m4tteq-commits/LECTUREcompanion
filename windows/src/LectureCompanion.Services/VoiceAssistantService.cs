@@ -12,6 +12,15 @@ public enum VoiceState
     Error,
 }
 
+public enum TtsPlaybackState
+{
+    Pending,
+    Playing,
+    Completed,
+    Interrupted,
+    Failed,
+}
+
 public sealed record VoiceSettings(
     string? ModelId = null,
     string? AsrModelId = null,
@@ -29,16 +38,20 @@ public sealed record VoiceTurn(
     string? AnswerText,
     bool NeedsReformulation,
     bool TtsAvailable,
-    bool TtsPlayed,
+    TtsPlaybackState? PlaybackState,
     string? Error,
     IReadOnlyList<ChatCitation> Citations,
     IReadOnlyList<ChatSegment> Segments,
-    bool InsufficientEvidence);
+    bool InsufficientEvidence)
+{
+    public bool TtsPlayed => PlaybackState == TtsPlaybackState.Completed;
+}
 
 public sealed record VoiceStateChanged(
     VoiceState State,
     string? Detail,
-    bool MicrophoneActive);
+    bool MicrophoneActive,
+    TtsPlaybackState? PlaybackState = null);
 
 public sealed class VoiceUnavailableException(string message) : Exception(message);
 public sealed class VoiceBusyException(string message) : Exception(message);
@@ -187,7 +200,7 @@ public sealed class VoiceAssistantService(
         if (string.IsNullOrWhiteSpace(path))
         {
             SetState(VoiceState.Idle, null);
-            return new VoiceTurn(null, null, true, TtsAvailable, false, "Nu am înregistrat nimic.", [], [], false);
+            return new VoiceTurn(null, null, true, TtsAvailable, null, "Nu am înregistrat nimic.", [], [], false);
         }
 
         return await ProcessWavAsync(path, ct);
@@ -220,7 +233,7 @@ public sealed class VoiceAssistantService(
         playback.Stop();
         if (State == VoiceState.Speaking)
         {
-            SetState(VoiceState.Idle, "Redarea a fost oprită.");
+            SetState(VoiceState.Idle, "Redarea a fost oprită.", TtsPlaybackState.Interrupted);
         }
 
         await Task.CompletedTask;
@@ -232,7 +245,7 @@ public sealed class VoiceAssistantService(
         var question = (text ?? string.Empty).Trim();
         if (question.Length == 0)
         {
-            return new VoiceTurn(null, null, true, TtsAvailable, false, "Textul este gol.", [], [], false);
+            return new VoiceTurn(null, null, true, TtsAvailable, null, "Textul este gol.", [], [], false);
         }
 
         try
@@ -243,7 +256,7 @@ public sealed class VoiceAssistantService(
                 answer.AssistantMessage.Message.Content,
                 false,
                 TtsAvailable,
-                false,
+                null,
                 null,
                 answer.AssistantMessage.Citations,
                 answer.AssistantMessage.Segments,
@@ -260,7 +273,7 @@ public sealed class VoiceAssistantService(
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             SetState(VoiceState.Error, ex.Message);
-            return new VoiceTurn(question, null, false, TtsAvailable, false, ex.Message, [], [], false);
+            return new VoiceTurn(question, null, false, TtsAvailable, null, ex.Message, [], [], false);
         }
     }
 
@@ -281,7 +294,7 @@ public sealed class VoiceAssistantService(
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             SetState(VoiceState.Error, ex.Message);
-            return new VoiceTurn(null, null, false, TtsAvailable, false, ex.Message, [], [], false);
+            return new VoiceTurn(null, null, false, TtsAvailable, null, ex.Message, [], [], false);
         }
 
         var text = (recognized.Text ?? string.Empty).Trim();
@@ -291,7 +304,7 @@ public sealed class VoiceAssistantService(
             var message = text.Length == 0
                 ? "Nu am înțeles nicio vorbire. Ține apăsat butonul și încearcă din nou."
                 : "Transcrierea este nesigură. Reformulează, te rog.";
-            return new VoiceTurn(text.Length == 0 ? null : text, null, true, TtsAvailable, false, message, [], [], false);
+            return new VoiceTurn(text.Length == 0 ? null : text, null, true, TtsAvailable, null, message, [], [], false);
         }
 
         SetState(VoiceState.Thinking, "Gândesc…");
@@ -303,7 +316,7 @@ public sealed class VoiceAssistantService(
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             SetState(VoiceState.Error, ex.Message);
-            return new VoiceTurn(text, null, false, TtsAvailable, false, ex.Message, [], [], false);
+            return new VoiceTurn(text, null, false, TtsAvailable, null, ex.Message, [], [], false);
         }
 
         var turn = new VoiceTurn(
@@ -311,7 +324,7 @@ public sealed class VoiceAssistantService(
             answer.AssistantMessage.Message.Content,
             false,
             TtsAvailable,
-            false,
+            null,
             null,
             answer.AssistantMessage.Citations,
             answer.AssistantMessage.Segments,
@@ -346,54 +359,63 @@ public sealed class VoiceAssistantService(
             SetState(VoiceState.Idle, null);
             var unavailable = turn with
             {
-                TtsPlayed = false,
                 Error = "Sinteza vocală (Piper) nu este instalată; răspunsul rămâne în text.",
             };
             TurnCompleted?.Invoke(this, unavailable);
             return unavailable;
         }
 
-        SetState(VoiceState.Speaking, "Vorbesc…");
-        _speakCts?.Dispose();
-        _speakCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        using var speech = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        if (Interlocked.CompareExchange(ref _speakCts, speech, null) is not null)
+        {
+            return turn with { PlaybackState = TtsPlaybackState.Failed, Error = "Redarea vocală este ocupată." };
+        }
+
+        var token = speech.Token;
+        SetState(VoiceState.Speaking, "Pregătesc redarea…", TtsPlaybackState.Pending);
         try
         {
-            var wav = await synthesizer.SynthesizeAsync(turn.AnswerText!, _speakCts.Token);
-            await playback.PlayAsync(wav, _speakCts.Token);
-            SetState(VoiceState.Idle, null);
-            var spoken = turn with { TtsPlayed = true };
+            var wav = await synthesizer.SynthesizeAsync(turn.AnswerText!, token);
+            token.ThrowIfCancellationRequested();
+            SetState(VoiceState.Speaking, "Vorbesc…", TtsPlaybackState.Playing);
+            await playback.PlayAsync(wav, token);
+            token.ThrowIfCancellationRequested();
+            SetState(VoiceState.Idle, null, TtsPlaybackState.Completed);
+            var spoken = turn with { PlaybackState = TtsPlaybackState.Completed };
             TurnCompleted?.Invoke(this, spoken);
             return spoken;
         }
         catch (OperationCanceledException)
         {
-            SetState(VoiceState.Idle, "Redarea a fost întreruptă.");
-            var interrupted = turn with { TtsPlayed = false, Error = "Redarea a fost întreruptă." };
+            if (State == VoiceState.Speaking)
+            {
+                SetState(VoiceState.Idle, "Redarea a fost întreruptă.", TtsPlaybackState.Interrupted);
+            }
+            var interrupted = turn with { PlaybackState = TtsPlaybackState.Interrupted, Error = "Redarea a fost întreruptă." };
             TurnCompleted?.Invoke(this, interrupted);
             return interrupted;
         }
         catch (Exception ex)
         {
-            SetState(VoiceState.Idle, null);
+            SetState(VoiceState.Idle, null, TtsPlaybackState.Failed);
             var failed = turn with
             {
-                TtsPlayed = false,
-                Error = $"Sinteza vocală a eșuat: {ex.Message}. Răspunsul rămâne în text.",
+                PlaybackState = TtsPlaybackState.Failed,
+                Error = $"Redarea vocală a eșuat: {ex.Message}. Răspunsul rămâne în text.",
             };
             TurnCompleted?.Invoke(this, failed);
             return failed;
         }
         finally
         {
-            _speakCts?.Dispose();
-            _speakCts = null;
+            Interlocked.CompareExchange(ref _speakCts, null, speech);
         }
     }
 
-    private void SetState(VoiceState state, string? detail)
+    private void SetState(VoiceState state, string? detail, TtsPlaybackState? playbackState = null)
     {
         State = state;
-        StateChanged?.Invoke(this, new VoiceStateChanged(state, detail, capture.IsRecording));
+        StateChanged?.Invoke(this, new VoiceStateChanged(state, detail, capture.IsRecording, playbackState));
     }
 
     private void WireAutoStop()
@@ -440,7 +462,6 @@ public sealed class VoiceAssistantService(
         }
 
         await capture.DisposeAsync();
-        _speakCts?.Dispose();
         _gate.Dispose();
     }
 }

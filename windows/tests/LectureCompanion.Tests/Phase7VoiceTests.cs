@@ -35,6 +35,11 @@ public sealed class Phase7VoiceTests
         };
         var chat = new FakeChatService(Question => Answer("Un nod are cel mult doi copii.", 90_000L));
         await using var voice = new VoiceAssistantService(mic, synth, playback, chat, client);
+        var playbackStates = new List<TtsPlaybackState>();
+        voice.StateChanged += (_, change) =>
+        {
+            if (change.PlaybackState is { } state) playbackStates.Add(state);
+        };
         voice.Configure(new VoiceSettings(Language: "ro", Mode: AiChatModes.Lecture, LectureId: "lecture-a"));
 
         await voice.BeginPushToTalkAsync();
@@ -46,6 +51,8 @@ public sealed class Phase7VoiceTests
         Assert.Equal("Câți copii are un arbore binar?", turn.RecognizedText);
         Assert.Equal("Un nod are cel mult doi copii.", turn.AnswerText);
         Assert.True(turn.TtsPlayed);
+        Assert.Equal(TtsPlaybackState.Completed, turn.PlaybackState);
+        Assert.Equal([TtsPlaybackState.Pending, TtsPlaybackState.Playing, TtsPlaybackState.Completed], playbackStates);
         Assert.False(turn.NeedsReformulation);
         Assert.Single(turn.Citations);
         Assert.Equal(90_000L, turn.Citations[0].StartMs);
@@ -59,12 +66,14 @@ public sealed class Phase7VoiceTests
         Assert.Single(chat.CreatedConversations);
     }
 
-    [Fact]
-    public async Task Playback_can_be_interrupted_and_text_is_kept()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Playback_can_be_interrupted_and_text_is_kept(bool swallowCancellation)
     {
         var mic = new FakeMicrophone();
         var synth = new FakeSynthesizer();
-        var playback = new FakePlayback { BlockUntilStopped = true };
+        var playback = new FakePlayback { BlockUntilStopped = true, SwallowCancellation = swallowCancellation };
         var client = new FakeLocalAiClient();
         var chat = new FakeChatService(_ => Answer("Răspuns lung pentru test.", null));
         await using var voice = new VoiceAssistantService(mic, synth, playback, chat, client);
@@ -79,10 +88,26 @@ public sealed class Phase7VoiceTests
         var turn = await task.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.False(turn.TtsPlayed);
+        Assert.Equal(TtsPlaybackState.Interrupted, turn.PlaybackState);
         Assert.NotNull(turn.Error);
         Assert.Equal("Răspuns lung pentru test.", turn.AnswerText);
         Assert.Equal(VoiceState.Idle, voice.State);
         Assert.False(playback.IsPlaying);
+    }
+
+    [Fact]
+    public async Task Playback_device_failure_keeps_the_text_and_reports_failed()
+    {
+        await using var voice = new VoiceAssistantService(new FakeMicrophone(), new FakeSynthesizer(),
+            new FakePlayback { DeviceError = new IOException("audio device lost") },
+            new FakeChatService(_ => Answer("Răspuns", null)), new FakeLocalAiClient());
+
+        var turn = await voice.AskTextAsync("Explică", speak: true);
+
+        Assert.Equal(TtsPlaybackState.Failed, turn.PlaybackState);
+        Assert.False(turn.TtsPlayed);
+        Assert.Equal("Răspuns", turn.AnswerText);
+        Assert.Contains("audio device lost", turn.Error);
     }
 
     [Fact]
@@ -411,6 +436,8 @@ public sealed class Phase7VoiceTests
         public bool IsPlaying { get; private set; }
         public double Volume { get; set; } = 1;
         public bool BlockUntilStopped { get; set; }
+        public bool SwallowCancellation { get; set; }
+        public Exception? DeviceError { get; set; }
         public int Calls { get; private set; }
 
         public event EventHandler? PlaybackStopped;
@@ -418,6 +445,7 @@ public sealed class Phase7VoiceTests
         public async Task PlayAsync(string wavPath, CancellationToken ct = default)
         {
             Calls++;
+            if (DeviceError is not null) throw DeviceError;
             IsPlaying = true;
             _started.TrySetResult();
             if (BlockUntilStopped)
@@ -425,6 +453,10 @@ public sealed class Phase7VoiceTests
                 try
                 {
                     await Task.Delay(Timeout.Infinite, ct);
+                }
+                catch (OperationCanceledException) when (SwallowCancellation)
+                {
+                    // Some backends return normally when a device stop is requested.
                 }
                 finally
                 {

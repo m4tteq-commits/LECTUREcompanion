@@ -4,15 +4,13 @@ using NAudio.Wave;
 namespace LectureCompanion.App.Audio;
 
 /// <summary>
-/// Playback of a locally synthesized WAV. PlayAsync completes when the clip
-/// finishes or when Stop/cancellation interrupts it, so the voice service can
-/// return the turn to Idle immediately after an interruption.
+/// Playback of a locally synthesized WAV. Only natural completion succeeds.
 /// </summary>
 public sealed class WaveOutPlayback : IAudioPlayback
 {
     private readonly object _sync = new();
     private WaveOutEvent? _output;
-    private AudioFileReader? _reader;
+    private Action? _stop;
     private float _volume = 0.8f;
 
     public bool IsPlaying
@@ -47,40 +45,58 @@ public sealed class WaveOutPlayback : IAudioPlayback
     public async Task PlayAsync(string wavPath, CancellationToken ct = default)
     {
         Stop();
+        ct.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(wavPath) || !File.Exists(wavPath))
         {
             throw new FileNotFoundException("Fișierul audio sintetizat nu există.", wavPath);
         }
 
-        var reader = new AudioFileReader(wavPath);
-        var output = new WaveOutEvent { Volume = _volume };
+        using var reader = new AudioFileReader(wavPath);
+        using var output = new WaveOutEvent { Volume = _volume };
         output.Init(reader);
         var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        EventHandler<StoppedEventArgs> handler = (_, _) => stopped.TrySetResult();
-        output.PlaybackStopped += handler;
-        lock (_sync)
+        EventHandler<StoppedEventArgs> handler = (_, args) =>
         {
-            _output = output;
-            _reader = reader;
+            if (args.Exception is { } error)
+            {
+                stopped.TrySetException(error);
+            }
+            else
+            {
+                stopped.TrySetResult();
+            }
+        };
+
+        void Interrupt()
+        {
+            lock (_sync)
+            {
+                if (ReferenceEquals(_output, output) && stopped.TrySetCanceled(ct))
+                {
+                    try
+                    {
+                        output.Stop();
+                    }
+                    catch (Exception)
+                    {
+                        // The device may already have stopped.
+                    }
+                }
+            }
         }
 
-        using var registration = ct.Register(() =>
-        {
-            try
-            {
-                output.Stop();
-            }
-            catch (Exception)
-            {
-                // Device teardown races are harmless here.
-            }
-
-            stopped.TrySetResult();
-        });
-
+        output.PlaybackStopped += handler;
         try
         {
-            output.Play();
+            using var registration = ct.Register(Interrupt);
+            lock (_sync)
+            {
+                ct.ThrowIfCancellationRequested();
+                _output = output;
+                _stop = Interrupt;
+                output.Play();
+            }
+
             await stopped.Task;
         }
         finally
@@ -91,7 +107,7 @@ public sealed class WaveOutPlayback : IAudioPlayback
                 if (ReferenceEquals(_output, output))
                 {
                     _output = null;
-                    _reader = null;
+                    _stop = null;
                 }
             }
 
@@ -104,27 +120,18 @@ public sealed class WaveOutPlayback : IAudioPlayback
                 // Already stopped.
             }
 
-            output.Dispose();
-            reader.Dispose();
             PlaybackStopped?.Invoke(this, EventArgs.Empty);
         }
     }
 
     public void Stop()
     {
-        WaveOutEvent? output;
+        Action? stop;
         lock (_sync)
         {
-            output = _output;
+            stop = _stop;
         }
 
-        try
-        {
-            output?.Stop();
-        }
-        catch (Exception)
-        {
-            // Already stopped.
-        }
+        stop?.Invoke();
     }
 }
