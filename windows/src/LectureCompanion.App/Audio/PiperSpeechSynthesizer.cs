@@ -15,6 +15,7 @@ public sealed class PiperSpeechSynthesizer(IAppPaths paths) : ISpeechSynthesizer
 {
     private string _voiceName = "ro_RO/mihai/medium";
     private string _executablePath = string.Empty;
+    private string? _importedVoiceDirectory;
 
     public void Configure(AppSettings settings)
     {
@@ -22,11 +23,18 @@ public sealed class PiperSpeechSynthesizer(IAppPaths paths) : ISpeechSynthesizer
             ? "ro_RO/mihai/medium"
             : settings.TtsVoice.Trim();
         _executablePath = settings.PiperExecutablePath?.Trim() ?? string.Empty;
+        var id = settings.TtsModelId;
+        _importedVoiceDirectory = id?.StartsWith("local-", StringComparison.Ordinal) == true &&
+                                  Guid.TryParseExact(id[6..], "N", out _)
+            ? Path.Combine(string.IsNullOrWhiteSpace(settings.AiRootDirectory)
+                ? Path.Combine(paths.RootDirectory, "LocalAI")
+                : Path.GetFullPath(settings.AiRootDirectory), "models", id)
+            : null;
     }
 
     public bool IsAvailable => ResolveExecutable() is not null && ResolveModel() is not null;
 
-    public string? VoiceName => _voiceName;
+    public string? VoiceName => _importedVoiceDirectory is null ? _voiceName : Path.GetFileNameWithoutExtension(ResolveModel());
 
     public async Task<string> SynthesizeAsync(string text, CancellationToken ct = default)
     {
@@ -120,6 +128,13 @@ public sealed class PiperSpeechSynthesizer(IAppPaths paths) : ISpeechSynthesizer
 
     private string? ResolveModel()
     {
+        if (_importedVoiceDirectory is { } imported)
+        {
+            return Directory.Exists(imported)
+                ? Directory.EnumerateFiles(imported, "*.onnx").FirstOrDefault(file => File.Exists(file + ".json"))
+                : null;
+        }
+
         var voiceDirectory = Path.Combine(
             paths.RootDirectory,
             "voices",

@@ -11,6 +11,7 @@ using LectureCompanion.LocalAI.Models;
 using LectureCompanion.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace LectureCompanion.Tests;
@@ -22,7 +23,10 @@ public sealed class Phase5LocalAiTests : IDisposable
     private string NewTempRoot()
     {
         var root = Path.Combine(Path.GetTempPath(), "lc-phase5-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(root);
+        if (OperatingSystem.IsLinux())
+            Directory.CreateDirectory(root, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        else
+            Directory.CreateDirectory(root);
         _tempRoots.Add(root);
         return root;
     }
@@ -37,6 +41,54 @@ public sealed class Phase5LocalAiTests : IDisposable
         var chunk = Assert.Single(chunks);
         Assert.Equal(0, chunk.StartSample);
         Assert.Equal(samples.Length, chunk.EndSample);
+    }
+
+    [Fact]
+    public void Room_filter_attenuates_a_late_tail_without_shifting_the_signal()
+    {
+        var rate = AudioSegmenter.SampleRate;
+        var samples = new float[rate];
+        for (var i = 0; i < samples.Length; i++)
+        {
+            var time = i / (double)rate;
+            var envelope = time < 0.18 ? 0.4 : 0.16 * Math.Exp(-(time - 0.18) * 9);
+            samples[i] = (float)(envelope * Math.Sin(time * 2 * Math.PI * 750));
+        }
+
+        var filtered = samples.ToArray();
+        RoomAudioEnhancer.ReduceLateReverb(filtered);
+
+        Assert.Equal(samples.Length, filtered.Length);
+        Assert.All(filtered, value => Assert.True(float.IsFinite(value)));
+        Assert.True(Energy(filtered, 0, rate / 25) > 0.85 * Energy(samples, 0, rate / 25));
+        Assert.True(Energy(filtered, rate / 4, rate / 4) < 0.6 * Energy(samples, rate / 4, rate / 4));
+    }
+
+    private static double Energy(float[] data, int start, int count) =>
+        data.Skip(start).Take(count).Sum(value => (double)value * value);
+
+    [Fact]
+    public void Audible_range_skips_silence_without_moving_the_original_timeline()
+    {
+        var rate = AudioSegmenter.SampleRate;
+        var samples = new float[rate * 40];
+        Assert.Null(AudioSegmenter.FindAudibleRange(samples));
+
+        Array.Fill(samples, 0.001f, rate * 35, rate);
+        var range = AudioSegmenter.FindAudibleRange(samples);
+
+        Assert.NotNull(range);
+        var (offset, length) = range.Value.GetOffsetAndLength(samples.Length);
+        Assert.Equal(rate * 35 - rate / 5, offset);
+        Assert.Equal(rate + 2 * rate / 5, length);
+    }
+
+    [Fact]
+    public void Segmenter_picks_the_target_when_several_pauses_have_the_same_energy()
+    {
+        var samples = new float[AudioSegmenter.SampleRate * 95];
+        var chunks = AudioSegmenter.Plan(samples);
+        Assert.Equal(45_000, chunks[0].EndMs);
     }
 
     [Fact]
@@ -67,13 +119,12 @@ public sealed class Phase5LocalAiTests : IDisposable
     [Fact]
     public void Catalog_is_allowlisted_and_integrity_metadata_is_well_formed()
     {
-        Assert.Equal(6, ModelCatalog.All.Count);
         Assert.Equal(ModelCatalog.All.Count, ModelCatalog.All.Select(m => m.Id).Distinct(StringComparer.Ordinal).Count());
 
         foreach (var model in ModelCatalog.All)
         {
-            Assert.True(model.Role is AiModelRoles.Asr or AiModelRoles.Llm);
-            Assert.Contains(model.Profile, new[] { "efficient", "balanced", "quality" });
+            Assert.True(model.Role is AiModelRoles.Asr or AiModelRoles.Llm or AiModelRoles.Embedding);
+            Assert.Contains(model.Profile, new[] { "efficient", "balanced", "quality", "search" });
             Assert.False(string.IsNullOrWhiteSpace(model.License));
             Assert.False(string.IsNullOrWhiteSpace(model.LicenseUrl));
             Assert.False(string.IsNullOrWhiteSpace(model.Repository));
@@ -91,6 +142,63 @@ public sealed class Phase5LocalAiTests : IDisposable
 
         Assert.Equal(3, ModelCatalog.All.Count(m => m.Role == AiModelRoles.Asr));
         Assert.Equal(3, ModelCatalog.All.Count(m => m.Role == AiModelRoles.Llm));
+        Assert.Single(ModelCatalog.All, m => m.Role == AiModelRoles.Embedding);
+    }
+
+    [Fact]
+    public async Task Split_local_gguf_is_imported_with_the_first_shard_as_primary()
+    {
+        using var root = new TempAiRoot(this);
+        var source = NewTempRoot();
+        var first = Path.Combine(source, "custom-00001-of-00002.gguf");
+        var second = Path.Combine(source, "custom-00002-of-00002.gguf");
+        var fixture = "GGUF0123456789ab"u8.ToArray();
+        await File.WriteAllBytesAsync(first, fixture);
+        await File.WriteAllBytesAsync(second, fixture);
+        var manager = new ModelManager(root.Paths, NullLogger<ModelManager>.Instance);
+
+        var id = await manager.ImportAsync(new AiModelImportRequest(second, AiModelRoles.Embedding), default);
+
+        var reloaded = new ModelManager(root.Paths, NullLogger<ModelManager>.Instance);
+        Assert.True(reloaded.IsInstalled(id));
+        Assert.Equal(AiModelRoles.Embedding, reloaded.Find(id)?.Role);
+        Assert.Equal(Path.GetFileName(first), Path.GetFileName(reloaded.ResolvePrimaryPath(id)));
+        Assert.Equal(fixture, await File.ReadAllBytesAsync(second));
+        Assert.Null(ModelCatalog.Find(id));
+    }
+
+    [Fact]
+    public async Task Piper_import_requires_and_preserves_its_voice_configuration()
+    {
+        using var root = new TempAiRoot(this);
+        var source = Path.Combine(NewTempRoot(), "voice.onnx");
+        await File.WriteAllBytesAsync(source, new byte[32]);
+        var manager = new ModelManager(root.Paths, NullLogger<ModelManager>.Instance);
+        var request = new AiModelImportRequest(source, AiModelRoles.Tts);
+        await Assert.ThrowsAsync<ArgumentException>(() => manager.ImportAsync(request, default));
+        const string config = """{"audio":{"sample_rate":22050},"phoneme_id_map":{"a":[1]}}""";
+        await File.WriteAllTextAsync(source + ".json", config);
+
+        var id = await manager.ImportAsync(request, default);
+        var model = manager.Find(id);
+        Assert.Equal(AiModelRoles.Tts, model?.Role);
+        Assert.Equal(2, model?.Files.Count);
+        Assert.Equal(config, await File.ReadAllTextAsync(manager.ResolvePrimaryPath(id) + ".json"));
+    }
+
+    [Fact]
+    public async Task Invalid_model_header_leaves_no_installed_model()
+    {
+        using var root = new TempAiRoot(this);
+        var source = Path.Combine(NewTempRoot(), "invalid.bin");
+        await File.WriteAllTextAsync(source, "This is not a Whisper model.");
+        var manager = new ModelManager(root.Paths, NullLogger<ModelManager>.Instance);
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            manager.ImportAsync(new AiModelImportRequest(source, AiModelRoles.Asr), default));
+
+        Assert.Empty(Directory.EnumerateDirectories(root.Paths.ModelsDirectory));
+        Assert.True(File.Exists(source));
     }
 
     [Fact]

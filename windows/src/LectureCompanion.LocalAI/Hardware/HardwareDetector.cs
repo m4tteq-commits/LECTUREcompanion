@@ -17,7 +17,9 @@ public sealed class HardwareDetector
     public AiHardwareInfo Detect()
     {
         var (totalRam, availableRam) = ReadRam();
-        var cpuName = ReadCpuName();
+        var (cpuName, physical, logical) = OperatingSystem.IsLinux()
+            ? LinuxHardware.Cpu(LinuxHardware.ReadFile, Environment.ProcessorCount)
+            : (ReadCpuName(), Environment.ProcessorCount / 2, Environment.ProcessorCount);
         var (gpuName, driver, vramTotal, vramFree) = ReadNvidia();
         var cuda = CudaRuntimePresent();
         var version = typeof(HardwareDetector).Assembly.GetName().Version?.ToString(3) ?? "0.5.0";
@@ -42,8 +44,8 @@ public sealed class HardwareDetector
 
         return new AiHardwareInfo(
             cpuName,
-            Environment.ProcessorCount / 2,
-            Environment.ProcessorCount,
+            physical,
+            logical,
             totalRam,
             availableRam,
             gpuName,
@@ -57,10 +59,9 @@ public sealed class HardwareDetector
             profiles);
     }
 
-    public static int RecommendedCpuThreads() =>
-        // llama.cpp is fastest when it uses physical cores; SMT threads add
-        // contention. ProcessorCount/2 approximates physical cores on SMT CPUs.
-        Math.Clamp(Environment.ProcessorCount / 2, 4, 12);
+    public static int RecommendedCpuThreads() => OperatingSystem.IsLinux()
+        ? Math.Clamp(LinuxHardware.Cpu(LinuxHardware.ReadFile, Environment.ProcessorCount).Logical, 1, 12)
+        : Math.Clamp(Environment.ProcessorCount / 2, 4, 12);
 
     private static string ReadCpuName()
     {
@@ -77,6 +78,8 @@ public sealed class HardwareDetector
 
     private static (long Total, long Available) ReadRam()
     {
+        if (OperatingSystem.IsLinux())
+            return LinuxHardware.Memory(LinuxHardware.ReadFile);
         var status = new MemoryStatusEx { Length = (uint)Marshal.SizeOf<MemoryStatusEx>() };
         if (GlobalMemoryStatusEx(ref status))
         {
@@ -109,7 +112,8 @@ public sealed class HardwareDetector
                 return (null, null, null, null);
             }
 
-            var output = process.StandardOutput.ReadToEnd();
+            var read = process.StandardOutput.ReadToEndAsync();
+            var error = process.StandardError.ReadToEndAsync();
             if (!process.WaitForExit(4000))
             {
                 try
@@ -124,7 +128,9 @@ public sealed class HardwareDetector
                 return (null, null, null, null);
             }
 
-            var line = output.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            if (process.ExitCode != 0 || !Task.WaitAll([read, error], 500))
+                return (null, null, null, null);
+            var line = read.Result.Split('\n', StringSplitOptions.RemoveEmptyEntries)
                 .FirstOrDefault()?.Trim();
             if (string.IsNullOrWhiteSpace(line))
             {
@@ -234,6 +240,15 @@ public sealed class HardwareDetector
 
     public static bool CudaRuntimePresent()
     {
+        if (OperatingSystem.IsLinux())
+        {
+            var platform = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "linux-arm64" : "linux-x64";
+            var native = Path.Combine(AppContext.BaseDirectory, "runtimes", platform, "native");
+            return LinuxHardware.CudaAvailable(() => ReadNvidia().Driver is not null,
+                [Path.Combine(native, "libggml-cuda.so"), Path.Combine(native, "cuda12", "libggml-cuda.so")],
+                LinuxHardware.TryLoad);
+        }
+
         var candidates = new[] { "cudart64_12.dll", "cudart64_13.dll" };
         var dirs = new List<string>
         {

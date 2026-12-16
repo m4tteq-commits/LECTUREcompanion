@@ -655,6 +655,7 @@ public partial class AssistantViewModel : ObservableObject
         var mode = Scopes[Math.Clamp(ScopeIndex, 0, Scopes.Count - 1)].Mode;
         _voice.Configure(new VoiceSettings(
             ModelId: string.IsNullOrWhiteSpace(_currentSettings.ChatModelId) ? null : _currentSettings.ChatModelId,
+            AsrModelId: string.IsNullOrWhiteSpace(_currentSettings.AsrModelId) ? null : _currentSettings.AsrModelId,
             Language: "ro",
             Mode: mode,
             LectureId: SelectedLecture?.Id,

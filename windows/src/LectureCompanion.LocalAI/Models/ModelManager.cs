@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using LectureCompanion.Core.Domain;
 using LectureCompanion.LocalAI.Jobs;
 
@@ -39,7 +40,12 @@ public sealed class ModelManager(AiPaths paths, ILogger<ModelManager> logger)
     public IReadOnlyList<AiModelInfo> List(AiJobStore jobs)
     {
         var active = jobs.ListActiveInstallJobs();
-        return ModelCatalog.All.Select(model =>
+        var imports = Directory.EnumerateDirectories(paths.ModelsDirectory, "local-*")
+            .Select(Path.GetFileName)
+            .OfType<string>()
+            .Select(Find)
+            .OfType<CatalogModel>();
+        return ModelCatalog.All.Concat(imports).Select(model =>
         {
             var status = GetStatus(model, out var progress, out var error);
             var activeJob = active.FirstOrDefault(j =>
@@ -90,7 +96,7 @@ public sealed class ModelManager(AiPaths paths, ILogger<ModelManager> logger)
             return "installed";
         }
 
-        if (!Directory.Exists(dir))
+        if (!paths.IsInsideModels(dir) || !Directory.Exists(dir))
         {
             return "not_installed";
         }
@@ -111,13 +117,13 @@ public sealed class ModelManager(AiPaths paths, ILogger<ModelManager> logger)
 
     public bool IsInstalled(string modelId)
     {
-        var model = ModelCatalog.Find(modelId);
+        var model = Find(modelId);
         return model is not null && FilesPresent(model) && TryReadManifest(model.Id) is not null;
     }
 
     public string ResolvePrimaryPath(string modelId)
     {
-        var model = ModelCatalog.Find(modelId)
+        var model = Find(modelId)
                     ?? throw new InvalidOperationException($"Modelul '{modelId}' nu este în catalog.");
         if (!IsInstalled(modelId))
         {
@@ -125,7 +131,7 @@ public sealed class ModelManager(AiPaths paths, ILogger<ModelManager> logger)
         }
 
         var path = Path.Combine(paths.ModelDirectory(model.Id), model.PrimaryPath);
-        if (!File.Exists(path))
+        if (!paths.IsInsideModels(path) || !File.Exists(path))
         {
             throw new InvalidOperationException($"Fișierul principal al modelului '{model.DisplayName}' lipsește.");
         }
@@ -148,8 +154,9 @@ public sealed class ModelManager(AiPaths paths, ILogger<ModelManager> logger)
         await _gate.WaitAsync(ct);
         try
         {
-            EnsureFreeSpace(model);
+            EnsureFreeSpace(model.TotalSizeBytes);
             var dir = paths.ModelDirectory(model.Id);
+            RequireModelPath(dir);
             Directory.CreateDirectory(dir);
             long completedBytes = 0;
             var totalBytes = model.TotalSizeBytes;
@@ -159,6 +166,7 @@ public sealed class ModelManager(AiPaths paths, ILogger<ModelManager> logger)
                 ct.ThrowIfCancellationRequested();
                 var file = model.Files[i];
                 var target = Path.Combine(dir, file.Name);
+                RequireModelPath(target);
                 if (await IsFileVerifiedAsync(target, file, ct))
                 {
                     logger.LogInformation("Model file already verified: {Model}/{File}", model.Id, file.Name);
@@ -174,6 +182,7 @@ public sealed class ModelManager(AiPaths paths, ILogger<ModelManager> logger)
             foreach (var file in model.Files)
             {
                 var target = Path.Combine(dir, file.Name);
+                RequireModelPath(target);
                 if (!await IsFileVerifiedAsync(target, file, ct))
                 {
                     throw new InvalidOperationException($"Verificarea SHA-256 a eșuat pentru {file.Name}.");
@@ -196,6 +205,8 @@ public sealed class ModelManager(AiPaths paths, ILogger<ModelManager> logger)
                 DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
             var manifestPath = paths.ModelManifest(model.Id);
             var temp = manifestPath + ".tmp";
+            RequireModelPath(manifestPath);
+            RequireModelPath(temp);
             await File.WriteAllTextAsync(temp, JsonSerializer.Serialize(manifest, JsonOptions), ct);
             File.Move(temp, manifestPath, overwrite: true);
             logger.LogInformation("Model installed: {Model} ({Bytes} bytes)", model.Id, model.TotalSizeBytes);
@@ -208,7 +219,7 @@ public sealed class ModelManager(AiPaths paths, ILogger<ModelManager> logger)
 
     public void Delete(string modelId)
     {
-        var model = ModelCatalog.Find(modelId)
+        var model = Find(modelId)
                     ?? throw new InvalidOperationException($"Modelul '{modelId}' nu este în catalog.");
         var dir = paths.ModelDirectory(model.Id);
         if (!paths.IsInsideModels(dir))
@@ -216,16 +227,20 @@ public sealed class ModelManager(AiPaths paths, ILogger<ModelManager> logger)
             throw new InvalidOperationException("Calea modelului este în afara directorului de modele.");
         }
 
-        if (!Directory.Exists(dir))
+        if (!paths.IsInsideModels(dir) || !Directory.Exists(dir))
         {
             return;
         }
 
-        foreach (var file in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
+        var pending = new Stack<string>();
+        pending.Push(dir);
+        while (pending.TryPop(out var parent))
         {
-            if (!paths.IsInsideModels(file))
+            foreach (var entry in Directory.EnumerateFileSystemEntries(parent))
             {
-                throw new InvalidOperationException("Fișierul modelului este în afara directorului de modele.");
+                RequireModelPath(entry);
+                if (Directory.Exists(entry) && (File.GetAttributes(entry) & FileAttributes.ReparsePoint) == 0)
+                    pending.Push(entry);
             }
         }
 
@@ -233,12 +248,169 @@ public sealed class ModelManager(AiPaths paths, ILogger<ModelManager> logger)
         logger.LogInformation("Model deleted: {Model}", model.Id);
     }
 
+    public CatalogModel? Find(string id)
+    {
+        var catalogModel = ModelCatalog.Find(id);
+        if (catalogModel is not null || !Regex.IsMatch(id ?? "", @"\Alocal-[0-9a-f]{32}\z"))
+        {
+            return catalogModel;
+        }
+
+        var manifest = TryReadManifest(id!);
+        if (manifest is null || manifest.Id != id || manifest.Files is not { Count: > 0 } ||
+            manifest.Files.Any(file => file is null || string.IsNullOrWhiteSpace(file.Name) ||
+                Path.GetFileName(file.Name) != file.Name || file.Name.Contains(':') || file.Name is "." or ".."))
+        {
+            return null;
+        }
+
+        return new CatalogModel(manifest.Id, manifest.Role, manifest.DisplayName, "Model importat local",
+            manifest.License, "", "", "", manifest.Language, manifest.Quantization, 0, 0, "local", manifest.Files);
+    }
+
+    public async Task<string> ImportAsync(AiModelImportRequest request, CancellationToken ct)
+    {
+        var extension = request.Role switch
+        {
+            AiModelRoles.Asr => ".bin",
+            AiModelRoles.Llm or AiModelRoles.Embedding => ".gguf",
+            AiModelRoles.Tts => ".onnx",
+            _ => throw new ArgumentException("Alege un rol valid pentru model."),
+        };
+        if (string.IsNullOrWhiteSpace(request.Path) || !Path.IsPathFullyQualified(request.Path) ||
+            !Path.GetExtension(request.Path).Equals(extension, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException($"Selectează un fișier local {extension} compatibil cu rolul ales.");
+        }
+
+        var source = new FileInfo(request.Path);
+        var sources = FindImportFiles(source, extension);
+        if (sources.Any(file => !file.Exists || file.Length < 16))
+        {
+            throw new ArgumentException("Lipsește un fișier al modelului sau fișierul este incomplet.");
+        }
+
+        var name = string.IsNullOrWhiteSpace(request.DisplayName)
+            ? Path.GetFileNameWithoutExtension(source.Name)
+            : request.DisplayName.Trim();
+        if (name.Length > 160)
+        {
+            throw new ArgumentException("Numele modelului poate avea cel mult 160 de caractere.");
+        }
+
+        var id = $"local-{Guid.NewGuid():N}";
+        var stage = Path.Combine(paths.ModelsDirectory, $".import-{id}");
+        RequireModelPath(stage);
+        await _gate.WaitAsync(ct);
+        try
+        {
+            EnsureFreeSpace(sources.Sum(file => file.Length));
+            Directory.CreateDirectory(stage);
+            var files = new List<AiModelFile>(sources.Count);
+            foreach (var file in sources)
+            {
+                await using var input = File.OpenRead(file.FullName);
+                await ValidateImportFileAsync(input, extension, file.Name, ct);
+                input.Position = 0;
+                var target = Path.Combine(stage, file.Name);
+                await using (var output = File.Create(target))
+                {
+                    await input.CopyToAsync(output, ct);
+                }
+                await using var copied = File.OpenRead(target);
+                var sha = Convert.ToHexStringLower(await SHA256.HashDataAsync(copied, ct));
+                files.Add(new AiModelFile(file.Name, copied.Length, sha));
+            }
+
+            var manifest = new InstalledModelManifest(id, request.Role, name, "Furnizată de autorul modelului",
+                "", "", "", "", extension.TrimStart('.'), files.Sum(f => f.SizeBytes), files, files[0].Name,
+                DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            await File.WriteAllTextAsync(Path.Combine(stage, "model.json"), JsonSerializer.Serialize(manifest, JsonOptions), ct);
+            ct.ThrowIfCancellationRequested();
+            Directory.Move(stage, paths.ModelDirectory(id));
+            return id;
+        }
+        finally
+        {
+            try
+            {
+                if (Directory.Exists(stage))
+                {
+                    Directory.Delete(stage, recursive: true);
+                }
+            }
+            finally
+            {
+                _gate.Release();
+            }
+        }
+    }
+
+    private static IReadOnlyList<FileInfo> FindImportFiles(FileInfo source, string extension)
+    {
+        if (extension == ".onnx")
+        {
+            return [source, new FileInfo(source.FullName + ".json")];
+        }
+
+        var split = Regex.Match(source.Name, @"\A(.+)-[0-9]{5}-of-([0-9]{5})\.gguf\z", RegexOptions.IgnoreCase);
+        if (extension != ".gguf" || !split.Success)
+        {
+            return [source];
+        }
+
+        var count = int.Parse(split.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture);
+        if (count is < 2 or > 100)
+        {
+            throw new ArgumentException("Numărul de părți GGUF nu este valid.");
+        }
+
+        return Enumerable.Range(1, count).Select(i => new FileInfo(
+            Path.Combine(source.DirectoryName!, $"{split.Groups[1].Value}-{i:00000}-of-{count:00000}{source.Extension}"))).ToList();
+    }
+
+    private static async Task ValidateImportFileAsync(Stream input, string extension, string name, CancellationToken ct)
+    {
+        if (extension == ".onnx")
+        {
+            if (name.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+            {
+                using var config = await JsonDocument.ParseAsync(input, cancellationToken: ct);
+                var root = config.RootElement;
+                if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("audio", out var audio) ||
+                    audio.ValueKind != JsonValueKind.Object || !audio.TryGetProperty("sample_rate", out var rate) ||
+                    rate.ValueKind != JsonValueKind.Number || !rate.TryGetInt32(out var hz) || hz <= 0 ||
+                    !root.TryGetProperty("phoneme_id_map", out var phonemes) || phonemes.ValueKind != JsonValueKind.Object)
+                {
+                    throw new ArgumentException("Fișierul .onnx.json nu este o configurație Piper validă.");
+                }
+            }
+            return;
+        }
+
+        var header = new byte[4];
+        await input.ReadExactlyAsync(header, ct);
+        var valid = extension == ".bin"
+            ? header.AsSpan().SequenceEqual("lmgg"u8)
+            : header.AsSpan().SequenceEqual("GGUF"u8);
+        if (!valid)
+        {
+            throw new ArgumentException($"Antetul fișierului „{name}” nu corespunde formatului ales.");
+        }
+    }
+
+    private void RequireModelPath(string path)
+    {
+        if (!paths.IsInsideModels(path))
+            throw new InvalidOperationException("Calea modelului nu este în directorul permis.");
+    }
+
     public InstalledModelManifest? TryReadManifest(string modelId)
     {
         try
         {
             var path = paths.ModelManifest(modelId);
-            if (!File.Exists(path))
+            if (!paths.IsInsideModels(path) || !File.Exists(path))
             {
                 return null;
             }
@@ -257,7 +429,7 @@ public sealed class ModelManager(AiPaths paths, ILogger<ModelManager> logger)
         return model.Files.All(f =>
         {
             var file = new FileInfo(Path.Combine(dir, f.Name));
-            return file.Exists && file.Length == f.SizeBytes;
+            return paths.IsInsideModels(file.FullName) && file.Exists && file.Length == f.SizeBytes;
         });
     }
 
@@ -272,6 +444,7 @@ public sealed class ModelManager(AiPaths paths, ILogger<ModelManager> logger)
         CancellationToken ct)
     {
         var part = target + ".part";
+        RequireModelPath(part);
         var existing = File.Exists(part) ? new FileInfo(part).Length : 0;
         if (existing > file.SizeBytes)
         {
@@ -374,7 +547,7 @@ public sealed class ModelManager(AiPaths paths, ILogger<ModelManager> logger)
 
     private async Task<bool> IsFileVerifiedAsync(string path, AiModelFile expected, CancellationToken ct)
     {
-        if (!File.Exists(path))
+        if (!paths.IsInsideModels(path) || !File.Exists(path))
         {
             return false;
         }
@@ -396,10 +569,10 @@ public sealed class ModelManager(AiPaths paths, ILogger<ModelManager> logger)
         return Convert.ToHexString(hash).ToLowerInvariant() == expected.Sha256;
     }
 
-    private void EnsureFreeSpace(CatalogModel model)
+    private void EnsureFreeSpace(long sizeBytes)
     {
         var drive = new DriveInfo(Path.GetPathRoot(paths.ModelsDirectory)!);
-        var needed = model.TotalSizeBytes + (long)(model.TotalSizeBytes * 0.1) + 512L * 1024 * 1024;
+        var needed = sizeBytes + (long)(sizeBytes * 0.1) + 512L * 1024 * 1024;
         if (drive.AvailableFreeSpace < needed)
         {
             throw new InvalidOperationException(

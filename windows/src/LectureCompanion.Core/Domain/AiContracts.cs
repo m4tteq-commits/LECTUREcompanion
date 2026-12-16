@@ -12,6 +12,7 @@ public static class AiContract
     public const int Version = 1;
     public const string HeaderName = "X-Engine-Key";
     public const int DefaultPort = 8765;
+    public const int MaxAsrVocabularyLength = 400;
     public const string DefaultBaseUrl = "http://127.0.0.1:8765";
 }
 
@@ -19,6 +20,7 @@ public static class AiJobKinds
 {
     public const string Transcribe = "transcribe";
     public const string Lesson = "lesson";
+    public const string StudyGuide = "study_guide_v2";
     public const string Study = "study";
     public const string ModelInstall = "model_install";
 }
@@ -40,7 +42,16 @@ public static class AiModelRoles
 {
     public const string Asr = "asr";
     public const string Llm = "llm";
+    public const string Embedding = "embedding";
+    public const string Tts = "tts";
 }
+
+public enum AiComputeMode { Automatic, Cpu, Gpu, Hybrid }
+
+public sealed record AiExecutionOptions(AiComputeMode Mode, int GpuLayers = 12);
+public sealed record AiModelImportRequest(string Path, string Role, string? DisplayName = null);
+public sealed record AiEmbeddingRequest(string ModelId, IReadOnlyList<string> Texts, AiExecutionOptions? Execution = null);
+public sealed record AiEmbeddingResult(IReadOnlyList<float[]> Vectors);
 
 public sealed record AiModelFile(
     string Name,
@@ -129,7 +140,11 @@ public sealed record AiTranscribeRequest(
     string LanguageMode,
     string? Language,
     string LectureId,
-    string? LectureTitle);
+    string? LectureTitle,
+    AiExecutionOptions? Execution = null,
+    string? Vocabulary = null,
+    bool HighAccuracy = false,
+    bool ReduceRoomReverb = false);
 
 public sealed record AiTranscriptSegment(
     string Id,
@@ -182,7 +197,8 @@ public sealed record AiLessonRequest(
     string Level,
     string Style,
     IReadOnlyList<AiLessonTranscriptSegment> Segments,
-    string? RegenerateSection = null);
+    string? RegenerateSection = null,
+    AiExecutionOptions? Execution = null);
 
 public sealed record AiSourcedText(
     string Text,
@@ -293,7 +309,8 @@ public sealed record AiStudyRequest(
     string? Focus,
     string? Difficulty,
     IReadOnlyList<AiLessonTranscriptSegment> Segments,
-    AiLessonDocument Lesson);
+    AiLessonDocument Lesson,
+    AiExecutionOptions? Execution = null);
 
 public sealed record AiStudyFlashcard(
     string Question,

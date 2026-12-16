@@ -117,6 +117,9 @@ public sealed class AiJobWorker(
     private async Task RunJobAsync(JobRecord job, CancellationToken stoppingToken)
     {
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken, _stop.Token);
+        using var watchStop = new CancellationTokenSource();
+        var remote = AiJobStore.IsRemoteStudyGuide(job);
+        var watch = remote ? WatchPermitAsync() : Task.CompletedTask;
         _running[job.Id] = linked;
         logger.LogInformation("Job started: {Id} {Kind}", job.Id, job.Kind);
         try
@@ -132,6 +135,9 @@ public sealed class AiJobWorker(
                     break;
                 case AiJobKinds.Lesson:
                     await RunLessonAsync(job, linked.Token);
+                    break;
+                case AiJobKinds.StudyGuide:
+                    await StudyGuideJobs.RunAsync(job, store, lessons, linked.Token);
                     break;
                 case AiJobKinds.Study:
                     await RunStudyAsync(job, linked.Token);
@@ -157,10 +163,25 @@ public sealed class AiJobWorker(
             {
                 logger.LogInformation("Job interrupted by shutdown and will resume: {Id}", job.Id);
             }
+            else if (remote)
+            {
+                store.HoldRemote(job.Id);
+            }
             else
             {
                 store.Fail(job.Id, "Jobul a fost anulat fără o cerere explicită.");
             }
+        }
+        catch (Exception ex) when (job.Kind == AiJobKinds.StudyGuide)
+        {
+            if (remote && !store.HasRemotePermit(job.Id))
+            {
+                store.HoldRemote(job.Id);
+                return;
+            }
+            var message = ex is InvalidDataException ? ex.Message : "Generarea v2 a eșuat. Consultă starea unităților și reîncearcă.";
+            store.Fail(job.Id, message);
+            logger.LogWarning("Study guide job failed: {Id} {Type}", job.Id, ex.GetType().Name);
         }
         catch (Exception ex)
         {
@@ -170,8 +191,22 @@ public sealed class AiJobWorker(
         }
         finally
         {
+            await watchStop.CancelAsync();
+            await watch;
             _running.TryRemove(job.Id, out _);
-            linked.Dispose();
+        }
+
+        async Task WatchPermitAsync()
+        {
+            try
+            {
+                while (store.HasRemotePermit(job.Id))
+                    await Task.Delay(TimeSpan.FromSeconds(1), watchStop.Token);
+                await linked.CancelAsync();
+            }
+            catch (OperationCanceledException) when (watchStop.IsCancellationRequested)
+            {
+            }
         }
     }
 
@@ -305,7 +340,7 @@ public static class JobMapper
         job.Kind,
         job.State,
         Math.Clamp(job.Progress, 0, 1),
-        job.Stage,
+        ActiveStage(job),
         job.ModelId,
         job.LectureId,
         job.OutputRef,
@@ -315,8 +350,22 @@ public static class JobMapper
         job.UpdatedAt,
         job.StartedAt,
         job.FinishedAt,
-        CanPause: job.State == AiJobStates.Running,
+        CanPause: job.State == AiJobStates.Running &&
+            (job.Kind != AiJobKinds.StudyGuide || (!job.CancelRequested && !job.PauseRequested)),
         CanResume: job.State == AiJobStates.Paused,
         CanCancel: job.State is AiJobStates.Running or AiJobStates.Queued or AiJobStates.Paused,
-        CanRetry: job.State == AiJobStates.Failed);
+        CanRetry: job.State == AiJobStates.Failed ||
+            (job.Kind == AiJobKinds.StudyGuide && job.State == AiJobStates.Cancelled));
+    private static string ActiveStage(JobRecord job)
+    {
+        if (job.Kind == AiJobKinds.StudyGuide && job.State == AiJobStates.Running)
+        {
+            if (job.CancelRequested)
+                return "cancel_requested";
+            if (job.PauseRequested)
+                return "pause_requested";
+        }
+        return job.Stage;
+    }
+
 }

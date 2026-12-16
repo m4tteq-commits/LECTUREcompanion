@@ -9,7 +9,7 @@ namespace LectureCompanion.LocalAI.Llm;
 /// </summary>
 public static class LessonPrompt
 {
-    public const string Version = "lesson-v1";
+    public const string Version = "lesson-v2";
 
     private const string Schema = """
         {
@@ -51,6 +51,8 @@ public static class LessonPrompt
         4. aiExamples conține numai exemple create de tine, cu origin "ai". Exemplele din curs au origin "course".
         5. Nu atribui vorbitorilor identități reale și nu inventa diarizare.
         6. Răspunde STRICT cu un obiect JSON valid, fără text în afara JSON, folosind exact cheile cerute.
+        7. Dacă un segment este marcat ASR de verificat, tratează-l ca indiciu. Afirmațiile bazate exclusiv pe astfel de segmente merg în uncertain.
+        8. Explică fiecare concept întâi prin definiție, apoi prin mecanism și, dacă există în sursă, prin exemplu. Scrie paragrafe scurte. Evită definițiile circulare și repetarea rezumatului în capitole.
         """;
 
     public static string BuildDocumentPrompt(
@@ -63,6 +65,7 @@ public static class LessonPrompt
         AppendMetadata(builder, request);
         builder.AppendLine("Nivel: " + LevelInstruction(request.Level));
         builder.AppendLine("Stil: " + StyleInstruction(request.Style));
+        builder.AppendLine("În contentMd folosește paragrafe și subtitluri ## doar când fac explicația mai ușor de urmărit. Pentru formule, precizează ce reprezintă simbolurile dacă sunt explicate în curs. În recapitulare, pune întrebări concrete al căror răspuns se poate găsi în lecție.");
         builder.AppendLine();
         builder.AppendLine("SCHEMA JSON (toate cheile sunt obligatorii; folosește liste goale când nu există conținut):");
         builder.AppendLine(Schema);
@@ -78,6 +81,7 @@ public static class LessonPrompt
         builder.AppendLine("EXTRAE STRUCTURA PARȚIALĂ DIN ACEST FRAGMENT DE CURS.");
         AppendMetadata(builder, request);
         builder.AppendLine("Nu sintetiza întreaga lecție. Extrage numai ce este susținut de fragmentele de mai jos.");
+        builder.AppendLine("Păstrează definițiile, pașii explicați, ipotezele și exemplele distinctive ale fragmentului.");
         builder.AppendLine("SCHEMA JSON:");
         builder.AppendLine(ExtractionSchema);
         builder.AppendLine("Răspunde doar cu JSON, maximum 900 tokeni.");
@@ -95,6 +99,7 @@ public static class LessonPrompt
         builder.AppendLine("SINTEZA FINALĂ A LECȚIEI.");
         AppendMetadata(builder, request);
         builder.AppendLine("Mai jos este extrasul verificat din transcriere. Produ doar câmpurile de sinteză cerute.");
+        builder.AppendLine("Prioritizează conceptele distincte, ordonează obiectivele de la înțelegere la aplicare și formulează întrebări de autoevaluare. Glosarul explică pe scurt termenii deja folosiți în material.");
         builder.AppendLine("""
             {
               "title": "string",
@@ -166,8 +171,12 @@ public static class LessonPrompt
         {
             builder.Append('[').Append(segment.Alias)
                 .Append(" | ").Append(FormatTime(segment.StartMs))
-                .Append('-').Append(FormatTime(segment.EndMs)).Append("] ")
-                .AppendLine(segment.Text);
+                .Append('-').Append(FormatTime(segment.EndMs)).Append("] ");
+            if (segment.Uncertain)
+            {
+                builder.Append("[ASR de verificat] ");
+            }
+            builder.AppendLine(segment.Text);
         }
     }
 
@@ -195,4 +204,4 @@ public static class LessonPrompt
         value.Length <= max ? value : value[..max];
 }
 
-public sealed record PromptSegment(string Alias, long StartMs, long EndMs, string Text);
+public sealed record PromptSegment(string Alias, long StartMs, long EndMs, string Text, bool Uncertain = false);

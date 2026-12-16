@@ -256,6 +256,24 @@ public sealed class ImportServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Attachment_import_replaces_an_incomplete_copy_from_a_previous_attempt()
+    {
+        var lectureId = await _h.Library.CreateLectureAsync(null, "Lecție", 1000, null);
+        var source = Path.Combine(_h.Paths.RootDirectory, "board.png");
+        byte[] bytes = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3];
+        await File.WriteAllBytesAsync(source, bytes);
+        var (sha, _) = await MediaLibrary.ComputeSha256Async(source);
+        var target = await _h.Media.AttachmentFilePathAsync(lectureId, sha, ".png");
+        await File.WriteAllBytesAsync(target, bytes[..8]);
+
+        var result = await _h.Import.ImportAttachmentAsync(source, lectureId);
+
+        Assert.True(result.Created);
+        Assert.Equal(bytes, await File.ReadAllBytesAsync(target));
+        Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(target)!, "*.part"));
+    }
+
+    [Fact]
     public async Task Attachment_import_preserves_the_original_file()
     {
         var lectureId = await _h.Library.CreateLectureAsync(null, "Lecție", 1000, null);

@@ -6,6 +6,7 @@ public static class PdfTemplates
 {
     public const string LectureNotes = "lecture_notes";
     public const string StudyGuide = "study_guide";
+    public const string StudyGuideV2 = "study_guide_v2";
     public const string ExamSheet = "exam_sheet";
 
     public static bool IsValid(string? template) =>
@@ -16,7 +17,7 @@ public static class PdfTemplates
 
     public static string Label(string template) => template switch
     {
-        StudyGuide => "Material de învățare",
+        StudyGuide or StudyGuideV2 => "Material de învățare",
         ExamSheet => "Fișă de examen",
         _ => "Notițe de curs",
     };
@@ -42,6 +43,8 @@ public static class PdfSections
     public const string AiExamples = "aiExamples";
     public const string Conclusions = "conclusions";
     public const string Review = "review";
+    public const string Glossary = "glossary";
+    public const string Uncertain = "uncertain";
     public const string Transcript = "transcript";
     public const string Flashcards = "flashcards";
     public const string Quiz = "quiz";
@@ -50,17 +53,17 @@ public static class PdfSections
     {
         PdfTemplates.ExamSheet =>
         [
-            KeyPoints, Definitions, Formulas, Units, Examples, Review, Conclusions,
+            KeyPoints, Definitions, Formulas, Units, Examples, Review, Conclusions, Uncertain,
         ],
         PdfTemplates.StudyGuide =>
         [
             Summary, Objectives, Chapters, KeyPoints, Definitions, Formulas, Units,
-            Examples, AiExamples, Conclusions, Review,
+            Examples, AiExamples, Glossary, Conclusions, Review, Uncertain,
         ],
         _ =>
         [
             Summary, Objectives, Chapters, KeyPoints, Definitions, Formulas, Units,
-            Examples, Conclusions,
+            Examples, Conclusions, Uncertain,
         ],
     };
 
@@ -77,6 +80,8 @@ public static class PdfSections
         AiExamples => "Explicații și exemple AI",
         Conclusions => "Concluzii",
         Review => "Recapitulare",
+        Glossary => "Glosar",
+        Uncertain => "Pasaje de verificat",
         Transcript => "Transcriere integrală",
         Flashcards => "Flashcards",
         Quiz => "Quiz de verificare",
@@ -125,6 +130,9 @@ public sealed record PdfExportOptions(
     }
 }
 
+public sealed record StudyGuidePdfOptions(string? CoverSubtitle = null, string? AccentColor = null,
+    string? FooterNote = null, bool ConfirmOverwrite = false);
+
 public sealed record PdfExportResult(
     string FilePath,
     string FileName,
@@ -141,6 +149,10 @@ public interface IPdfExportService
         PdfExportOptions options,
         string outputPath,
         CancellationToken ct = default);
+    Task<PdfExportResult> ExportStudyGuideAsync(string lectureId, string jobId, StudyGuidePdfOptions options,
+        string outputPath, CancellationToken ct = default);
+    Task<PdfExportResult> ExportEditedStudyGuideAsync(StudioDocument document, StudyGuidePdfOptions options,
+        string outputPath, bool preview = false, CancellationToken ct = default);
     Task<IReadOnlyList<PdfExportEntity>> GetHistoryAsync(
         string lectureId,
         CancellationToken ct = default);

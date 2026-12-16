@@ -39,6 +39,14 @@ public sealed record AppSettings
     public bool ServerReadableDisclosureAccepted { get; init; } = true;
     /// <summary>Optional LLM override for chat/voice; empty uses the efficient profile.</summary>
     public string ChatModelId { get; init; } = string.Empty;
+    public string AsrModelId { get; init; } = string.Empty;
+    public string GenerationModelId { get; init; } = string.Empty;
+    public string EmbeddingModelId { get; init; } = string.Empty;
+    public string TtsModelId { get; init; } = string.Empty;
+    public AiComputeMode AiComputeMode { get; init; }
+    public int AiGpuLayers { get; init; } = 12;
+    public string CudaToolkitDirectory { get; init; } = string.Empty;
+    public string WhisperCudaDirectory { get; init; } = string.Empty;
     public bool VoiceHandsFree { get; init; }
     /// <summary>0..1 playback volume for the local voice assistant.</summary>
     public double VoiceVolume { get; init; } = 0.8;

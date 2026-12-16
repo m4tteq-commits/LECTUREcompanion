@@ -54,59 +54,82 @@ public sealed class WhisperTranscriber(ModelManager models, ILogger<WhisperTrans
             throw new InvalidOperationException("Fișierul audio nu conține eșantioane decodabile.");
         }
 
-        var chunks = AudioSegmenter.Plan(decoded.Samples, TimeSpan.FromSeconds(45), TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(20));
+        var savedPlan = RestorePlan(checkpoint, decoded);
+        var chunks = savedPlan ?? AudioSegmenter.Plan(decoded.Samples);
+        if (savedPlan is null)
+        {
+            checkpoint = null;
+        }
+
         var state = checkpoint ?? new AsrCheckpoint(
             string.IsNullOrWhiteSpace(request.Language) ? "auto" : request.Language!,
             request.LanguageMode,
             0,
-            chunks.Count,
+            0,
             Array.Empty<AsrSegmentState>(),
             chunks.Select(c => new AsrChunkState(c.Index, c.StartMs, c.EndMs, "queued", 0, null)).ToList(),
-            chunks.Count);
+            0);
 
         var segments = state.Segments.ToList();
         var chunkStates = state.Chunks.ToList();
-        var monitor = new ResourceMonitor();
+        using var monitor = new ResourceMonitor();
         monitor.Start();
         var loadWatch = Stopwatch.StartNew();
-        var disableGpu = !string.Equals(
+        var mode = request.Execution?.Mode ?? AiComputeMode.Automatic;
+        var automaticGpu = string.Equals(
             Environment.GetEnvironmentVariable("LC_AI_ENABLE_WHISPER_GPU"),
             "1",
-            StringComparison.Ordinal) || string.Equals(
+            StringComparison.Ordinal) && !string.Equals(
             Environment.GetEnvironmentVariable("LC_AI_DISABLE_GPU"),
             "1",
             StringComparison.Ordinal);
-        if (disableGpu)
-        {
-            RuntimeOptions.RuntimeLibraryOrder = [RuntimeLibrary.Cpu, RuntimeLibrary.CpuNoAvx];
-        }
+        var useGpu = mode is AiComputeMode.Gpu or AiComputeMode.Hybrid ||
+            (mode == AiComputeMode.Automatic && automaticGpu);
 
-        using var factory = CreateFactory(modelPath, disableGpu, logger);
-        var runtime = SafeRuntimeInfo();
+        using var factory = CreateFactory(modelPath, useGpu, mode == AiComputeMode.Automatic, logger);
+        var runtime = useGpu ? SafeRuntimeInfo() : "CPU";
+        if (mode is AiComputeMode.Gpu or AiComputeMode.Hybrid &&
+            RuntimeOptions.LoadedLibrary is null or RuntimeLibrary.Cpu or RuntimeLibrary.CpuNoAvx)
+        {
+            throw new InvalidOperationException("Whisper nu a putut încărca un backend GPU compatibil.");
+        }
         loadWatch.Stop();
 
-        await using var processor = factory.CreateBuilder()
+        var builder = factory.CreateBuilder()
             .WithThreads(HardwareDetector.RecommendedCpuThreads())
-            .WithProbabilities()
-            .Build();
+            .WithProbabilities();
+        if (request.HighAccuracy)
+        {
+            builder.WithBeamSearchSamplingStrategy(beam => beam.WithBeamSize(3));
+        }
+        if (!string.IsNullOrWhiteSpace(request.Vocabulary))
+        {
+            var terms = request.Vocabulary.Split([',', ';', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries |
+                StringSplitOptions.TrimEntries).Distinct(StringComparer.OrdinalIgnoreCase);
+            var prompt = string.Join(", ", terms);
+            if (prompt.Length > 0)
+            {
+                builder.WithPrompt(prompt).WithCarryInitialPrompt(true);
+            }
+        }
+        await using var processor = builder.Build();
 
-        var totalWatch = Stopwatch.StartNew();
-        var language = state.Language;
         var manualLanguage = string.Equals(request.LanguageMode, "manual", StringComparison.OrdinalIgnoreCase)
                              && !string.IsNullOrWhiteSpace(request.Language);
-        if (manualLanguage)
+        var language = manualLanguage ? request.Language! : state.Language;
+        if (!manualLanguage && (state.CompletedChunks == 0 || language is "auto" or "") &&
+            AudioSegmenter.FindAudibleRange(decoded.Samples) is { } audible)
         {
-            processor.ChangeLanguage(language);
-        }
-
-        if (!manualLanguage && (state.CompletedChunks == 0 || language is "auto" or ""))
-        {
-            var probe = decoded.Samples.AsSpan(0, Math.Min(decoded.Samples.Length, AudioSegmenter.SampleRate * 30));
+            var (offset, length) = audible.GetOffsetAndLength(decoded.Samples.Length);
+            var probe = decoded.Samples.AsSpan(offset, Math.Min(length, AudioSegmenter.SampleRate * 20)).ToArray();
+            if (request.ReduceRoomReverb)
+            {
+                RoomAudioEnhancer.ReduceLateReverb(probe, ct);
+            }
             var (detected, probability) = processor.DetectLanguageWithProbability(probe);
-            if (!string.IsNullOrWhiteSpace(detected))
+            if (!string.IsNullOrWhiteSpace(detected) && probability >= 0.5f)
             {
                 language = detected!;
-                processor.ChangeLanguage(language);
                 logger.LogInformation("ASR language detected: {Language} ({Probability:F2})", language, probability);
             }
             else
@@ -114,10 +137,11 @@ public sealed class WhisperTranscriber(ModelManager models, ILogger<WhisperTrans
                 language = "auto";
             }
         }
-        else if (!manualLanguage && language is not ("auto" or ""))
+        if (string.IsNullOrWhiteSpace(language))
         {
-            processor.ChangeLanguage(language);
+            language = "auto";
         }
+        processor.ChangeLanguage(language);
 
         for (var i = 0; i < chunks.Count; i++)
         {
@@ -129,82 +153,49 @@ public sealed class WhisperTranscriber(ModelManager models, ILogger<WhisperTrans
 
             var chunk = chunks[i];
             var chunkWatch = Stopwatch.StartNew();
+            var completedBefore = chunkStates.Count(c => c.State == "completed");
+            await progress(
+                Math.Clamp((completedBefore + 0.05) / chunks.Count, 0, 0.99),
+                $"asr_segment_{completedBefore + 1}_of_{chunks.Count}",
+                ct);
+            var chunkSegments = new List<AsrSegmentState>();
+            string? chunkNote = null;
             try
             {
-                var completedBefore = chunkStates.Count(c => c.State == "completed");
-                await progress(
-                    Math.Clamp((completedBefore + 0.05) / chunks.Count, 0, 0.99),
-                    $"asr_segment_{completedBefore + 1}_of_{chunks.Count}",
-                    ct);
-                var buffer = new float[chunk.Length];
-                Array.Copy(decoded.Samples, chunk.StartSample, buffer, 0, chunk.Length);
-                var chunkSegments = new List<AiTranscriptSegment>();
-                await foreach (var segment in processor.ProcessAsync(buffer, ct))
+                var audibleRange = AudioSegmenter.FindAudibleRange(decoded.Samples.AsSpan(chunk.StartSample, chunk.Length));
+                if (audibleRange is null)
                 {
-                    var text = Clean(segment.Text);
-                    if (text.Length == 0)
+                    chunkNote = "Interval fără semnal audio detectabil.";
+                }
+                else
+                {
+                    var (offset, length) = audibleRange.Value.GetOffsetAndLength(chunk.Length);
+                    var startSample = chunk.StartSample + offset;
+                    var startMs = startSample * 1000L / AudioSegmenter.SampleRate;
+                    var endMs = (startSample + length) * 1000L / AudioSegmenter.SampleRate;
+                    var buffer = decoded.Samples.AsSpan(startSample, length).ToArray();
+                    if (request.ReduceRoomReverb)
                     {
-                        continue;
+                        RoomAudioEnhancer.ReduceLateReverb(buffer, ct);
                     }
+                    await foreach (var segment in processor.ProcessAsync(buffer, ct))
+                    {
+                        var text = Clean(segment.Text);
+                        var start = Math.Clamp(startMs + (long)segment.Start.TotalMilliseconds, startMs, endMs);
+                        var end = Math.Clamp(startMs + (long)segment.End.TotalMilliseconds, start, endMs);
+                        if (text.Length == 0 || end <= start)
+                        {
+                            continue;
+                        }
 
-                    var start = chunk.StartMs + (long)Math.Max(0, segment.Start.TotalMilliseconds);
-                    var end = chunk.StartMs + (long)Math.Max(segment.Start.TotalMilliseconds, segment.End.TotalMilliseconds);
-                    end = Math.Min(end, chunk.EndMs);
-                    start = Math.Max(chunk.StartMs, Math.Min(start, end));
-                    var confidence = segment.Probability > 0 ? (float?)Math.Clamp(segment.Probability, 0f, 1f) : null;
-                    var uncertain = confidence is { } c && c < 0.55f;
-                    chunkSegments.Add(new AiTranscriptSegment(
-                        UuidV7.NewId(),
-                        0,
-                        start,
-                        end,
-                        text,
-                        confidence,
-                        uncertain,
-                        segment.Language ?? language));
+                        var confidence = segment.Probability > 0 ? (float?)Math.Clamp(segment.Probability, 0f, 1f) : null;
+                        chunkSegments.Add(new AsrSegmentState(
+                            UuidV7.NewId(), segments.Count + chunkSegments.Count, start, end, text,
+                            confidence, confidence is < 0.55f, segment.Language ?? language));
+                    }
                 }
-
-                chunkWatch.Stop();
-                foreach (var segment in chunkSegments)
-                {
-                    segments.Add(new AsrSegmentState(
-                        segment.Id,
-                        segments.Count,
-                        segment.StartMs,
-                        segment.EndMs,
-                        segment.Text,
-                        segment.Confidence,
-                        segment.Uncertain,
-                        segment.Language));
-                }
-
-                chunkStates[chunk.Index] = new AsrChunkState(
-                    chunk.Index,
-                    chunk.StartMs,
-                    chunk.EndMs,
-                    "completed",
-                    chunkWatch.ElapsedMilliseconds,
-                    null);
-                var completedNow = chunkStates.Count(c => c.State == "completed");
-                state = new AsrCheckpoint(
-                    language,
-                    request.LanguageMode,
-                    completedNow,
-                    segments.Count,
-                    segments.ToList(),
-                    chunkStates.ToList(),
-                    state.ProcessingMs + chunkWatch.ElapsedMilliseconds);
-                await saveCheckpoint(state, ct);
-                await progress(
-                    Math.Clamp(completedNow / (double)chunks.Count, 0, 0.99),
-                    $"asr_segment_{completedNow}_of_{chunks.Count}",
-                    ct);
             }
-            catch (OperationCanceledException)
-            {
-                throw;
-            }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 chunkWatch.Stop();
                 logger.LogWarning("ASR chunk {Index} failed: {Type}: {Message}", chunk.Index, ex.GetType().Name, ex.Message);
@@ -215,30 +206,43 @@ public sealed class WhisperTranscriber(ModelManager models, ILogger<WhisperTrans
                     "failed",
                     chunkWatch.ElapsedMilliseconds,
                     ex.Message);
-                state = new AsrCheckpoint(
-                    language,
-                    request.LanguageMode,
-                    state.CompletedChunks,
-                    segments.Count,
-                    segments.ToList(),
-                    chunkStates.ToList(),
-                    state.ProcessingMs + chunkWatch.ElapsedMilliseconds);
-                await saveCheckpoint(state, ct);
+                await saveCheckpoint(state with
+                {
+                    Language = language,
+                    Chunks = chunkStates.ToList(),
+                    ProcessingMs = state.ProcessingMs + chunkWatch.ElapsedMilliseconds,
+                }, ct);
+                throw new InvalidOperationException(
+                    $"Transcrierea s-a oprit la segmentul {chunk.Index + 1} din {chunks.Count}. Poți reîncerca de la acest segment. {ex.Message}", ex);
             }
+
+            chunkWatch.Stop();
+            segments.AddRange(chunkSegments);
+            chunkStates[chunk.Index] = new AsrChunkState(chunk.Index, chunk.StartMs, chunk.EndMs,
+                "completed", chunkWatch.ElapsedMilliseconds, chunkNote);
+            var completedNow = completedBefore + 1;
+            state = new AsrCheckpoint(language, request.LanguageMode, completedNow, segments.Count,
+                segments.ToList(), chunkStates.ToList(), state.ProcessingMs + chunkWatch.ElapsedMilliseconds);
+            await saveCheckpoint(state, ct);
+            await progress(Math.Clamp(completedNow / (double)chunks.Count, 0, 0.99),
+                $"asr_segment_{completedNow}_of_{chunks.Count}", ct);
         }
 
-        totalWatch.Stop();
         var usage = monitor.Stop();
-        var failed = chunkStates.Count(c => c.State == "failed");
-        var resultSegments = segments.Select(s => new AiTranscriptSegment(
+        var resultSegments = segments.OrderBy(s => s.StartMs).ThenBy(s => s.EndMs).Select((s, index) => new AiTranscriptSegment(
             s.Id,
-            s.Index,
+            index,
             s.StartMs,
             s.EndMs,
             s.Text,
             s.Confidence,
             s.Uncertain,
             s.Language)).ToList();
+        if (language == "auto")
+        {
+            language = resultSegments.Where(s => !string.IsNullOrWhiteSpace(s.Language) && s.Language != "auto")
+                .GroupBy(s => s.Language).MaxBy(group => group.Sum(s => s.EndMs - s.StartMs))?.Key ?? language;
+        }
         var durationMs = decoded.DurationMs > 0 ? decoded.DurationMs : request.AudioDurationMs;
         var processingMs = Math.Max(1, state.ProcessingMs);
         var rtf = durationMs / (double)processingMs;
@@ -262,21 +266,45 @@ public sealed class WhisperTranscriber(ModelManager models, ILogger<WhisperTrans
             runtime,
             usage.PeakRamBytes,
             usage.PeakVramBytes,
-            failed > 0
-                ? $"{failed} din {chunks.Count} segmente au eșuat. Reia jobul pentru a încerca doar segmentele rămase."
-                : null);
+            resultSegments.Count == 0 ? "Nu am detectat vorbire în această înregistrare." : null);
     }
 
-    private static WhisperFactory CreateFactory(string modelPath, bool disableGpu, ILogger logger)
+    private static IReadOnlyList<AudioChunk>? RestorePlan(AsrCheckpoint? checkpoint, DecodedAudio audio)
+    {
+        if (checkpoint?.Chunks is not { Count: > 0 } saved || saved[^1].EndMs != audio.DurationMs)
+        {
+            return null;
+        }
+
+        var chunks = new List<AudioChunk>(saved.Count);
+        var startSample = 0;
+        long startMs = 0;
+        for (var i = 0; i < saved.Count; i++)
+        {
+            var chunk = saved[i];
+            if (chunk.Index != i || chunk.StartMs != startMs || chunk.EndMs <= startMs || chunk.EndMs > audio.DurationMs)
+            {
+                return null;
+            }
+
+            var endSample = i == saved.Count - 1
+                ? audio.Samples.Length : (int)(chunk.EndMs * AudioSegmenter.SampleRate / 1000);
+            chunks.Add(new AudioChunk(i, startSample, endSample));
+            startSample = endSample;
+            startMs = chunk.EndMs;
+        }
+        return chunks;
+    }
+
+    private static WhisperFactory CreateFactory(string modelPath, bool useGpu, bool allowFallback, ILogger logger)
     {
         try
         {
-            return WhisperFactory.FromPath(modelPath, new WhisperFactoryOptions { UseGpu = !disableGpu });
+            return WhisperFactory.FromPath(modelPath, new WhisperFactoryOptions { UseGpu = useGpu });
         }
-        catch (Exception ex)
+        catch (Exception ex) when (useGpu && allowFallback && ex is not OperationCanceledException)
         {
             logger.LogWarning("Whisper GPU runtime unavailable, falling back to CPU: {Type}: {Message}", ex.GetType().Name, ex.Message);
-            RuntimeOptions.RuntimeLibraryOrder = [RuntimeLibrary.Cpu, RuntimeLibrary.CpuNoAvx];
             return WhisperFactory.FromPath(modelPath, new WhisperFactoryOptions { UseGpu = false });
         }
     }
@@ -295,5 +323,6 @@ public sealed class WhisperTranscriber(ModelManager models, ILogger<WhisperTrans
     }
 
     private static string Clean(string text) =>
-        text.Trim().Replace("  ", " ", StringComparison.Ordinal);
+        text.Replace("[BLANK_AUDIO]", "", StringComparison.OrdinalIgnoreCase)
+            .Trim().Replace("  ", " ", StringComparison.Ordinal);
 }

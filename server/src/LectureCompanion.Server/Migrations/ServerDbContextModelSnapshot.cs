@@ -22,6 +22,107 @@ namespace LectureCompanion.Server.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("LectureCompanion.Server.Data.AiCourseGrant", b =>
+                {
+                    b.Property<string>("DeviceId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("CourseId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("DeviceId", "CourseId");
+
+                    b.ToTable("ai_course_grants", (string)null);
+                });
+
+            modelBuilder.Entity("LectureCompanion.Server.Data.AiJob", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Attempt")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("AvailableAt")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("CourseId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("FailureCode")
+                        .HasMaxLength(48)
+                        .HasColumnType("character varying(48)");
+
+                    b.Property<Guid?>("Generation")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("HostId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<long?>("LeaseUntil")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("LectureId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("Progress")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RequestJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("RequesterId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ResultSha256")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<long?>("ResultSizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<long>("UpdatedAt")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LeaseUntil");
+
+                    b.HasIndex("HostId", "LeaseUntil");
+
+                    b.HasIndex("RequesterId", "RequestId")
+                        .IsUnique();
+
+                    b.HasIndex("State", "AvailableAt", "CreatedAt");
+
+                    b.ToTable("ai_jobs", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ai_jobs_state", "\"State\" IN ('queued', 'leased', 'running', 'uploading', 'completed', 'failed', 'cancelled')");
+                        });
+                });
+
             modelBuilder.Entity("LectureCompanion.Server.Data.BlobEntity", b =>
                 {
                     b.Property<string>("Sha256")
@@ -473,6 +574,24 @@ namespace LectureCompanion.Server.Migrations
                     b.HasIndex("UpdatedAt");
 
                     b.ToTable("sync_entities", (string)null);
+                });
+
+            modelBuilder.Entity("LectureCompanion.Server.Data.AiCourseGrant", b =>
+                {
+                    b.HasOne("LectureCompanion.Server.Data.DeviceEntity", null)
+                        .WithMany()
+                        .HasForeignKey("DeviceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LectureCompanion.Server.Data.AiJob", b =>
+                {
+                    b.HasOne("LectureCompanion.Server.Data.DeviceEntity", null)
+                        .WithMany()
+                        .HasForeignKey("RequesterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

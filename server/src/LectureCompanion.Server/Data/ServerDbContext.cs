@@ -20,8 +20,13 @@ public sealed class ServerDbContext(DbContextOptions<ServerDbContext> options) :
     public DbSet<ProcessedOperationEntity> ProcessedOperations => Set<ProcessedOperationEntity>();
     public DbSet<IdempotencyRecordEntity> IdempotencyRecords => Set<IdempotencyRecordEntity>();
 
+    public DbSet<AiJob> AiJobs => Set<AiJob>();
+    public DbSet<AiCourseGrant> AiCourseGrants => Set<AiCourseGrant>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        AiQueueModel.Configure(modelBuilder);
+
         // PostgreSQL gets native jsonb for payloads. SQLite is used by the
         // integration tests and keeps the same JSON as TEXT.
         var isPostgres = Database.ProviderName?.Contains("Npgsql", StringComparison.OrdinalIgnoreCase) == true;

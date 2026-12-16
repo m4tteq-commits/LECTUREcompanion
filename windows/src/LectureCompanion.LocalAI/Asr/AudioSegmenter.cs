@@ -50,19 +50,25 @@ public sealed class AudioDecoder
             }
 
             const int sampleRate = 16000;
-            var samples = new List<float>((int)Math.Min(int.MaxValue - 1, reader.TotalTime.TotalSeconds * sampleRate));
+            const int maxSamples = sampleRate * 60 * 60 * 6;
+            if (reader.TotalTime > TimeSpan.FromHours(6))
+            {
+                throw new InvalidOperationException("Fișierul audio depășește limita de 6 ore pentru un singur job.");
+            }
+
+            var samples = new List<float>((int)Math.Clamp(reader.TotalTime.TotalSeconds * sampleRate, 0, maxSamples));
             var buffer = new float[sampleRate * 4];
             var total = 0;
             int read;
             while ((read = provider.Read(buffer, 0, buffer.Length)) > 0)
             {
                 ct.ThrowIfCancellationRequested();
-                samples.AddRange(buffer.AsSpan(0, read).ToArray());
                 total += read;
-                if (total > sampleRate * 60L * 60 * 6)
+                if (total > maxSamples)
                 {
                     throw new InvalidOperationException("Fișierul audio depășește limita de 6 ore pentru un singur job.");
                 }
+                samples.AddRange(buffer.AsSpan(0, read));
             }
 
             var array = samples.ToArray();
@@ -87,6 +93,40 @@ public static class AudioSegmenter
 {
     public const int SampleRate = 16000;
     private const int FrameSamples = 320; // 20 ms
+    private const int SilencePadding = SampleRate / 5;
+    private const double MinMeanSquare = 0.0003 * 0.0003;
+
+    public static Range? FindAudibleRange(ReadOnlySpan<float> samples)
+    {
+        var first = 0;
+        while (first < samples.Length && IsQuiet(samples[first..Math.Min(first + FrameSamples, samples.Length)]))
+        {
+            first += FrameSamples;
+        }
+
+        if (first >= samples.Length)
+        {
+            return null;
+        }
+
+        var last = samples.Length;
+        while (last > first + FrameSamples && IsQuiet(samples[(last - FrameSamples)..last]))
+        {
+            last -= FrameSamples;
+        }
+
+        return Math.Max(0, first - SilencePadding)..Math.Min(samples.Length, last + SilencePadding);
+    }
+
+    private static bool IsQuiet(ReadOnlySpan<float> samples)
+    {
+        double energy = 0;
+        foreach (var sample in samples)
+        {
+            energy += sample * sample;
+        }
+        return energy < samples.Length * MinMeanSquare;
+    }
 
     public static IReadOnlyList<AudioChunk> Plan(
         float[] samples,
@@ -116,7 +156,7 @@ public static class AudioSegmenter
                 high = Math.Min(samples.Length, start + maxSamples);
             }
 
-            var split = FindQuietest(samples, low, Math.Max(low + FrameSamples, high));
+            var split = FindQuietest(samples, low, Math.Max(low + FrameSamples, high), planned);
             split = Math.Clamp(split, start + minSamples, start + maxSamples);
             split = Math.Min(split, samples.Length);
             if (split <= start)
@@ -136,11 +176,11 @@ public static class AudioSegmenter
         return chunks;
     }
 
-    private static int FindQuietest(float[] samples, int low, int high)
+    private static int FindQuietest(float[] samples, int low, int high, int planned)
     {
         high = Math.Min(high, samples.Length - 1);
         low = Math.Clamp(low, 0, high - FrameSamples);
-        var bestStart = low;
+        var bestStart = Math.Clamp(planned, low, high);
         var bestEnergy = double.MaxValue;
 
         // Score a 200 ms window so a single quiet frame between words is not
@@ -155,10 +195,12 @@ public static class AudioSegmenter
                 energy += sample * sample;
             }
 
-            if (energy < bestEnergy)
+            var midpoint = frame + (FrameSamples * windowFrames) / 2;
+            if (energy < bestEnergy ||
+                (energy == bestEnergy && Math.Abs(midpoint - planned) < Math.Abs(bestStart - planned)))
             {
                 bestEnergy = energy;
-                bestStart = frame + (FrameSamples * windowFrames) / 2;
+                bestStart = midpoint;
             }
         }
 

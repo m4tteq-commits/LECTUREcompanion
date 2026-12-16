@@ -23,7 +23,8 @@ modificate.
 - `rag_documents` — un rând per sursă, cu `source_type`, `source_id`,
   `lecture_id`, `course_id`, `content_hash`, `metadata_json`.
 - `rag_chunks` — fragmente de până la ~900 caractere, cu `section`, `start_ms`,
-  `end_ms`, `page`, `origin`, `embedding` (BLOB float32), `source_segment_ids_json`.
+  `end_ms`, `page`, `origin`, `embedding`, `semantic_embedding`,
+  `semantic_model_id` și `source_segment_ids_json`. Vectorii sunt BLOB-uri float32.
 - `rag_chunks_fts` — tabel FTS5 standalone (`chunk_id UNINDEXED`, `document_id`,
   `text`) cu triggere insert/update/delete. Este ținut separat ca să nu dubleze
   textul în tabelul principal.
@@ -34,19 +35,16 @@ idempotentă și editarea înlocuiește fragmentele vechi în loc să le dubleze
 
 ## 3. Embedding local
 
-Nu există în mediu un model neural de embeddings (bge/e5/ONNX) și stiva trebuie
-să rămână offline. `HashedTextEmbedder` produce un vector de 384 dimensiuni prin
-feature hashing peste cuvinte normalizate și trigrame de caractere, apoi
-normalizează L2. Este un **fallback lexical-semantic determinist**, nu un model
-semantic neuronal:
+În **AI local**, importă un GGUF de embeddings sau descarcă MiniLM multilingv
+din catalog. Selectează modelul, salvează preferințele și apasă **Indexează
+materiale**. Căutarea semantică poate găsi parafraze și deschide lecția la
+momentul indicat de rezultat.
 
-- rulează instant, fără RAM/VRAM suplimentar și fără descărcări;
-- rezolvă variații de diacritice, formă și ordine locală a cuvintelor;
-- nu înțelege sinonime sau parafraze la fel de bine ca un model antrenat.
-
-Când se va instala un model de embeddings, `RagIndexService` poate fi schimbat
-printr-un ADR nou; indexul trebuie reconstruit pentru că dimensiunea vectorului
-se schimbă.
+Motorul calculează vectorii local. Indexarea procesează doar fragmentele fără
+vector pentru modelul ales și poate fi reluată după o întrerupere. Apasă din
+nou **Indexează materiale** după adăugări sau editări. Căutarea din Asistent
+poate folosi și FTS5 și vectorii calculați prin feature hashing când vectorii
+neuronali lipsesc.
 
 ## 4. Căutare hibridă
 
@@ -115,3 +113,13 @@ atribuită profesorului.
 
 Vezi `docs/BUILD_AND_TEST.md` §3.6 și `reports/phase7/benchmark_raw.txt`:
 150 lecții / 450 fragmente, rebuild 3,9 s, căutare mediană 24,0 ms.
+
+## 10. Contextul surselor pentru AI Studio (AS-04)
+
+`StudyGuideContextBuilder.StartAsync` fixează intrările unui job v2 înainte de inferență. Implicit include cea mai recentă transcriere finalizată, cu textul editat prioritar. Atașamentele, notițele, bookmark-urile și celelalte transcrieri sunt selectate prin ID și tip. Opțiunea de materie extinde selecția explicită la lecții din aceeași materie. Sursele absente, neautorizate sau fără text verificabil apar în notificările checkpoint-ului. Un job fără fragmente verificabile se oprește înainte de inferență.
+
+Checkpoint-ul local conține materialele selectate, versiunile și hash-urile lor, textul extras care va fi transmis modelului, aliasuri, locatoare tipizate, planul ferestrelor și dovezile pe capitol. PDF-urile păstrează paginile fizice, PPTX poziția din lista de prezentare, DOCX poziția paragrafului în XML, plus ID și timestamp pentru segmentele de transcriere, notițele temporizate și bookmark-uri. Fișierul local original furnizează dovada la capturare. Textul și locatoarele rămân disponibile în checkpoint dacă fișierul original dispare. Deschiderea unui original șters și navigarea la pagina unui viewer fără acest suport rămân indisponibile.
+
+Căutarea pe un subiect reutilizează `RagIndexService` și indexul SQLite. Pentru AI Studio, candidații sunt restrânși la ID-urile documentelor din snapshot. Potrivirea cu fragmentul capturat și locatorul este verificată înainte de BM25 și RRF. Clasamentul păstrează combinația BM25, cosine și RRF a indexului existent, cu vector neuronal local când este disponibil pentru modelul configurat. Fragmentele fără index utilizabil pot fi selectate prin suprapunere lexicală și cosine pe vectorul `HashedTextEmbedder` calculat din textul înghețat. Acest fallback este lexical. Fragmentele identice din contextul unui capitol sunt deduplicate prin hash, până la opt dovezi pentru o temă. O temă fără dovezi este marcată pentru verificare. Pragurile și scope-ul global al chat-ului își păstrează comportamentul.
+
+`StudyGuideContextStore` păstrează checkpoint-ul cu publicare atomică în profilul local. Reluarea, citirea ferestrelor Map-Reduce și regenerarea folosesc checkpoint-ul, fără acces la indexul sau materialele actuale. Verificarea driftului este explicită și read-only. Jurnalul surselor păstrează solicitările de regenerare și referințele capitolelor validate. `MeasureCoverage` verifică un registru de ferestre față de plan. AS-05 va transmite aceste intrări generatorului existent, va stabili bugetele în tokeni și va produce rezultatele fiecărei ferestre. [Raportul AS-04](../reports/ai-studio/AS-04_SOURCE_CONTEXT_AND_PROVENANCE.md)

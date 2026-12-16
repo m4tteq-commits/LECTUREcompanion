@@ -2,6 +2,29 @@
 
 > **Regulă:** modelele nu sunt incluse în repository și nu se descarcă automat. Fiecare instalare cere confirmare explicită în pagina „AI local” și verifică SHA-256. Toate cifrele de mai jos sunt **măsurate** pe stația de test, nu estimări.
 
+Din **AI local → Importă model local**, alege rolul și fișierul. Transcrierea
+folosește modele Whisper `.bin`, generarea și embeddings folosesc modele GGUF
+compatibile, iar sinteza Piper folosește un fișier `.onnx` cu `.onnx.json`
+alături. Pentru GGUF împărțit, lasă toate părțile în același director și
+selectează oricare dintre ele. Aplicația păstrează o copie în biblioteca locală.
+
+În **Modele implicite și procesare**, poți seta separat modelul pentru voce,
+transcriere, chat, generare de materiale și căutare. Pentru GGUF, modul **GPU**
+încearcă să încarce toate straturile pe GPU, iar **GPU + CPU** distribuie
+straturile. Modurile GPU cer un runtime compatibil. Whisper folosește
+accelerarea backendului în ambele moduri GPU. Piper rulează pe CPU.
+
+În dialogul **Transcrie audio**, poți furniza vocabularul cursului pentru
+nume proprii și termeni tehnici. Opțiunea de decodare mai atentă evaluează
+mai multe variante în Whisper și poate dura mai mult. Detectarea automată
+folosește porțiunea cu sunet. Intervalele de liniște de la margini sunt
+omise la decodare, iar timpii din transcriere se raportează la fișierul
+audio original.
+
+Bifează **Sală mare sau cu ecou** când reflexiile acoperă vorbirea.
+Aplicația atenuează reflexiile tardive și zgomotul jos înainte de
+transcriere, păstrând audio-ul original și timpii din lecție.
+
 ## 1. Mediul de măsurare
 
 | Componentă | Valoare |

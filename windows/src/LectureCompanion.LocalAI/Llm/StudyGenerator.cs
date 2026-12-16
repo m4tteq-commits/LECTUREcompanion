@@ -33,7 +33,7 @@ public sealed class StudyGenerator(
         CancellationToken ct)
     {
         ValidateRequest(request);
-        var model = ModelCatalog.Find(request.ModelId)
+        var model = models.Find(request.ModelId)
                     ?? throw new InvalidOperationException($"Modelul '{request.ModelId}' nu este în catalog.");
         if (model.Role != AiModelRoles.Llm)
         {
@@ -43,9 +43,7 @@ public sealed class StudyGenerator(
         var modelPath = models.ResolvePrimaryPath(request.ModelId);
         var hardware = new HardwareDetector().Detect();
         var warnings = new List<string>();
-        var gpuLayers = hardware.CudaRuntimePresent
-            ? LlamaRunner.SuggestedGpuLayers(request.ModelId, hardware.VramFreeBytes)
-            : 0;
+        var gpuLayers = LlamaRunner.SelectGpuLayers(request.ModelId, hardware, request.Execution);
         if (!hardware.CudaRuntimePresent)
         {
             warnings.Add("Runtime CUDA absent; modelul LLM rulează pe CPU.");
@@ -64,7 +62,7 @@ public sealed class StudyGenerator(
                 gpuLayers,
                 contextSize,
                 HardwareDetector.RecommendedCpuThreads(),
-                ct);
+                ct, request.Execution);
 
             var maxOutput = MaxOutput(request.Kind, request.Count);
             var prompt = request.Kind == AiStudyKinds.Flashcards
@@ -133,8 +131,8 @@ public sealed class StudyGenerator(
 
             await progress(0.98, "study_ready", ct);
             var usage = monitor.Stop();
-            var runtime = usage.PeakVramBytes is > 0 ? "CUDA" : "CPU";
-            if (gpuLayers > 0 && usage.PeakVramBytes is null)
+            var runtime = load.GpuLayersUsed > 0 ? "CUDA" : "CPU";
+            if (load.CpuFallback)
             {
                 warnings.Add("Backend-ul CUDA nu a fost folosit; modelul a rulat pe CPU.");
             }
@@ -164,7 +162,7 @@ public sealed class StudyGenerator(
 
     private async Task<string> CallJsonAsync(string user, int maxTokens, Metrics metrics, CancellationToken ct)
     {
-        var prompt = $"<|im_start|>system\n{StudyPrompt.System()}<|im_end|>\n<|im_start|>user\n{user}<|im_end|>\n<|im_start|>assistant\n";
+        var prompt = runner.FormatChatPrompt(StudyPrompt.System(), user);
         var result = await runner.GenerateAsync(prompt, maxTokens, ct, JsonGrammar.Gbnf, JsonGrammar.Root);
         metrics.Add(result);
         if (ParseWire(result.Text) is not null)
@@ -174,7 +172,7 @@ public sealed class StudyGenerator(
 
         var repair = StudyPrompt.BuildRepairPrompt(result.Text);
         var repaired = await runner.GenerateAsync(
-            $"<|im_start|>system\n{StudyPrompt.System()}<|im_end|>\n<|im_start|>user\n{repair}<|im_end|>\n<|im_start|>assistant\n",
+            runner.FormatChatPrompt(StudyPrompt.System(), repair),
             Math.Min(1200, maxTokens),
             ct,
             JsonGrammar.Gbnf,

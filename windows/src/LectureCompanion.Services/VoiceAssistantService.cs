@@ -161,7 +161,7 @@ public sealed class VoiceAssistantService(
                 await StopSpeakingCoreAsync();
             }
 
-            if (State != VoiceState.Idle)
+            if (State is not (VoiceState.Idle or VoiceState.Error))
             {
                 throw new VoiceBusyException("Asistentul este ocupat. Așteaptă să termine răspunsul curent.");
             }
@@ -179,7 +179,15 @@ public sealed class VoiceAssistantService(
             }
 
             WireAutoStop();
-            await capture.StartAsync(_settings.HandsFree, ct);
+            try
+            {
+                await capture.StartAsync(_settings.HandsFree, ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                SetState(VoiceState.Error, ex.Message);
+                throw;
+            }
             SetState(VoiceState.Listening, "Ascult…");
         }
         finally
@@ -191,19 +199,55 @@ public sealed class VoiceAssistantService(
     public async Task<VoiceTurn> EndPushToTalkAsync(CancellationToken ct = default)
     {
         ThrowIfDisposed();
-        if (!capture.IsRecording)
+        string? path;
+        await _gate.WaitAsync();
+        try
         {
-            throw new VoiceNoSpeechException("Nu există o înregistrare activă.");
+            if (State != VoiceState.Listening)
+            {
+                throw new VoiceNoSpeechException("Nu există o înregistrare activă.");
+            }
+
+            try
+            {
+                ct.ThrowIfCancellationRequested();
+                path = await capture.StopAsync(ct);
+            }
+            catch (OperationCanceledException)
+            {
+                capture.Cancel();
+                SetState(VoiceState.Idle, null);
+                throw;
+            }
+            catch (Exception ex)
+            {
+                capture.Cancel();
+                SetState(VoiceState.Error, ex.Message);
+                throw;
+            }
+
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                SetState(VoiceState.Idle, null);
+                return new VoiceTurn(null, null, true, TtsAvailable, null, "Nu am înregistrat nimic.", [], [], false);
+            }
+
+            SetState(VoiceState.Recognizing, "Recunosc vocea…");
+        }
+        finally
+        {
+            _gate.Release();
         }
 
-        var path = await capture.StopAsync(ct);
-        if (string.IsNullOrWhiteSpace(path))
+        try
+        {
+            return await ProcessWavAsync(path, ct);
+        }
+        catch (OperationCanceledException)
         {
             SetState(VoiceState.Idle, null);
-            return new VoiceTurn(null, null, true, TtsAvailable, null, "Nu am înregistrat nimic.", [], [], false);
+            throw;
         }
-
-        return await ProcessWavAsync(path, ct);
     }
 
     public async Task StopSpeakingAsync()
@@ -279,7 +323,6 @@ public sealed class VoiceAssistantService(
 
     private async Task<VoiceTurn> ProcessWavAsync(string path, CancellationToken ct)
     {
-        SetState(VoiceState.Recognizing, "Recunosc vocea…");
         AiVoiceTranscribeResult recognized;
         try
         {
@@ -426,13 +469,26 @@ public sealed class VoiceAssistantService(
         }
 
         _autoStopWired = true;
-        capture.AutoStopped += (_, _) =>
+        capture.AutoStopped += OnCaptureAutoStopped;
+    }
+
+    private async void OnCaptureAutoStopped(object? sender, string reason)
+    {
+        try
         {
-            if (State == VoiceState.Listening && capture.IsRecording)
+            await EndPushToTalkAsync();
+        }
+        catch (VoiceNoSpeechException)
+        {
+            // The manual stop won the race.
+        }
+        catch (Exception ex)
+        {
+            if (!_disposed && State != VoiceState.Error)
             {
-                _ = EndPushToTalkAsync();
+                SetState(VoiceState.Error, ex.Message);
             }
-        };
+        }
     }
 
     private void ThrowIfDisposed()
@@ -451,6 +507,7 @@ public sealed class VoiceAssistantService(
         }
 
         _disposed = true;
+        capture.AutoStopped -= OnCaptureAutoStopped;
         try
         {
             _speakCts?.Cancel();

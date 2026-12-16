@@ -26,7 +26,7 @@ public sealed class ChatGenerator(
     public async Task<AiChatResult> RunAsync(AiChatRequest request, CancellationToken ct)
     {
         Validate(request);
-        var model = ModelCatalog.Find(request.ModelId)
+        var model = models.Find(request.ModelId)
                     ?? throw new InvalidOperationException($"Modelul '{request.ModelId}' nu este în catalog.");
         if (model.Role != AiModelRoles.Llm)
         {
@@ -36,9 +36,7 @@ public sealed class ChatGenerator(
         var modelPath = models.ResolvePrimaryPath(request.ModelId);
         var hardware = new HardwareDetector().Detect();
         var warnings = new List<string>();
-        var gpuLayers = hardware.CudaRuntimePresent
-            ? LlamaRunner.SuggestedGpuLayers(request.ModelId, hardware.VramFreeBytes)
-            : 0;
+        var gpuLayers = LlamaRunner.SelectGpuLayers(request.ModelId, hardware, request.Execution);
         if (!hardware.CudaRuntimePresent)
         {
             warnings.Add("Runtime CUDA absent; modelul LLM rulează pe CPU.");
@@ -56,9 +54,9 @@ public sealed class ChatGenerator(
                 gpuLayers,
                 contextSize,
                 HardwareDetector.RecommendedCpuThreads(),
-                ct);
+                ct, request.Execution);
             var maxTokens = 900;
-            var prompt = BuildPrompt(request);
+            var prompt = runner.FormatChatPrompt(ChatPrompt.System(), ChatPrompt.Build(request));
             var watch = Stopwatch.StartNew();
             var raw = await runner.GenerateAsync(prompt, maxTokens, ct, JsonGrammar.Gbnf, JsonGrammar.Root);
             var wire = ParseWire(raw.Text);
@@ -67,7 +65,7 @@ public sealed class ChatGenerator(
                 warnings.Add("Răspunsul LLM nu a fost JSON valid; s-a încercat o singură reparație.");
                 var repair = ChatPrompt.BuildRepairPrompt(raw.Text);
                 raw = await runner.GenerateAsync(
-                    $"<|im_start|>system\n{ChatPrompt.System()}<|im_end|>\n<|im_start|>user\n{repair}<|im_end|>\n<|im_start|>assistant\n",
+                    runner.FormatChatPrompt(ChatPrompt.System(), repair),
                     Math.Min(900, maxTokens),
                     ct,
                     JsonGrammar.Gbnf,
@@ -77,8 +75,8 @@ public sealed class ChatGenerator(
 
             watch.Stop();
             var usage = monitor.Stop();
-            var runtime = usage.PeakVramBytes is > 0 ? "CUDA" : "CPU";
-            if (gpuLayers > 0 && usage.PeakVramBytes is null)
+            var runtime = load.GpuLayersUsed > 0 ? "CUDA" : "CPU";
+            if (load.CpuFallback)
             {
                 warnings.Add("Backend-ul CUDA nu a fost folosit; modelul a rulat pe CPU.");
             }
@@ -146,12 +144,6 @@ public sealed class ChatGenerator(
             monitor.Dispose();
             runner.Unload();
         }
-    }
-
-    private static string BuildPrompt(AiChatRequest request)
-    {
-        var user = ChatPrompt.Build(request);
-        return $"<|im_start|>system\n{ChatPrompt.System()}<|im_end|>\n<|im_start|>user\n{user}<|im_end|>\n<|im_start|>assistant\n";
     }
 
     private static List<AiChatAnswerSegment> Normalize(

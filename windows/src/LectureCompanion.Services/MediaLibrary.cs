@@ -186,6 +186,8 @@ public sealed class MediaLibrary(IAppPaths paths, ISettingsService settings) : I
     public static async Task<(string Sha256, long SizeBytes)> CopyWithHashAsync(
         string source,
         string target,
+        string expectedSha256,
+        bool overwrite = false,
         CancellationToken ct = default)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
@@ -196,32 +198,51 @@ public sealed class MediaLibrary(IAppPaths paths, ISettingsService settings) : I
             FileShare.Read,
             bufferSize: 64 * 1024,
             useAsync: true);
-        await using var output = new FileStream(
-            target,
-            FileMode.CreateNew,
-            FileAccess.Write,
-            FileShare.None,
-            bufferSize: 64 * 1024,
-            useAsync: true);
+        var staging = $"{target}.{Guid.NewGuid():N}.part";
         using var sha = SHA256.Create();
         var buffer = ArrayPool<byte>.Shared.Rent(64 * 1024);
         try
         {
             long total = 0;
-            int read;
-            while ((read = await input.ReadAsync(buffer.AsMemory(0, buffer.Length), ct)) > 0)
+            await using (var output = new FileStream(
+                staging,
+                FileMode.CreateNew,
+                FileAccess.Write,
+                FileShare.None,
+                bufferSize: 64 * 1024,
+                useAsync: true))
             {
-                await output.WriteAsync(buffer.AsMemory(0, read), ct);
-                sha.TransformBlock(buffer, 0, read, null, 0);
-                total += read;
+                int read;
+                while ((read = await input.ReadAsync(buffer.AsMemory(0, buffer.Length), ct)) > 0)
+                {
+                    await output.WriteAsync(buffer.AsMemory(0, read), ct);
+                    sha.TransformBlock(buffer, 0, read, null, 0);
+                    total += read;
+                }
             }
 
             sha.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
-            return (Convert.ToHexString(sha.Hash!).ToLowerInvariant(), total);
+            var actualSha256 = Convert.ToHexStringLower(sha.Hash!);
+            if (!actualSha256.Equals(expectedSha256, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException("Fișierul s-a modificat în timpul importului.");
+            }
+
+            ct.ThrowIfCancellationRequested();
+            File.Move(staging, target, overwrite);
+            return (actualSha256, total);
         }
         finally
         {
             ArrayPool<byte>.Shared.Return(buffer);
+            try
+            {
+                File.Delete(staging);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Keep the original import error if cleanup fails.
+            }
         }
     }
 

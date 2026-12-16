@@ -39,6 +39,12 @@ public sealed partial class MainWindow : Window
         NavView.IsBackEnabled = true;
     }
 
+    public void OpenStudyGuide(string lectureId)
+    {
+        ContentFrame.Navigate(typeof(StudyGuidePage), lectureId, new DrillInNavigationTransitionInfo());
+        NavView.IsBackEnabled = true;
+    }
+
     public void OpenLibrary() => Select("library", 1, footer: false);
 
     public void OpenCourses() => Select("courses", 2, footer: false);
@@ -85,6 +91,7 @@ public sealed partial class MainWindow : Window
             "sync" => typeof(SyncPage),
             "assistant" => typeof(AssistantPage),
             "ai" => typeof(AiPage),
+            "ai-studio" => typeof(StudyGuidePage),
             "settings" => typeof(SettingsPage),
             _ => typeof(DashboardPage),
         };

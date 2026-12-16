@@ -13,15 +13,21 @@ public sealed class AiModelRow(AiModelInfo model)
     public string Id => Model.Id;
     public string DisplayName => Model.DisplayName;
     public string Description => Model.Description;
-    public string RoleText => Model.Role == AiModelRoles.Asr ? "ASR" : "LLM";
+    public string RoleText => Model.Role switch
+    {
+        AiModelRoles.Asr => "Transcriere",
+        AiModelRoles.Tts => "Voce Piper",
+        AiModelRoles.Embedding => "Embeddings",
+        _ => "Text",
+    };
     public string SizeText => AppFormats.Bytes(Model.TotalSizeBytes);
     public string SizeLabel => $"Dimensiune: {SizeText}";
     public string License => Model.License;
     public string LicenseLabel => $"Licență: {License}";
     public string Language => Model.Language;
-    public string LanguageLabel => $"Limbă: {Language}";
+    public string LanguageLabel => string.IsNullOrWhiteSpace(Language) ? "Limbă declarată de autor" : $"Limbă: {Language}";
     public string Source => Model.Repository;
-    public string SourceLabel => $"Sursă: {Source}";
+    public string SourceLabel => IsImported ? "Fișier local" : $"Sursă: {Source}";
     public string StatusText => Model.Status switch
     {
         "installed" => "Instalat",
@@ -31,8 +37,9 @@ public sealed class AiModelRow(AiModelInfo model)
         _ => "Neinstalat",
     };
     public bool IsInstalled => Model.Installed;
-    public bool CanInstall => !Model.Installed && Model.Status is "not_installed" or "partial";
-    public bool CanDelete => Model.Installed;
+    public bool IsImported => Model.Profile == "local";
+    public bool CanInstall => !IsImported && !Model.Installed && Model.Status is "not_installed" or "partial";
+    public bool CanDelete => Model.Installed || IsImported;
     public bool IsDownloading => Model.Status is "downloading" or "queued";
     public double Progress => Math.Clamp((Model.DownloadProgress ?? 0) * 100, 0, 100);
     public string? Error => Model.Error;
@@ -75,7 +82,9 @@ public partial class AiPageViewModel(
     ILocalAiClient client,
     ILocalAiEngineHost host,
     ISettingsService settings,
-    ILibraryService library) : ObservableObject
+    ILibraryService library,
+    ILocalModelClient localModels,
+    RagIndexService rag) : ObservableObject
 {
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private string? _errorMessage;
@@ -92,10 +101,27 @@ public partial class AiPageViewModel(
     [ObservableProperty] private string _profileNote = string.Empty;
     [ObservableProperty] private string _storageText = "—";
     [ObservableProperty] private string _installedSummary = "Niciun model instalat";
+    [ObservableProperty] private string _asrModelId = string.Empty;
+    [ObservableProperty] private string _generationModelId = string.Empty;
+    [ObservableProperty] private string _chatModelId = string.Empty;
+    [ObservableProperty] private string _embeddingModelId = string.Empty;
+    [ObservableProperty] private string _ttsModelId = string.Empty;
+    [ObservableProperty] private int _computeModeIndex;
+    [ObservableProperty] private double _gpuLayers = 12;
+    [ObservableProperty] private string _cudaToolkitDirectory = string.Empty;
+    [ObservableProperty] private string _whisperCudaDirectory = string.Empty;
+    [ObservableProperty] private string _semanticQuery = string.Empty;
     private bool _suppressProfileSave;
 
     public ObservableCollection<AiModelRow> Models { get; } = new();
     public ObservableCollection<AiJobRow> Jobs { get; } = new();
+    public ObservableCollection<AiModelOption> AsrOptions { get; } = new();
+    public ObservableCollection<AiModelOption> TextOptions { get; } = new();
+    public ObservableCollection<AiModelOption> EmbeddingOptions { get; } = new();
+    public ObservableCollection<AiModelOption> TtsOptions { get; } = new();
+    public ObservableCollection<RagHit> SemanticHits { get; } = new();
+    public IReadOnlyList<string> ComputeModes { get; } = ["Automat", "CPU", "GPU", "GPU + CPU"];
+    public bool IsHybrid => ComputeModeIndex == (int)AiComputeMode.Hybrid;
     public IReadOnlyList<AiProfileOption> Profiles { get; } =
     [
         new("efficient", "Eficient", "Whisper small + Qwen 3B. Rapid, consum redus."),
@@ -112,6 +138,7 @@ public partial class AiPageViewModel(
     partial void OnErrorMessageChanged(string? value) => OnPropertyChanged(nameof(HasError));
     partial void OnStatusMessageChanged(string value) => OnPropertyChanged(nameof(HasStatus));
     partial void OnIsBusyChanged(bool value) => OnPropertyChanged(nameof(IsIdle));
+    partial void OnComputeModeIndexChanged(int value) => OnPropertyChanged(nameof(IsHybrid));
     partial void OnSelectedProfileIndexChanged(int value)
     {
         if (value >= 0 && value < Profiles.Count)
@@ -148,7 +175,7 @@ public partial class AiPageViewModel(
                 : "VRAM indisponibilă";
             CudaText = hardware.CudaRuntimePresent
                 ? "Runtime CUDA detectat"
-                : "Runtime CUDA absent — se folosește CPU (sau instalează runtime-ul CUDA 12)";
+                : "Runtime CUDA indisponibil. Modurile GPU cer un runtime compatibil.";
             OsText = hardware.OsVersion;
             var current = await settings.LoadAsync(ct);
             _suppressProfileSave = true;
@@ -169,6 +196,7 @@ public partial class AiPageViewModel(
             }
 
             var installed = models.Where(m => m.Installed).ToList();
+            LoadModelPreferences(current, installed);
             InstalledSummary = installed.Count == 0
                 ? "Niciun model instalat"
                 : $"{installed.Count} modele instalate · {AppFormats.Bytes(installed.Sum(m => m.TotalSizeBytes))}";
@@ -187,6 +215,149 @@ public partial class AiPageViewModel(
         {
             ErrorMessage = $"AI local nu este disponibil: {ex.Message}";
             EngineStatus = "Engine indisponibil";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private void LoadModelPreferences(AppSettings current, IReadOnlyList<AiModelInfo> installed)
+    {
+        Populate(AsrOptions, AiModelRoles.Asr, "Implicit");
+        Populate(TextOptions, AiModelRoles.Llm, "Implicit");
+        Populate(EmbeddingOptions, AiModelRoles.Embedding, "Căutare după cuvinte");
+        Populate(TtsOptions, AiModelRoles.Tts, "Vocea Piper implicită");
+        AsrModelId = Resolve(AsrOptions, current.AsrModelId);
+        GenerationModelId = Resolve(TextOptions, current.GenerationModelId);
+        ChatModelId = Resolve(TextOptions, current.ChatModelId);
+        EmbeddingModelId = Resolve(EmbeddingOptions, current.EmbeddingModelId);
+        TtsModelId = Resolve(TtsOptions, current.TtsModelId);
+        ComputeModeIndex = Enum.IsDefined(current.AiComputeMode) ? (int)current.AiComputeMode : 0;
+        GpuLayers = Math.Clamp(current.AiGpuLayers, 1, 200);
+        CudaToolkitDirectory = current.CudaToolkitDirectory;
+        WhisperCudaDirectory = current.WhisperCudaDirectory;
+
+        void Populate(ObservableCollection<AiModelOption> options, string role, string defaultLabel)
+        {
+            options.Clear();
+            options.Add(new AiModelOption("", defaultLabel, role));
+            foreach (var model in installed.Where(model => model.Role == role).OrderBy(model => model.DisplayName))
+            {
+                options.Add(new AiModelOption(model.Id, model.DisplayName, role));
+            }
+        }
+
+        static string Resolve(IEnumerable<AiModelOption> options, string value) =>
+            options.Any(option => option.Id == value) ? value : string.Empty;
+    }
+
+    public async Task SaveModelPreferencesAsync()
+    {
+        try
+        {
+            ErrorMessage = null;
+            var current = await settings.LoadAsync();
+            var toolkit = CudaToolkitDirectory?.Trim() ?? "";
+            var whisperCuda = WhisperCudaDirectory?.Trim() ?? "";
+            if (toolkit.Length > 0 && !File.Exists(Path.Combine(toolkit, "bin", "cudart64_12.dll")))
+            {
+                throw new InvalidOperationException("Directorul CUDA pentru GGUF trebuie să conțină bin/cudart64_12.dll.");
+            }
+            if (whisperCuda.Length > 0 && !File.Exists(Path.Combine(whisperCuda, "cudart64_13.dll")))
+            {
+                throw new InvalidOperationException("Directorul CUDA pentru Whisper trebuie să conțină cudart64_13.dll.");
+            }
+
+            await settings.SaveAsync(current with
+            {
+                AsrModelId = AsrModelId ?? "",
+                GenerationModelId = GenerationModelId ?? "",
+                ChatModelId = ChatModelId ?? "",
+                EmbeddingModelId = EmbeddingModelId ?? "",
+                TtsModelId = TtsModelId ?? "",
+                AiComputeMode = (AiComputeMode)Math.Clamp(ComputeModeIndex, 0, ComputeModes.Count - 1),
+                AiGpuLayers = double.IsFinite(GpuLayers) ? Math.Clamp((int)GpuLayers, 1, 200) : 12,
+                CudaToolkitDirectory = toolkit,
+                WhisperCudaDirectory = whisperCuda,
+            });
+            SemanticHits.Clear();
+            StatusMessage = toolkit != current.CudaToolkitDirectory || whisperCuda != current.WhisperCudaDirectory
+                ? "Preferințe salvate. Repornește engine-ul pentru a aplica directoarele CUDA."
+                : "Modelele și modul de calcul au fost salvate.";
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = ex.Message;
+        }
+    }
+
+    public Task RestartEngineAsync() =>
+        RunModelActionAsync(async () =>
+        {
+            var jobs = await client.GetJobsAsync();
+            if (jobs.Any(job => job.State is AiJobStates.Running or AiJobStates.Queued))
+            {
+                throw new InvalidOperationException("Așteaptă terminarea joburilor AI sau pune-le pe pauză înainte de repornire.");
+            }
+            await host.StopAsync();
+            await LoadAsync();
+        });
+
+    public Task ImportAsync(AiModelImportRequest request) =>
+        RunModelActionAsync(async () =>
+        {
+            await localModels.ImportModelAsync(request);
+            await LoadAsync();
+            if (!HasError)
+            {
+                StatusMessage = "Modelul a fost importat și poate fi ales pentru rolul său.";
+            }
+        });
+
+    public Task IndexSemanticAsync() =>
+        RunModelActionAsync(async () =>
+        {
+            var indexed = await rag.IndexSemanticAsync();
+            SemanticHits.Clear();
+            StatusMessage = indexed == 0 ? "Nu sunt fragmente noi de indexat." : $"Fragmente indexate semantic: {indexed}.";
+        });
+
+    public Task SearchSemanticAsync() =>
+        RunModelActionAsync(async () =>
+        {
+            SemanticHits.Clear();
+            if (string.IsNullOrWhiteSpace(SemanticQuery))
+            {
+                return;
+            }
+            var hits = await rag.SearchAsync(new RagQuery(SemanticQuery, Limit: 16, RequireSemantic: true));
+            foreach (var hit in hits)
+            {
+                SemanticHits.Add(hit);
+            }
+            if (hits.Count == 0)
+            {
+                StatusMessage = "Nu am găsit materiale pentru această căutare.";
+            }
+        });
+
+    private async Task RunModelActionAsync(Func<Task> action)
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+        IsBusy = true;
+        ErrorMessage = null;
+        StatusMessage = string.Empty;
+        try
+        {
+            await action();
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = ex.Message;
         }
         finally
         {
@@ -265,6 +436,19 @@ public partial class AiPageViewModel(
         try
         {
             await client.DeleteModelAsync(row.Id, ct);
+            var current = await settings.LoadAsync(ct);
+            var updated = current with
+            {
+                AsrModelId = current.AsrModelId == row.Id ? "" : current.AsrModelId,
+                GenerationModelId = current.GenerationModelId == row.Id ? "" : current.GenerationModelId,
+                ChatModelId = current.ChatModelId == row.Id ? "" : current.ChatModelId,
+                EmbeddingModelId = current.EmbeddingModelId == row.Id ? "" : current.EmbeddingModelId,
+                TtsModelId = current.TtsModelId == row.Id ? "" : current.TtsModelId,
+            };
+            if (updated != current)
+            {
+                await settings.SaveAsync(updated, ct);
+            }
             StatusMessage = $"Modelul „{row.DisplayName}” a fost șters.";
             await LoadAsync(ct);
         }

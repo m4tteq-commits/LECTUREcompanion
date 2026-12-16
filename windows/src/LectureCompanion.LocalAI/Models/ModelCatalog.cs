@@ -132,6 +132,22 @@ public static class ModelCatalog
                 new AiModelFile("qwen2.5-14b-instruct-q4_k_m-00002-of-00003.gguf", 3989373504, "21b9457d079680d284e90ef69607c4b2d8ef64a09d4729cb7b5e1357bdba41ae"),
                 new AiModelFile("qwen2.5-14b-instruct-q4_k_m-00003-of-00003.gguf", 1006737120, "c8d37006760a387a35216e070e6664d7da927f10be8eb870fef2e3d4833d9976"),
             ]),
+        new(
+            "minilm-multilingual-l12-embedding-q8",
+            AiModelRoles.Embedding,
+            "MiniLM multilingv L12 Q8",
+            "Model pentru căutare semantică în materiale, inclusiv în română.",
+            "Apache-2.0",
+            "https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+            "https://huggingface.co/RecMind/paraphrase-multilingual-MiniLM-L12-v2-GGUF",
+            "RecMind/paraphrase-multilingual-MiniLM-L12-v2-GGUF",
+            "multilingv",
+            "q8_0",
+            512,
+            512,
+            "search",
+            [new AiModelFile("paraphrase-multilingual-MiniLM-L12-v2-q8_0.gguf", 132440544,
+                "cabbea5495487e0aa6ff2efcb17cc8b9c507b9b907e020b934a056282bafa956")]),
     ];
 
     public static CatalogModel? Find(string id) =>

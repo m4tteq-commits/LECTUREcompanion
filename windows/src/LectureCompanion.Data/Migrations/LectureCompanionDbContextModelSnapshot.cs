@@ -961,6 +961,14 @@ namespace LectureCompanion.Data.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("section");
 
+                    b.Property<byte[]>("SemanticEmbedding")
+                        .HasColumnType("BLOB")
+                        .HasColumnName("semantic_embedding");
+
+                    b.Property<string>("SemanticModelId")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("semantic_model_id");
+
                     b.Property<string>("SourceSegmentIdsJson")
                         .HasColumnType("TEXT")
                         .HasColumnName("source_segment_ids_json");

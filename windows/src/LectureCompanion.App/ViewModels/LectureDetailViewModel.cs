@@ -13,7 +13,8 @@ public partial class LectureDetailViewModel(
     ILocalAiClient aiClient,
     ILocalAiEngineHost aiHost,
     IStudyService study,
-    IPdfExportService pdf) : ObservableObject
+    IPdfExportService pdf,
+    ISettingsService settings) : ObservableObject
 {
     [ObservableProperty] private bool _isLoading;
     [ObservableProperty] private string? _errorMessage;
@@ -77,6 +78,7 @@ public partial class LectureDetailViewModel(
     public bool HasTags => !string.IsNullOrWhiteSpace(TagsText);
     public bool HasTranscript => Transcript is not null && TranscriptSegments.Count > 0;
     public bool HasLesson => Lesson?.Document is not null;
+    public bool CanExportPdf => HasLesson && !IsGeneratingLesson;
     public bool HasTranscriptError => !string.IsNullOrWhiteSpace(TranscriptError);
     public bool HasLessonError => !string.IsNullOrWhiteSpace(LessonError);
 
@@ -88,7 +90,10 @@ public partial class LectureDetailViewModel(
     partial void OnLessonChanged(LessonInfo? value)
     {
         OnPropertyChanged(nameof(HasLesson));
+        OnPropertyChanged(nameof(CanExportPdf));
     }
+
+    partial void OnIsGeneratingLessonChanged(bool value) => OnPropertyChanged(nameof(CanExportPdf));
 
     partial void OnTranscriptErrorChanged(string? value) => OnPropertyChanged(nameof(HasTranscriptError));
 
@@ -377,9 +382,23 @@ public partial class LectureDetailViewModel(
     {
         await aiHost.EnsureRunningAsync(ct);
         var models = await aiClient.GetModelsAsync(ct);
+        var preferences = await settings.LoadAsync(ct);
+        var preferredAsr = preferences.AsrModelId;
+        if (string.IsNullOrWhiteSpace(preferredAsr))
+        {
+            preferredAsr = preferences.AiProfile switch
+            {
+                AiProfile.Efficient => "whisper-small-q5_1",
+                AiProfile.Quality => "whisper-large-v3-q5_0",
+                _ => "whisper-large-v3-turbo-q5_0",
+            };
+        }
+
         AsrModels.Clear();
         LlmModels.Clear();
-        foreach (var model in models.Where(m => m.Installed).OrderBy(m => m.TotalSizeBytes))
+        foreach (var model in models.Where(m => m.Installed)
+                     .OrderByDescending(m => m.Id == preferredAsr || m.Id == preferences.GenerationModelId)
+                     .ThenBy(m => m.TotalSizeBytes))
         {
             if (model.Role == AiRoleAsr)
             {
@@ -398,9 +417,13 @@ public partial class LectureDetailViewModel(
         string languageMode,
         string? language,
         string modelId,
+        string? vocabulary,
+        bool highAccuracy,
+        bool reduceRoomReverb,
         CancellationToken ct = default)
     {
-        var started = await aiWorkflow.StartTranscriptionAsync(LectureId, languageMode, language, modelId, ct);
+        var started = await aiWorkflow.StartTranscriptionAsync(LectureId, languageMode, language, modelId,
+            ct, vocabulary, highAccuracy, reduceRoomReverb);
         ActiveTranscriptionEntityId = started.EntityId;
         ActiveTranscriptionJobId = started.JobId;
         IsTranscribing = true;
@@ -549,6 +572,8 @@ public partial class LectureDetailViewModel(
             throw new InvalidOperationException("Lecția sau transcrierea lipsesc.");
         }
 
+        var current = await settings.LoadAsync(ct);
+        var modelId = string.IsNullOrEmpty(current.GenerationModelId) ? Lesson.Generation.ModelId : current.GenerationModelId;
         var started = await aiWorkflow.RegenerateSectionAsync(
             Lesson.Generation.Id,
             LectureId,
@@ -556,7 +581,7 @@ public partial class LectureDetailViewModel(
             sectionKey,
             Lesson.Generation.Level,
             Lesson.Generation.Style,
-            Lesson.Generation.ModelId,
+            modelId,
             ct);
         ActiveSectionGenerationId = started.EntityId;
         ActiveSectionJobId = started.JobId;

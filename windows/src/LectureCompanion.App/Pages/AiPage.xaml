@@ -118,6 +118,56 @@
             </Grid>
 
             <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Modele implicite și procesare" Style="{StaticResource SectionTitleStyle}" />
+                    <Grid ColumnSpacing="16" RowSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <ComboBox Header="Transcriere și asistent vocal" ItemsSource="{Binding AsrOptions}"
+                                  DisplayMemberPath="Label" SelectedValuePath="Id" SelectedValue="{Binding AsrModelId, Mode=TwoWay}"
+                                  HorizontalAlignment="Stretch" />
+                        <ComboBox Grid.Column="1" Header="Lecții, fișe și quizuri" ItemsSource="{Binding TextOptions}"
+                                  DisplayMemberPath="Label" SelectedValuePath="Id" SelectedValue="{Binding GenerationModelId, Mode=TwoWay}"
+                                  HorizontalAlignment="Stretch" />
+                        <ComboBox Grid.Row="1" Header="Chat și răspunsuri vocale" ItemsSource="{Binding TextOptions}"
+                                  DisplayMemberPath="Label" SelectedValuePath="Id" SelectedValue="{Binding ChatModelId, Mode=TwoWay}"
+                                  HorizontalAlignment="Stretch" />
+                        <ComboBox Grid.Row="1" Grid.Column="1" Header="Embeddings pentru căutare" ItemsSource="{Binding EmbeddingOptions}"
+                                  DisplayMemberPath="Label" SelectedValuePath="Id" SelectedValue="{Binding EmbeddingModelId, Mode=TwoWay}"
+                                  HorizontalAlignment="Stretch" />
+                        <ComboBox Grid.Row="2" Header="Voce pentru sinteză Piper" ItemsSource="{Binding TtsOptions}"
+                                  DisplayMemberPath="Label" SelectedValuePath="Id" SelectedValue="{Binding TtsModelId, Mode=TwoWay}"
+                                  HorizontalAlignment="Stretch" />
+                        <ComboBox Grid.Row="2" Grid.Column="1" Header="Mod de calcul" ItemsSource="{Binding ComputeModes}"
+                                  SelectedIndex="{Binding ComputeModeIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                        <NumberBox Grid.Row="3" Grid.Column="1" Header="Straturi GGUF pe GPU" Minimum="1" Maximum="200"
+                                   SmallChange="1" SpinButtonPlacementMode="Inline" Value="{Binding GpuLayers, Mode=TwoWay}"
+                                   Visibility="{Binding IsHybrid, Converter={StaticResource BoolToVisibility}}" />
+                    </Grid>
+                    <TextBlock Text="Whisper folosește aceeași accelerare în modurile GPU și GPU + CPU. Straturile se împart pentru modelele GGUF. Piper rulează pe CPU."
+                               Style="{StaticResource MutedTextStyle}" TextWrapping="Wrap" />
+                    <Button Content="Salvează preferințele" IsEnabled="{Binding IsIdle}" Click="SaveModelPreferences_Click" />
+                    <Expander Header="Directoare CUDA opționale" HorizontalAlignment="Stretch">
+                        <StackPanel Spacing="8" Width="560">
+                            <TextBox Header="CUDA 12 pentru GGUF (directorul care conține bin)"
+                                     Text="{Binding CudaToolkitDirectory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Header="CUDA 13 pentru Whisper (directorul cu DLL-uri)"
+                                     Text="{Binding WhisperCudaDirectory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <Button Content="Repornește engine-ul" IsEnabled="{Binding IsIdle}" Click="RestartEngine_Click" />
+                        </StackPanel>
+                    </Expander>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
                 <StackPanel Spacing="10">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -125,7 +175,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="Modele" Style="{StaticResource SectionTitleStyle}" />
-                        <TextBlock Grid.Column="1" Text="Catalog allowlisted · SHA-256" Style="{StaticResource MutedTextStyle}" />
+                        <Button Grid.Column="1" Content="Importă model local" IsEnabled="{Binding IsIdle}" Click="ImportModel_Click" />
                     </Grid>
 
                     <ListView ItemsSource="{Binding Models}" SelectionMode="None" MaxHeight="540">
@@ -164,6 +214,36 @@
                                         <TextBlock Text="{Binding Error}" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Style="{StaticResource MutedTextStyle}" Visibility="{Binding Error, Converter={StaticResource NullToVisibility}}" />
                                     </StackPanel>
                                 </Border>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Căutare semantică în materiale" Style="{StaticResource SectionTitleStyle}" />
+                    <TextBlock Text="Salvează un model de embeddings, apoi indexează materialele. Reia indexarea după ce adaugi materiale sau schimbi modelul."
+                               TextWrapping="Wrap" Style="{StaticResource MutedTextStyle}" />
+                    <Button Content="Indexează materiale" IsEnabled="{Binding IsIdle}" Click="IndexSemantic_Click" />
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Text="{Binding SemanticQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 PlaceholderText="Descrie ce cauți în cursuri" KeyDown="SemanticQuery_KeyDown" />
+                        <Button Grid.Column="1" Content="Caută" IsEnabled="{Binding IsIdle}" Click="SearchSemantic_Click" />
+                    </Grid>
+                    <ListView ItemsSource="{Binding SemanticHits}" SelectionMode="None" IsItemClickEnabled="True"
+                              ItemClick="SemanticHit_Click" MaxHeight="420">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Spacing="4" Padding="0,6">
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Section}" Style="{StaticResource MutedTextStyle}" />
+                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
                             </DataTemplate>
                         </ListView.ItemTemplate>
                     </ListView>
