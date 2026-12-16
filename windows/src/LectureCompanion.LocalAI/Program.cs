@@ -1,7 +1,9 @@
+using System.Diagnostics;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using LectureCompanion.Core.Domain;
+using LectureCompanion.Core.Infrastructure;
 using LectureCompanion.LocalAI;
 using LectureCompanion.LocalAI.Asr;
 using LectureCompanion.LocalAI.Hardware;
@@ -11,12 +13,20 @@ using LectureCompanion.LocalAI.Models;
 
 var root = ReadArg("--root") ?? Environment.GetEnvironmentVariable("LC_AI_ROOT");
 var portText = ReadArg("--port") ?? Environment.GetEnvironmentVariable("LC_AI_PORT");
-var port = int.TryParse(portText, out var parsedPort) && parsedPort is > 0 and < 65536
+var port = int.TryParse(portText, out var parsedPort) && parsedPort is >= 0 and < 65536
     ? parsedPort
     : AiContract.DefaultPort;
 
 var paths = new AiPaths(root);
 paths.EnsureDirectories();
+// Only one worker may recover and process the persisted queue for this root.
+var lockPath = Path.Combine(paths.Root, "engine.lock");
+LinuxPrivateFiles.CheckStateFile(lockPath);
+await using var instanceLock = File.Open(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+var endpointFile = Path.Combine(paths.Root, "engine-endpoint.json");
+var temporaryFile = endpointFile + ".part";
+LinuxPrivateFiles.CheckStateFile(temporaryFile);
+LinuxPrivateFiles.CheckStateFile(endpointFile);
 var apiKey = EngineKey.GetOrCreate(paths);
 
 var builder = WebApplication.CreateSlimBuilder(args);
@@ -40,7 +50,7 @@ builder.Services.AddSingleton<HardwareDetector>();
 builder.Services.AddSingleton<AiJobWorker>();
 builder.Services.AddHostedService(provider => provider.GetRequiredService<AiJobWorker>());
 
-var app = builder.Build();
+await using var app = builder.Build();
 var keyBytes = Encoding.UTF8.GetBytes(apiKey);
 var startedAt = DateTimeOffset.UtcNow;
 
@@ -84,6 +94,44 @@ app.MapGet("/v1/hardware", (HardwareDetector hardware) => Results.Json(hardware.
 
 app.MapGet("/v1/models", (ModelManager models, AiJobStore store) => Results.Json(models.List(store)));
 
+app.MapPost("/v1/models/import", async (AiModelImportRequest request, ModelManager models, CancellationToken ct) =>
+{
+    try
+    {
+        return Results.Ok(await models.ImportAsync(request, ct));
+    }
+    catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException or
+        InvalidOperationException or System.Text.Json.JsonException)
+    {
+        return Results.BadRequest(new { error = ex.Message });
+    }
+});
+
+app.MapPost("/v1/embeddings", async (AiEmbeddingRequest request, ModelManager models,
+    LlamaRunner runner, ModelScheduler scheduler, CancellationToken ct) =>
+{
+    var model = models.Find(request.ModelId);
+    if (model?.Role != AiModelRoles.Embedding || !models.IsInstalled(model.Id) ||
+        request.Texts is not { Count: >= 1 and <= 16 } ||
+        request.Texts.Any(text => string.IsNullOrWhiteSpace(text) || text.Length > 8192))
+    {
+        return Results.BadRequest(new { error = "Alege un model GGUF de embeddings instalat și trimite 1–16 fragmente valide." });
+    }
+
+    try
+    {
+        using var lease = await scheduler.AcquireAsync(ct);
+        var gpu = LlamaRunner.SelectGpuLayers(model.Id, new HardwareDetector().Detect(), request.Execution, embeddings: true);
+        await runner.LoadAsync(model.Id, models.ResolvePrimaryPath(model.Id), gpu, 2048,
+            HardwareDetector.RecommendedCpuThreads(), ct, request.Execution);
+        return Results.Json(new AiEmbeddingResult(await runner.EmbedAsync(request.Texts, ct)));
+    }
+    catch (Exception ex) when (ex is not OperationCanceledException)
+    {
+        return Results.BadRequest(new { error = ex.Message });
+    }
+});
+
 app.MapPost("/v1/models/install", (AiModelInstallRequest request, ModelManager models, AiJobStore store, AiJobWorker worker) =>
 {
     if (!request.Confirm)
@@ -116,7 +164,7 @@ app.MapPost("/v1/models/install", (AiModelInstallRequest request, ModelManager m
 
 app.MapDelete("/v1/models/{id}", (string id, ModelManager models, AiJobStore store, LlamaRunner runner) =>
 {
-    var model = ModelCatalog.Find(id);
+    var model = models.Find(id);
     if (model is null)
     {
         return Results.NotFound(new { error = "Modelul nu este în catalog." });
@@ -161,6 +209,8 @@ app.MapPost("/v1/jobs/lesson", (AiLessonRequest request, ModelManager models, Ai
     worker.Wake();
     return Results.Accepted($"/v1/jobs/{jobId}", new AiJobCreated(jobId));
 });
+
+app.MapStudyGuideJobs();
 
 app.MapPost("/v1/jobs/study", (AiStudyRequest request, ModelManager models, AiJobStore store, AiJobWorker worker) =>
 {
@@ -296,7 +346,17 @@ app.MapPost("/v1/shutdown", (IHostApplicationLifetime lifetime, AiJobWorker work
 
 app.Lifetime.ApplicationStopping.Register(() => app.Services.GetRequiredService<AiJobWorker>().SignalShutdown());
 app.Logger.LogInformation("Local AI engine listening on http://127.0.0.1:{Port} (contract v{Contract})", port, AiContract.Version);
-app.Run();
+await app.StartAsync();
+var endpoint = new Uri(app.Urls.Single());
+using var engineProcess = Process.GetCurrentProcess();
+File.WriteAllText(temporaryFile, System.Text.Json.JsonSerializer.Serialize(new
+{
+    port = endpoint.Port,
+    pid = Environment.ProcessId,
+    startedTicks = LocalAiProcessIdentity.StartToken(engineProcess),
+}));
+File.Move(temporaryFile, endpointFile, overwrite: true);
+await app.WaitForShutdownAsync();
 return;
 
 static string? ReadArg(string name)
@@ -320,6 +380,11 @@ static string? ReadArg(string name)
 
 static string? ValidateTranscription(AiTranscribeRequest request, ModelManager models)
 {
+    if (request.Vocabulary?.Length > AiContract.MaxAsrVocabularyLength)
+    {
+        return $"Vocabularul poate avea cel mult {AiContract.MaxAsrVocabularyLength} caractere.";
+    }
+
     if (string.IsNullOrWhiteSpace(request.LectureId))
     {
         return "Lipsește lecția.";
@@ -347,7 +412,7 @@ static string? ValidateTranscription(AiTranscribeRequest request, ModelManager m
         return "Limba manuală trebuie să fie un cod ISO de 2-3 litere.";
     }
 
-    var model = ModelCatalog.Find(request.ModelId);
+    var model = models.Find(request.ModelId);
     if (model is null || model.Role != AiModelRoles.Asr)
     {
         return "Modelul ASR nu este valid.";
@@ -373,7 +438,7 @@ static string? ValidateChat(AiChatRequest request, ModelManager models)
         return "Prea multe fragmente de context.";
     }
 
-    var model = ModelCatalog.Find(request.ModelId);
+    var model = models.Find(request.ModelId);
     if (model is null || model.Role != AiModelRoles.Llm)
     {
         return "Modelul LLM nu este valid.";
@@ -394,7 +459,7 @@ static string? ValidateVoice(AiVoiceTranscribeRequest request, ModelManager mode
         return "Fișierul audio nu există.";
     }
 
-    var model = ModelCatalog.Find(request.ModelId);
+    var model = models.Find(request.ModelId);
     if (model is null || model.Role != AiModelRoles.Asr)
     {
         return "Modelul ASR nu este valid.";
@@ -430,7 +495,7 @@ static string? ValidateStudy(AiStudyRequest request, ModelManager models)
         return "Numărul de elemente trebuie să fie între 1 și 30.";
     }
 
-    var model = ModelCatalog.Find(request.ModelId);
+    var model = models.Find(request.ModelId);
     if (model is null || model.Role != AiModelRoles.Llm)
     {
         return "Modelul LLM nu este valid.";
@@ -466,7 +531,7 @@ static string? ValidateLesson(AiLessonRequest request, ModelManager models)
         return "Stilul nu este valid.";
     }
 
-    var model = ModelCatalog.Find(request.ModelId);
+    var model = models.Find(request.ModelId);
     if (model is null || model.Role != AiModelRoles.Llm)
     {
         return "Modelul LLM nu este valid.";

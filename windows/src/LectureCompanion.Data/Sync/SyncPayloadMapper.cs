@@ -162,6 +162,8 @@ public static class SyncPayloadMapper
                          ?? GetTimestamp(json, "held_at")
                          ?? existing?.RecordedAt
                          ?? 0;
+        var audioHash = GetString(json, "audio_sha256") ?? existing?.AudioSha256;
+        var sameAudio = string.Equals(audioHash, existing?.AudioSha256, StringComparison.OrdinalIgnoreCase);
         return new LectureEntity
         {
             Id = GetString(json, "id") ?? entityId,
@@ -173,11 +175,11 @@ public static class SyncPayloadMapper
             Interrupted = GetBool(json, "interrupted") ?? existing?.Interrupted ?? false,
             ArchivedAt = GetTimestamp(json, "archived_at") ?? existing?.ArchivedAt,
             Tags = TagsFromJson(json),
-            AudioSha256 = GetString(json, "audio_sha256") ?? existing?.AudioSha256,
+            AudioSha256 = audioHash,
             AudioSizeBytes = GetLong(json, "audio_size_bytes") ?? existing?.AudioSizeBytes,
             AudioMimeType = GetString(json, "audio_mime_type") ?? existing?.AudioMimeType,
             AudioFilename = GetString(json, "audio_filename") ?? existing?.AudioFilename,
-            PlaybackPath = existing?.PlaybackPath,
+            PlaybackPath = sameAudio ? existing?.PlaybackPath : null,
             CreatedAt = GetTimestamp(json, "created_at") ?? existing?.CreatedAt ?? 0,
             UpdatedAt = GetTimestamp(json, "updated_at") ?? 0,
             Rev = serverRev,

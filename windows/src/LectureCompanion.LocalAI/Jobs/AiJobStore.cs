@@ -1,5 +1,6 @@
 using System.Text.Json;
 using LectureCompanion.Core.Domain;
+using LectureCompanion.Core.Infrastructure;
 using Microsoft.Data.Sqlite;
 
 namespace LectureCompanion.LocalAI.Jobs;
@@ -39,6 +40,16 @@ public sealed class AiJobStore
     public AiJobStore(AiPaths paths)
     {
         _paths = paths;
+        if (OperatingSystem.IsLinux())
+        {
+            foreach (var suffix in new[] { "", "-wal", "-shm", "-journal" })
+                LinuxPrivateFiles.CheckStateFile(paths.JobsDatabase + suffix);
+            using var file = new FileStream(paths.JobsDatabase, new FileStreamOptions
+            {
+                Mode = FileMode.OpenOrCreate, Access = FileAccess.ReadWrite, Share = FileShare.ReadWrite,
+                UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite
+            });
+        }
         _connectionString = new SqliteConnectionStringBuilder
         {
             DataSource = paths.JobsDatabase,
@@ -50,12 +61,26 @@ public sealed class AiJobStore
         Initialize();
     }
 
-    public string Enqueue(string kind, string? modelId, string? lectureId, object input)
+    public string Enqueue(string kind, string? modelId, string? lectureId, object input) =>
+        EnqueueCore(UuidV7.NewId(), kind, modelId, lectureId, input, idempotent: false);
+
+    internal string EnqueueStudyGuide(string id, string modelId, string lectureId, StudyGuideJobInput input) =>
+        EnqueueCore(id, AiJobKinds.StudyGuide, modelId, lectureId, input, idempotent: true);
+
+    private string EnqueueCore(string id, string kind, string? modelId, string? lectureId, object input, bool idempotent)
     {
-        var id = UuidV7.NewId();
         var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         lock (_gate)
         {
+            var inputJson = JsonSerializer.Serialize(input, JsonOptions);
+            if (idempotent && Get(id) is { } existing)
+            {
+                if (existing.Kind == kind && existing.ModelId == modelId && existing.LectureId == lectureId &&
+                    existing.InputJson == inputJson)
+                    return id;
+                throw new InvalidOperationException("Identificatorul jobului este deja asociat altei cereri.");
+            }
+
             using var connection = Open();
             using var command = connection.CreateCommand();
             command.CommandText = """
@@ -71,7 +96,7 @@ public sealed class AiJobStore
             command.Parameters.AddWithValue("$kind", kind);
             command.Parameters.AddWithValue("$model", (object?)modelId ?? DBNull.Value);
             command.Parameters.AddWithValue("$lecture", (object?)lectureId ?? DBNull.Value);
-            command.Parameters.AddWithValue("$input", JsonSerializer.Serialize(input, JsonOptions));
+            command.Parameters.AddWithValue("$input", inputJson);
             command.Parameters.AddWithValue("$created", now);
             command.ExecuteNonQuery();
         }
@@ -166,10 +191,12 @@ public sealed class AiJobStore
                 select.Transaction = transaction;
                 select.CommandText = """
                     SELECT id FROM jobs
-                    WHERE state = 'queued' AND cancel_requested = 0
+                    WHERE state = 'queued' AND cancel_requested = 0 AND
+                        (kind <> $studyGuide OR json_extract(input_json, '$.remoteControlled') IS NOT 1 OR remote_permitted(id))
                     ORDER BY created_at
                     LIMIT 1;
                     """;
+                select.Parameters.AddWithValue("$studyGuide", AiJobKinds.StudyGuide);
                 id = select.ExecuteScalar() as string;
             }
 
@@ -252,6 +279,44 @@ public sealed class AiJobStore
             command.Parameters.AddWithValue("$now", Now());
             command.Parameters.AddWithValue("$id", id);
             command.ExecuteNonQuery();
+        }
+    }
+
+    internal bool CanContinueStudyGuide(string id)
+    {
+        lock (_gate)
+        {
+            using var connection = Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                SELECT 1 FROM jobs WHERE id = $id AND kind = $kind AND state = 'running'
+                    AND pause_requested = 0 AND cancel_requested = 0
+                    AND (json_extract(input_json, '$.remoteControlled') IS NOT 1 OR remote_permitted(id));
+                """;
+            command.Parameters.AddWithValue("$id", id);
+            command.Parameters.AddWithValue("$kind", AiJobKinds.StudyGuide);
+            return command.ExecuteScalar() is not null;
+        }
+    }
+
+    internal bool CompleteStudyGuide(string id, string resultJson)
+    {
+        lock (_gate)
+        {
+            using var connection = Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                UPDATE jobs SET state = 'completed', progress = 1, stage = 'ready_for_preview',
+                    result_json = $result, output_ref = $output, error = NULL, finished_at = $now, updated_at = $now
+                WHERE id = $id AND kind = $kind AND state = 'running' AND pause_requested = 0 AND cancel_requested = 0
+                    AND (json_extract(input_json, '$.remoteControlled') IS NOT 1 OR remote_permitted(id));
+                """;
+            command.Parameters.AddWithValue("$id", id);
+            command.Parameters.AddWithValue("$kind", AiJobKinds.StudyGuide);
+            command.Parameters.AddWithValue("$result", resultJson);
+            command.Parameters.AddWithValue("$output", $"study-guide:{id}");
+            command.Parameters.AddWithValue("$now", Now());
+            return command.ExecuteNonQuery() == 1;
         }
     }
 
@@ -368,8 +433,9 @@ public sealed class AiJobStore
                 UPDATE jobs SET state = 'queued', stage = 'queued', pause_requested = 0,
                     cancel_requested = 0, finished_at = NULL, error = NULL, progress = 0,
                     updated_at = $now
-                WHERE id = $id AND state = 'failed';
+                WHERE id = $id AND (state = 'failed' OR (state = 'cancelled' AND kind = $studyGuide));
                 """;
+            command.Parameters.AddWithValue("$studyGuide", AiJobKinds.StudyGuide);
             command.Parameters.AddWithValue("$now", Now());
             command.Parameters.AddWithValue("$id", id);
             return command.ExecuteNonQuery() == 1;
@@ -457,7 +523,46 @@ public sealed class AiJobStore
     {
         var connection = new SqliteConnection(_connectionString);
         connection.Open();
+        connection.CreateFunction<string, bool>("remote_permitted", HasRemotePermit);
         return connection;
+    }
+
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, long> _remotePermits = new();
+
+    internal static bool IsRemoteStudyGuide(JobRecord job) => job.Kind == AiJobKinds.StudyGuide &&
+        JsonSerializer.Deserialize<StudyGuideJobInput>(job.InputJson, JsonOptions)?.RemoteControlled == true;
+
+    internal bool HasRemotePermit(string id) => _remotePermits.TryGetValue(id, out var granted) &&
+        TimeProvider.System.GetElapsedTime(granted) < TimeSpan.FromSeconds(25);
+
+    internal bool SetRemotePermit(string id, bool allowed)
+    {
+        lock (_gate)
+        {
+            if (Get(id) is not { } job || !IsRemoteStudyGuide(job))
+                return false;
+            if (allowed && job.State is AiJobStates.Queued or AiJobStates.Running)
+                _remotePermits[id] = TimeProvider.System.GetTimestamp();
+            else
+                _remotePermits.TryRemove(id, out _);
+            return true;
+        }
+    }
+
+    internal void HoldRemote(string id)
+    {
+        lock (_gate)
+        {
+            using var connection = Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                UPDATE jobs SET state = 'queued', stage = 'awaiting_host_lease', updated_at = $now
+                WHERE id = $id AND state = 'running' AND pause_requested = 0 AND cancel_requested = 0;
+                """;
+            command.Parameters.AddWithValue("$id", id);
+            command.Parameters.AddWithValue("$now", Now());
+            command.ExecuteNonQuery();
+        }
     }
 
     private static JobRecord Map(SqliteDataReader reader)

@@ -672,6 +672,8 @@ public sealed class LectureCompanionDbContext(DbContextOptions<LectureCompanionD
             entity.Property(e => e.SourceSegmentIdsJson).HasColumnName("source_segment_ids_json");
             entity.Property(e => e.Embedding).HasColumnName("embedding");
             entity.Property(e => e.EmbeddingDim).HasColumnName("embedding_dim");
+            entity.Property(e => e.SemanticEmbedding).HasColumnName("semantic_embedding");
+            entity.Property(e => e.SemanticModelId).HasColumnName("semantic_model_id");
             entity.Property(e => e.CreatedAt).HasColumnName("created_at");
             entity.Property(e => e.UpdatedAt).HasColumnName("updated_at");
 

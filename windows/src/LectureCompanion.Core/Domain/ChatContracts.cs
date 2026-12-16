@@ -69,7 +69,8 @@ public sealed record AiChatRequest(
     string Language,
     string Mode,
     IReadOnlyList<AiChatContextChunk> Context,
-    IReadOnlyList<AiChatHistoryMessage> History);
+    IReadOnlyList<AiChatHistoryMessage> History,
+    AiExecutionOptions? Execution = null);
 
 /// <summary>
 /// One sentence or clause of the answer. Empty CitationIds means the text is an
@@ -105,7 +106,8 @@ public sealed record AiVoiceTranscribeRequest(
     string AudioPath,
     string ModelId,
     string? Language,
-    bool DeleteAfter);
+    bool DeleteAfter,
+    AiExecutionOptions? Execution = null);
 
 public sealed record AiVoiceTranscribeResult(
     string Text,

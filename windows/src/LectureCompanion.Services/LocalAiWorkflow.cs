@@ -26,7 +26,10 @@ public interface ILocalAiWorkflow
         string languageMode,
         string? language,
         string modelId,
-        CancellationToken ct = default);
+        CancellationToken ct = default,
+        string? vocabulary = null,
+        bool highAccuracy = false,
+        bool reduceRoomReverb = false);
     Task<AiRefreshResult> RefreshTranscriptionAsync(string transcriptId, CancellationToken ct = default);
     Task<AiStartedJob> StartLessonAsync(
         string lectureId,
@@ -78,7 +81,10 @@ public sealed class LocalAiWorkflow(
         string languageMode,
         string? language,
         string modelId,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        string? vocabulary = null,
+        bool highAccuracy = false,
+        bool reduceRoomReverb = false)
     {
         var detail = await library.GetLectureDetailAsync(lectureId, ct)
                      ?? throw new InvalidOperationException("Lecția nu există.");
@@ -96,7 +102,10 @@ public sealed class LocalAiWorkflow(
             languageMode,
             languageMode == "manual" ? language : null,
             lectureId,
-            detail.Lecture.Title);
+            detail.Lecture.Title,
+            Vocabulary: vocabulary,
+            HighAccuracy: highAccuracy,
+            ReduceRoomReverb: reduceRoomReverb);
         var started = await client.StartTranscriptionAsync(request, ct);
         var transcriptId = await transcripts.CreatePendingTranscriptAsync(
             lectureId,
@@ -121,11 +130,6 @@ public sealed class LocalAiWorkflow(
             return new AiRefreshResult("completed", info.Transcript.Error, info, null);
         }
 
-        if (info.Transcript.Status == "failed")
-        {
-            return new AiRefreshResult("failed", info.Transcript.Error, info, null);
-        }
-
         var job = await client.GetJobAsync(info.Transcript.JobId, ct);
         if (job is null)
         {
@@ -148,7 +152,10 @@ public sealed class LocalAiWorkflow(
                 return new AiRefreshResult("completed", imported?.Transcript.Error, imported, null);
             }
             case AiJobStates.Failed:
-                await transcripts.MarkTranscriptionFailedAsync(job.Id, job.Error ?? "Transcrierea a eșuat.", ct);
+                if (info.Transcript.Status != "failed" || info.Transcript.Error != job.Error)
+                {
+                    await transcripts.MarkTranscriptionFailedAsync(job.Id, job.Error ?? "Transcrierea a eșuat.", ct);
+                }
                 return new AiRefreshResult("failed", job.Error, await transcripts.GetTranscriptAsync(transcriptId, ct), null);
             case AiJobStates.Cancelled:
                 await transcripts.MarkTranscriptionFailedAsync(job.Id, "Transcrierea a fost anulată.", ct);

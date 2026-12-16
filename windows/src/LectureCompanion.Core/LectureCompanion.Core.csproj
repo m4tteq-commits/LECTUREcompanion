@@ -6,4 +6,9 @@
     <AssemblyName>LectureCompanion.Core</AssemblyName>
   </PropertyGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="../../../docs/ai-studio/schemas/AI_STUDIO_STUDY_GUIDE_V2.schema.json"
+                      LogicalName="LectureCompanion.Core.StudyGuideV2.schema.json" />
+  </ItemGroup>
+
 </Project>

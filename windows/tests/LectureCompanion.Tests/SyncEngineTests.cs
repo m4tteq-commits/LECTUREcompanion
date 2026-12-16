@@ -70,6 +70,31 @@ public sealed class SyncEngineTests : IDisposable
     }
 
     [Fact]
+    public async Task Changed_remote_audio_replaces_the_local_copy_after_verification()
+    {
+        var fixture = SeedAndroidLecture();
+        _h.Api.AddBlob(fixture.AudioSha, fixture.AudioBytes);
+        Assert.Equal(1, (await _h.Sync.SyncNowAsync(manual: true)).Downloaded);
+
+        var replacement = new byte[] { 1, 2, 3, 4 };
+        var sha = Convert.ToHexStringLower(SHA256.HashData(replacement));
+        var remote = JsonNode.Parse(_h.Api.Payload("lecture", fixture.LectureId)!)!.AsObject();
+        remote["audio_sha256"] = sha;
+        remote["audio_size_bytes"] = replacement.Length;
+        _h.Api.Seed("lecture", fixture.LectureId, remote.ToJsonString(), rev: 2);
+        _h.Api.AddBlob(sha, replacement);
+        var paths = await _h.Media.DownloadPathsAsync(fixture.LectureId);
+
+        _h.Api.WrongDownloadBytes = true;
+        Assert.Equal(0, (await _h.Sync.SyncNowAsync(manual: true)).Downloaded);
+        Assert.Equal(fixture.AudioSha, await ShaAsync(paths.TargetFile));
+
+        _h.Api.WrongDownloadBytes = false;
+        Assert.Equal(1, (await _h.Sync.SyncNowAsync(manual: true)).Downloaded);
+        Assert.Equal(sha, await ShaAsync(paths.TargetFile));
+    }
+
+    [Fact]
     public async Task Download_resumes_from_the_part_file_and_keeps_the_same_hash()
     {
         var fixture = SeedAndroidLecture();

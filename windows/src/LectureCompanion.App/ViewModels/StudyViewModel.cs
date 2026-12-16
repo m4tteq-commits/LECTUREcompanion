@@ -93,7 +93,8 @@ public partial class StudyViewModel(
     ITranscriptService transcripts,
     ILocalAiWorkflow aiWorkflow,
     ILocalAiClient aiClient,
-    ILocalAiEngineHost aiHost) : ObservableObject
+    ILocalAiEngineHost aiHost,
+    ISettingsService settings) : ObservableObject
 {
     private List<StudyFlashcardRow> _reviewQueue = [];
     private int _reviewIndex;
@@ -208,9 +209,11 @@ public partial class StudyViewModel(
         {
             await aiHost.EnsureRunningAsync(ct);
             var models = await aiClient.GetModelsAsync(ct);
+            var preferences = await settings.LoadAsync(ct);
             LlmModels.Clear();
             foreach (var model in models.Where(m => m.Installed && m.Role == AiModelRoles.Llm)
-                         .OrderBy(m => m.TotalSizeBytes))
+                         .OrderByDescending(m => m.Id == preferences.GenerationModelId)
+                         .ThenBy(m => m.TotalSizeBytes))
             {
                 LlmModels.Add(new AiModelOption(model.Id, model.DisplayName, model.Role));
             }

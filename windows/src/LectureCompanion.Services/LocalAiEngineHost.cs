@@ -1,13 +1,15 @@
 using System.Diagnostics;
-using System.Runtime.InteropServices;
+using System.Net.Http.Json;
 using System.Security.Cryptography;
-using System.Text;
+using System.Text.Json;
 using LectureCompanion.Core.Domain;
+using LectureCompanion.Core.Infrastructure;
 
 namespace LectureCompanion.Services;
 
 public interface ILocalAiEngineHost
 {
+    string BaseUrl { get; }
     Task<string> ResolveAiRootAsync(CancellationToken ct = default);
     Task<bool> IsRunningAsync(CancellationToken ct = default);
     Task EnsureRunningAsync(CancellationToken ct = default);
@@ -24,28 +26,80 @@ public sealed class LocalAiEngineHost(
     ISettingsService settings) : ILocalAiEngineHost, IDisposable
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
-    private readonly HttpClient _client = new() { Timeout = TimeSpan.FromSeconds(3) };
+    private readonly HttpClient _client = new(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false })
+    { Timeout = TimeSpan.FromSeconds(3) };
     private Process? _process;
-    private bool _startedByUs;
+    private string? _baseUrl;
+    private string? _processRoot;
+
+    public string BaseUrl => _baseUrl ?? throw new InvalidOperationException("Motorul AI local nu este pornit.");
 
     public async Task<string> ResolveAiRootAsync(CancellationToken ct = default)
     {
         var current = await settings.LoadAsync(ct);
         return string.IsNullOrWhiteSpace(current.AiRootDirectory)
-            ? Path.Combine(paths.RootDirectory, "LocalAI")
+            ? Path.GetFullPath(Environment.GetEnvironmentVariable("LC_AI_ROOT") ?? Path.Combine(paths.RootDirectory, "LocalAI"))
             : Path.GetFullPath(current.AiRootDirectory);
     }
 
     public async Task<bool> IsRunningAsync(CancellationToken ct = default)
     {
+        var root = await ResolveAiRootAsync(ct);
+        return await FindEngineAsync(root, ResolveEngineExecutable(), ct);
+    }
+
+    private static StringComparison PathComparison => OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
+    private async Task<bool> FindEngineAsync(string root, string exe, CancellationToken ct)
+    {
+        var endpoint = await ReadEndpointAsync(root, exe, ct);
+        if (endpoint is null) return false;
+
+        var url = $"http://127.0.0.1:{endpoint.Port}";
         try
         {
-            using var response = await _client.GetAsync($"{AiContract.DefaultBaseUrl}/v1/health", ct);
-            return response.IsSuccessStatusCode;
+            using var response = await _client.GetAsync($"{url}/v1/health", ct);
+            if (!response.IsSuccessStatusCode) return false;
+            var health = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+            if (health.ValueKind != JsonValueKind.Object || !health.TryGetProperty("status", out var status) ||
+                status.ValueKind != JsonValueKind.String || status.GetString() != "ok") return false;
+
+            _baseUrl = url;
+            return true;
         }
-        catch (Exception)
+        catch (Exception ex) when (ex is HttpRequestException or JsonException ||
+                                   ex is OperationCanceledException && !ct.IsCancellationRequested)
         {
             return false;
+        }
+    }
+
+    private sealed record Endpoint(int Port, int Pid, long StartedTicks);
+
+    private static async Task<Endpoint?> ReadEndpointAsync(string root, string exe, CancellationToken ct)
+    {
+        try
+        {
+            var endpointPath = Path.Combine(root, "engine-endpoint.json");
+            if (OperatingSystem.IsLinux())
+            {
+                if (!Directory.Exists(root)) return null;
+                LinuxPrivateFiles.EnsureStateDirectory(root);
+                LinuxPrivateFiles.CheckStateFile(endpointPath);
+            }
+
+            var content = await File.ReadAllTextAsync(endpointPath, ct);
+            var endpoint = JsonSerializer.Deserialize<Endpoint>(content, JsonSerializerOptions.Web);
+            if (endpoint is not { Port: > 0 and < 65536, Pid: > 0 }) return null;
+            using var process = Process.GetProcessById(endpoint.Pid);
+            return !process.HasExited && LocalAiProcessIdentity.StartToken(process) == endpoint.StartedTicks &&
+                string.Equals(LocalAiProcessIdentity.Executable(process), exe, PathComparison)
+                ? endpoint : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or
+                                   ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            return null;
         }
     }
 
@@ -54,22 +108,21 @@ public sealed class LocalAiEngineHost(
         await _gate.WaitAsync(ct);
         try
         {
-            if (await IsRunningAsync(ct))
+            var root = await ResolveAiRootAsync(ct);
+            var exe = ResolveEngineExecutable();
+            if (await FindEngineAsync(root, exe, ct))
             {
                 return;
             }
 
-            var existing = Process.GetProcessesByName("LectureCompanion.LocalAI");
-            if (existing.Length > 0)
+            if (_process is { HasExited: false } && string.Equals(_processRoot, root, PathComparison))
             {
-                // Another instance is starting; wait for its health endpoint.
-                if (await WaitForHealthAsync(TimeSpan.FromSeconds(20), ct))
+                if (await WaitForHealthAsync(root, exe, ct))
                 {
                     return;
                 }
             }
 
-            var exe = ResolveEngineExecutable();
             if (!File.Exists(exe))
             {
                 throw new FileNotFoundException(
@@ -77,10 +130,11 @@ public sealed class LocalAiEngineHost(
                     exe);
             }
 
-            var root = await ResolveAiRootAsync(ct);
-            Directory.CreateDirectory(root);
-            Directory.CreateDirectory(Path.Combine(root, "logs"));
+            await StopAsync(ct);
+            LinuxPrivateFiles.EnsureStateDirectory(root);
+            LinuxPrivateFiles.EnsureStateDirectory(Path.Combine(root, "logs"));
             var logPath = Path.Combine(root, "logs", "engine.log");
+            LinuxPrivateFiles.CheckStateFile(logPath);
             var psi = new ProcessStartInfo(exe)
             {
                 UseShellExecute = false,
@@ -92,7 +146,9 @@ public sealed class LocalAiEngineHost(
             psi.ArgumentList.Add("--root");
             psi.ArgumentList.Add(root);
             psi.ArgumentList.Add("--port");
-            psi.ArgumentList.Add(AiContract.DefaultPort.ToString());
+            psi.ArgumentList.Add("0");
+            if (OperatingSystem.IsWindows())
+                ApplyCudaEnvironment(psi, await settings.LoadAsync(ct));
 
             _process = new Process { StartInfo = psi, EnableRaisingEvents = true };
             _process.OutputDataReceived += (_, args) => AppendLog(logPath, args.Data);
@@ -100,9 +156,9 @@ public sealed class LocalAiEngineHost(
             _process.Start();
             _process.BeginOutputReadLine();
             _process.BeginErrorReadLine();
-            _startedByUs = true;
+            _processRoot = root;
 
-            if (!await WaitForHealthAsync(TimeSpan.FromSeconds(45), ct))
+            if (!await WaitForHealthAsync(root, exe, ct))
             {
                 var tail = ReadLogTail(logPath);
                 throw new InvalidOperationException(
@@ -116,19 +172,42 @@ public sealed class LocalAiEngineHost(
         }
     }
 
+    private static void ApplyCudaEnvironment(ProcessStartInfo startInfo, AppSettings current)
+    {
+        var directories = new List<string>();
+        if (!string.IsNullOrWhiteSpace(current.CudaToolkitDirectory))
+        {
+            var toolkit = Path.GetFullPath(current.CudaToolkitDirectory);
+            startInfo.Environment["CUDA_PATH"] = toolkit;
+            directories.Add(Path.Combine(toolkit, "bin"));
+        }
+
+        if (!string.IsNullOrWhiteSpace(current.WhisperCudaDirectory))
+        {
+            directories.Add(Path.GetFullPath(current.WhisperCudaDirectory));
+        }
+
+        if (directories.Count > 0)
+        {
+            startInfo.Environment.TryGetValue("PATH", out var inherited);
+            startInfo.Environment["PATH"] = string.Join(Path.PathSeparator, directories.Append(inherited));
+        }
+    }
+
     public async Task StopAsync(CancellationToken ct = default)
     {
-        if (!_startedByUs)
+        if (_process is not { } process || _processRoot is not { } root)
         {
             return;
         }
 
         try
         {
-            var key = await ReadKeyAsync(ct);
-            if (key is not null)
+            var endpoint = await ReadEndpointAsync(root, process.StartInfo.FileName, ct);
+            var key = endpoint?.Pid == process.Id ? await ReadKeyAsync(root, ct) : null;
+            if (key is not null && endpoint is not null)
             {
-                using var request = new HttpRequestMessage(HttpMethod.Post, $"{AiContract.DefaultBaseUrl}/v1/shutdown");
+                using var request = new HttpRequestMessage(HttpMethod.Post, $"http://127.0.0.1:{endpoint.Port}/v1/shutdown");
                 request.Headers.Add(AiContract.HeaderName, key);
                 using var response = await _client.SendAsync(request, ct);
             }
@@ -161,40 +240,40 @@ public sealed class LocalAiEngineHost(
         {
             _process?.Dispose();
             _process = null;
-            _startedByUs = false;
+            _processRoot = null;
+            _baseUrl = null;
         }
     }
 
-    public async Task<string?> ReadKeyAsync(CancellationToken ct = default)
-    {
-        var root = await ResolveAiRootAsync(ct);
-        var keyFile = Path.Combine(root, "engine.key");
-        if (!File.Exists(keyFile))
-        {
-            return null;
-        }
+    public async Task<string?> ReadKeyAsync(CancellationToken ct = default) =>
+        await ReadKeyAsync(await ResolveAiRootAsync(ct), ct);
 
+    private static Task<string?> ReadKeyAsync(string root, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
         try
         {
-            var blob = Convert.FromBase64String((await File.ReadAllTextAsync(keyFile, ct)).Trim());
-            return Encoding.UTF8.GetString(LocalAiDpapi.Unprotect(blob));
+            return Task.FromResult(LocalAiKeys.ForCurrentPlatform().Read(root));
         }
-        catch (Exception ex) when (ex is FormatException or CryptographicException or IOException)
+        catch (Exception ex) when (ex is FormatException or CryptographicException or IOException or UnauthorizedAccessException)
         {
-            return null;
+            return Task.FromResult<string?>(null);
         }
     }
 
-    private async Task<bool> WaitForHealthAsync(TimeSpan timeout, CancellationToken ct)
+    private async Task<bool> WaitForHealthAsync(string root, string exe, CancellationToken ct)
     {
-        var deadline = DateTimeOffset.UtcNow + timeout;
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(45);
+        var exitedDeadline = DateTimeOffset.UtcNow.AddSeconds(5);
         while (DateTimeOffset.UtcNow < deadline)
         {
             ct.ThrowIfCancellationRequested();
-            if (await IsRunningAsync(ct))
+            if (await FindEngineAsync(root, exe, ct))
             {
                 return true;
             }
+
+            if (_process is { HasExited: true } && DateTimeOffset.UtcNow >= exitedDeadline) return false;
 
             await Task.Delay(500, ct);
         }
@@ -204,10 +283,11 @@ public sealed class LocalAiEngineHost(
 
     private static string ResolveEngineExecutable()
     {
+        var name = OperatingSystem.IsWindows() ? "LectureCompanion.LocalAI.exe" : "LectureCompanion.LocalAI";
         var candidates = new[]
         {
-            Path.Combine(AppContext.BaseDirectory, "LocalAI", "LectureCompanion.LocalAI.exe"),
-            Path.Combine(AppContext.BaseDirectory, "LectureCompanion.LocalAI.exe"),
+            Path.Combine(AppContext.BaseDirectory, "LocalAI", name),
+            Path.Combine(AppContext.BaseDirectory, name),
         };
         return candidates.FirstOrDefault(File.Exists) ?? candidates[0];
     }
@@ -249,69 +329,4 @@ public sealed class LocalAiEngineHost(
         _gate.Dispose();
         _process?.Dispose();
     }
-}
-
-internal static class LocalAiDpapi
-{
-    public static byte[] Unprotect(byte[] data)
-    {
-        var input = new DataBlob(data);
-        var output = new DataBlob();
-        try
-        {
-            if (!CryptUnprotectData(ref input, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 0, ref output))
-            {
-                throw new CryptographicException(Marshal.GetLastWin32Error());
-            }
-
-            var result = new byte[output.Size];
-            Marshal.Copy(output.Data, result, 0, output.Size);
-            return result;
-        }
-        finally
-        {
-            input.Dispose();
-            if (output.Data != IntPtr.Zero)
-            {
-                LocalFree(output.Data);
-            }
-        }
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct DataBlob : IDisposable
-    {
-        public int Size;
-        public IntPtr Data;
-
-        public DataBlob(byte[] bytes)
-        {
-            Size = bytes.Length;
-            Data = Marshal.AllocHGlobal(bytes.Length);
-            Marshal.Copy(bytes, 0, Data, bytes.Length);
-        }
-
-        public void Dispose()
-        {
-            if (Data != IntPtr.Zero)
-            {
-                Marshal.FreeHGlobal(Data);
-                Data = IntPtr.Zero;
-                Size = 0;
-            }
-        }
-    }
-
-    [DllImport("crypt32.dll", SetLastError = true)]
-    private static extern bool CryptUnprotectData(
-        ref DataBlob dataIn,
-        IntPtr description,
-        IntPtr optionalEntropy,
-        IntPtr reserved,
-        IntPtr promptStruct,
-        int flags,
-        ref DataBlob dataOut);
-
-    [DllImport("kernel32.dll")]
-    private static extern IntPtr LocalFree(IntPtr memory);
 }

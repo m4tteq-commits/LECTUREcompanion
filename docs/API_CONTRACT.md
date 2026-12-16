@@ -675,3 +675,64 @@ POST /v1/jobs
 4. Validator automat (Python sau .NET) care verifică OpenAPI + exemplele.
 5. Test de contract care compară modelele C#/Kotlin cu schemele.
 6. Documentație generată din OpenAPI, fără duplicare manuală.
+
+
+## Anexă — Contractele interne AI Studio AS-03
+
+AS-03 adaugă contractele locale v2 în `LectureCompanion.Core`. Fluxul HTTP actual `/v1/jobs/lesson`, formatul salvat v1 și exportul v1 își păstrează contractele. Anexa descrie granițele interne pentru Windows.
+
+```mermaid
+flowchart LR
+    A["Snapshot aprobat al lecției"] --> B["Plan complet al ferestrelor"]
+    B --> C["Aliasuri și text pentru model"]
+    C --> D["JSON generat"]
+    D --> E["Parsare și JSON Schema v2"]
+    E --> F["DTO wire și normalizare"]
+    A --> F
+    B --> G["Registrul stării ferestrelor"]
+    G --> F
+    F --> H["Document canonic validat"]
+    H --> I["WinUI și renderer PDF"]
+    H --> J["Plic v2 cu hash-uri și registrul ferestrelor"]
+    J --> E
+```
+
+| Graniță | Contract | Date și reguli |
+| --- | --- | --- |
+| Surse aprobate → generator | `StudyGuideSourceSnapshot` și `StudyGuideGenerationPlan` | Fragmente imutabile, hash-uri de conținut și snapshot, locatoare tipizate, aliasuri și plan cu context între 1 și 8.192. Toate fragmentele selectate trebuie să apară în plan. |
+| Generator → model | `StudyGuideModelWindow` | Pentru fiecare fragment, modelul primește aliasul și textul. ID-urile reale, paginile, timestamp-urile și locatoarele rămân în snapshot. Cererea nu depinde de numele modelului. |
+| Model → validare | Schema wire Draft 2020-12 cu `schemaVersion=2` | O singură schemă editabilă, folosită ca resursă în Core. Parsarea, validarea schemei și validarea semantică au etape de eroare distincte. [Schema v2](ai-studio/schemas/AI_STUDIO_STUDY_GUIDE_V2.schema.json) |
+| Generare → publicare | `StudyGuideWindowOutcome` | Fiecare fereastră planificată are o stare. Rezultatul final cere cel puțin o fereastră procesată și admite o omisiune numai cu motiv explicit. O fereastră lipsă, eșuată, duplicată sau în așteptare blochează publicarea. Referințele factuale trebuie să provină din ferestre procesate. |
+| Validare → PDF/WinUI | `ValidatedStudyGuide.Document` | Capitole și blocuri tipizate, definiții, formule, tabele, grafuri și citări cu locatoare interne. Proveniența stabilește ce etichetă se afișează. Layout-ul și numerotarea vizuală aparțin rendererului. |
+| Validare → persistență | `StudyGuideContract.Serialize` și `ReadV2` | Plicul stochează versiunea 2, `promptVersion=study-guide-v2`, hash-urile snapshot-ului și planului, registrul ferestrelor și payload-ul wire validat. Citirea reconstruiește documentul în aceeași ordine numai cu snapshot-ul și planul original, prin aceeași validare. |
+
+Blocul canonic `StudyGuideNumberedList` este disponibil pentru evoluția documentului de domeniu. Versiunea wire v2 din pachet acceptă `bulletList` și reprezintă formulele inline prin `equation`. Extinderea discriminatorilor wire cere o decizie de versionare. „Din curs” cere cel puțin o sursă reală dintr-o fereastră procesată. Pasajele `uncertain` sunt „De verificat”. Sintezele, glosarul și alte câmpuri fără proveniență factuală wire sunt tratate ca „Explicație AI” în modelul canonic.
+
+AS-03 oferă codec-ul de persistență și contractele tipizate. Stocarea efectivă a snapshot-urilor, producerea rezultatelor de ferestre și conectarea generatorului la validare fac parte din etapele următoare. Rendererul și WinUI pot consuma documentul validat la integrarea lor.
+
+## Anexă — Joburile de generare AI Studio AS-05
+
+`StudyGuideWorkflow` fixează contextul AS-04 în profilul Windows, apoi trimite proiecția și ID-ul jobului către engine-ul local autentificat. Workerul verifică hash-urile snapshot-ului și ale planului și folosește tipul `study_guide_v2` în aceeași coadă SQLite. Formatul lecțiilor v1 rămâne disponibil prin ruta existentă.
+
+| Operațiune | Contract intern |
+| --- | --- |
+| Pornire | `POST /v2/jobs/study-guide` primește `StudyGuideJobRequest`. O cerere identică pentru același ID este idempotentă. Contextul trebuie să se încadreze în intervalul validat de până la 8.192 de tokeni. |
+| Progres, pause, cancel, resume, retry | Rutele existente `/v1/jobs/{id}` și subrutele jobului. `cancel_requested` și `pause_requested` indică o cerere în așteptare. Jobul păstrează ultimul checkpoint validat, inclusiv după anulare, și poate fi reîncercat. |
+| Rezultat | `GET /v1/jobs/{id}/result` livrează plicul v2 numai după starea `completed` cu etapa `ready_for_preview`. `StudyGuideWorkflow.ReadAsync` reconstruiește documentul canonic prin verificarea plicului față de snapshot-ul local original. |
+| Revizuire | `POST /v2/jobs/study-guide/{id}/chapters` cu `chapterId` creează un job separat. Referințele către părinte și către snapshot-ul inițial se păstrează. Rezultatul anterior rămâne disponibil. |
+
+Map selectează indicii unor pasaje și teme copiate din fragmente. Reduce redactează explicațiile pe unități mici și primește textul fixat integral al ferestrei. Citatele, definițiile și notațiile explicite sunt atașate de backend cu aliasurile lor. O fereastră eșuată blochează publicarea. Un artefact opțional nevalid poate fi omis cu avertisment, iar dovezile valide din fereastră rămân în document. Plicul include modelul, quantizarea, opțiunile, versiunile, metricele și trasabilitatea pe capitol. [Raportul AS-05](../reports/ai-studio/AS-05_AI_GENERATION_PIPELINE.md)
+
+
+## Anexă — Integrarea WinUI AS-07
+
+- `GET /v2/jobs/study-guide/{id}/coverage` folosește autentificarea loopback existentă. Răspunsul conține `windows` în ordinea planului fixat, cu `windowId`, `status` și motivul înregistrat, dacă există. Ferestrele fără rezultat în checkpoint sunt în așteptare. Progresul, starea jobului și acțiunile se citesc în continuare prin rutele v1.
+- `fullDetail=false` solicită redactare echilibrată. Omiterea opțiunii păstrează redactarea aprofundată și serializarea cererilor deja stocate. Exercițiile sunt dezactivate în profilul v2.
+- Versiunile editate sunt păstrate local în `ai-studio/drafts/<job-id>.json`. Încărcarea verifică legătura cu snapshot-ul original și revalidează documentul. Previzualizarea folosește rendererul de export și nu adaugă o intrare în istoricul PDF. Exportul final înregistrează versiunea editată, snapshot-ul și SHA-256.
+
+
+## Revizia academică AS-08R
+
+Un job v2 finalizat este disponibil pentru revizie. Validarea schemei și a acoperirii rămâne obligatorie. Evaluarea academică verifică separat afirmațiile atribuite surselor, calculele și dezacordurile detectabile deterministic. Rezultatele care cer interpretare apar ca `De verificat`.
+
+WinUI permite previzualizarea de revizie fără a înregistra un export. Exportul final cere acoperire integrală, absența constatărilor blocante și confirmarea umană asupra versiunii salvate. Confirmarea este locală, legată de SHA-256 al plicului v2 validat împreună cu hash-ul snapshot-ului și al planului. Editarea și aplicarea unui capitol regenerat invalidează confirmarea. Documentele vechi v2 intră în revizie la redeschidere; citirea și exportul v1 folosesc fluxul anterior.

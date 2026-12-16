@@ -14,7 +14,8 @@ public sealed record RagQuery(
     string? CourseId = null,
     IReadOnlyList<string>? SourceTypes = null,
     int Limit = 8,
-    double MinScore = 0.0);
+    double MinScore = 0.0,
+    bool RequireSemantic = false);
 
 public sealed record RagHit(
     string ChunkId,
@@ -68,11 +69,65 @@ public interface IRagService
 public sealed class RagIndexService(
     IDbContextFactory<LectureCompanionDbContext> factory,
     DocumentTextExtractor extractor,
-    Func<long>? clock = null) : IRagService
+    Func<long>? clock = null,
+    ILocalModelClient? localModels = null,
+    ISettingsService? settings = null) : IRagService
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly HashedTextEmbedder _embedder = new();
     private readonly Func<long> _clock = clock ?? (() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+    private readonly SemaphoreSlim _semanticGate = new(1, 1);
+
+    public async Task<int> IndexSemanticAsync(CancellationToken ct = default)
+    {
+        var modelId = settings is null ? null : (await settings.LoadAsync(ct)).EmbeddingModelId;
+        if (localModels is null || string.IsNullOrWhiteSpace(modelId))
+        {
+            throw new InvalidOperationException("Alege și salvează întâi un model de embeddings.");
+        }
+
+        await _semanticGate.WaitAsync(ct);
+        try
+        {
+            await IndexAllAsync(ct);
+            await using var db = await factory.CreateDbContextAsync(ct);
+            var written = 0;
+            while (true)
+            {
+                var batch = await db.RagChunks
+                    .Where(c => c.SemanticModelId != modelId || c.SemanticEmbedding == null)
+                    .OrderBy(c => c.Id)
+                    .Take(16)
+                    .ToListAsync(ct);
+                if (batch.Count == 0)
+                {
+                    return written;
+                }
+
+                var vectors = (await localModels.EmbedAsync(new AiEmbeddingRequest(modelId,
+                    batch.Select(c => LimitEmbeddingText(c.Text)).ToArray()), ct)).Vectors;
+                if (vectors.Count != batch.Count || vectors.Any(vector => vector.Length != vectors[0].Length))
+                {
+                    throw new InvalidOperationException("Modelul a returnat un lot incomplet sau vectori incompatibili.");
+                }
+
+                for (var i = 0; i < batch.Count; i++)
+                {
+                    batch[i].SemanticEmbedding = HashedTextEmbedder.Serialize(vectors[i]);
+                    batch[i].SemanticModelId = modelId;
+                }
+                await db.SaveChangesAsync(ct);
+                written += batch.Count;
+                db.ChangeTracker.Clear();
+            }
+        }
+        finally
+        {
+            _semanticGate.Release();
+        }
+    }
+
+    private static string LimitEmbeddingText(string text) => text.Length <= 6000 ? text : text[..6000];
 
     public async Task<RagRebuildResult> RebuildAsync(CancellationToken ct = default)
     {
@@ -646,7 +701,18 @@ public sealed class RagIndexService(
         return unique.Count;
     }
 
-    public async Task<IReadOnlyList<RagHit>> SearchAsync(RagQuery query, CancellationToken ct = default)
+    public Task<IReadOnlyList<RagHit>> SearchAsync(RagQuery query, CancellationToken ct = default) =>
+        SearchCoreAsync(query, null, null, ct);
+
+    internal Task<IReadOnlyList<RagHit>> SearchSelectedAsync(
+        RagQuery query, IReadOnlyList<string> documentIds, Func<RagHit, bool> matchesSnapshot, CancellationToken ct) =>
+        documentIds.Count == 0 ? Task.FromResult<IReadOnlyList<RagHit>>([]) :
+            SearchCoreAsync(query, documentIds, matchesSnapshot, ct);
+
+    internal static string StudyGuideDocumentId(string sourceType, string sourceId) => DocId(sourceType, sourceId);
+
+    private async Task<IReadOnlyList<RagHit>> SearchCoreAsync(
+        RagQuery query, IReadOnlyList<string>? documentIds, Func<RagHit, bool>? matchesSnapshot, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(query.Text))
         {
@@ -655,16 +721,48 @@ public sealed class RagIndexService(
 
         var limit = Math.Clamp(query.Limit, 1, 40);
         await using var db = await factory.CreateDbContextAsync(ct);
-        var candidates = await LoadCandidatesAsync(db, query, ct);
+        var candidates = await LoadCandidatesAsync(db, query, documentIds, ct);
+        string[]? eligibleChunks = null;
+        if (matchesSnapshot is not null)
+        {
+            candidates = candidates.Where(candidate => matchesSnapshot(ToHit(candidate))).ToList();
+            eligibleChunks = candidates.Select(candidate => candidate.ChunkId).ToArray();
+        }
         if (candidates.Count == 0)
         {
             return [];
         }
 
-        var ftsRanks = await QueryFtsRanksAsync(db, query, ct);
+        var ftsRanks = await QueryFtsRanksAsync(db, query, eligibleChunks, ct);
         var queryVector = _embedder.Embed(query.Text);
+        var modelId = settings is null ? null : (await settings.LoadAsync(ct)).EmbeddingModelId;
+        float[]? semanticQuery = null;
+        if (localModels is not null && !string.IsNullOrWhiteSpace(modelId) &&
+            candidates.Any(c => c.SemanticModelId == modelId && c.SemanticEmbedding is { Length: > 0 }))
+        {
+            try
+            {
+                var result = await localModels.EmbedAsync(new AiEmbeddingRequest(modelId, [LimitEmbeddingText(query.Text)]), ct);
+                semanticQuery = result.Vectors.Single();
+            }
+            catch (Exception ex) when (!query.RequireSemantic && ex is not OperationCanceledException)
+            {
+                // The keyword index and the deterministic vectors still work offline.
+            }
+        }
+
+        if (query.RequireSemantic && semanticQuery is null)
+        {
+            throw new InvalidOperationException("Indexează materialele cu modelul de embeddings selectat.");
+        }
+
+        double Similarity(Candidate candidate) =>
+            semanticQuery is not null && candidate.SemanticModelId == modelId
+                ? HashedTextEmbedder.Cosine(semanticQuery, HashedTextEmbedder.Deserialize(candidate.SemanticEmbedding))
+                : query.RequireSemantic ? 0 : HashedTextEmbedder.Cosine(queryVector, candidate.Vector());
+
         var vectorScores = candidates
-            .Select(c => (Candidate: c, Score: HashedTextEmbedder.Cosine(queryVector, c.Vector())))
+            .Select(c => (Candidate: c, Score: Similarity(c)))
             .Where(item => item.Score >= 0.10)
             .OrderByDescending(item => item.Score)
             .Take(200)
@@ -708,30 +806,22 @@ public sealed class RagIndexService(
             .Where(item => item.Score >= query.MinScore)
             .OrderByDescending(item => item.Score)
             .Take(limit)
-            .Select(item => new RagHit(
-                item.Candidate.ChunkId,
-                item.Candidate.DocumentId,
-                item.Candidate.SourceType,
-                item.Candidate.SourceId,
-                item.Candidate.LectureId,
-                item.Candidate.CourseId,
-                item.Candidate.Title,
-                item.Candidate.Section,
-                item.Candidate.StartMs,
-                item.Candidate.EndMs,
-                item.Candidate.Page,
-                item.Candidate.Text,
-                item.Candidate.Origin,
-                Math.Round(item.Score, 6),
+            .Select(item => ToHit(item.Candidate, Math.Round(item.Score, 6),
                 Math.Round(vectorScores.TryGetValue(item.Candidate.ChunkId, out var vector) ? vector.Score : 0, 6),
-                ftsRankMap.ContainsKey(item.Candidate.ChunkId),
-                DeserializeList(item.Candidate.SourceSegmentIdsJson)))
+                ftsRankMap.ContainsKey(item.Candidate.ChunkId)))
             .ToList();
     }
+
+    private static RagHit ToHit(Candidate candidate, double score = 0, double vectorScore = 0, bool ftsMatch = false) =>
+        new(candidate.ChunkId, candidate.DocumentId, candidate.SourceType, candidate.SourceId,
+            candidate.LectureId, candidate.CourseId, candidate.Title, candidate.Section, candidate.StartMs,
+            candidate.EndMs, candidate.Page, candidate.Text, candidate.Origin, score, vectorScore, ftsMatch,
+            DeserializeList(candidate.SourceSegmentIdsJson));
 
     private static async Task<List<Candidate>> LoadCandidatesAsync(
         LectureCompanionDbContext db,
         RagQuery query,
+        IReadOnlyList<string>? documentIds,
         CancellationToken ct)
     {
         var chunks = db.RagChunks.AsNoTracking();
@@ -754,6 +844,12 @@ public sealed class RagIndexService(
             joined = joined.Where(item => query.SourceTypes.Contains(item.document.SourceType));
         }
 
+        if (documentIds is not null)
+        {
+            joined = joined.Where(item => documentIds.Contains(item.document.Id))
+                .OrderBy(item => item.chunk.Id);
+        }
+
         return await joined
             .Take(20000)
             .Select(item => new Candidate(
@@ -771,13 +867,16 @@ public sealed class RagIndexService(
                 item.chunk.Text,
                 item.chunk.Origin,
                 item.chunk.SourceSegmentIdsJson,
-                item.chunk.Embedding))
+                item.chunk.Embedding,
+                item.chunk.SemanticEmbedding,
+                item.chunk.SemanticModelId))
             .ToListAsync(ct);
     }
 
     private static async Task<List<string>> QueryFtsRanksAsync(
         LectureCompanionDbContext db,
         RagQuery query,
+        IReadOnlyList<string>? eligibleChunks,
         CancellationToken ct)
     {
         var fts = SearchText.BuildFtsQuery(query.Text);
@@ -818,7 +917,15 @@ public sealed class RagIndexService(
             command.CommandText += $"AND d.source_type IN ({string.Join(", ", placeholders)}) ";
         }
 
-        command.CommandText += "ORDER BY bm25(rag_chunks_fts) LIMIT 200";
+        if (eligibleChunks is not null)
+        {
+            command.CommandText += "AND c.id IN (SELECT value FROM json_each($eligibleChunks)) ";
+            AddParameter(command, "$eligibleChunks", JsonSerializer.Serialize(eligibleChunks));
+        }
+
+        command.CommandText += eligibleChunks is null
+            ? "ORDER BY bm25(rag_chunks_fts) LIMIT 200"
+            : "ORDER BY bm25(rag_chunks_fts), c.id LIMIT 200";
         await db.Database.OpenConnectionAsync(ct);
         try
         {
@@ -845,7 +952,8 @@ public sealed class RagIndexService(
         var last = await db.RagDocuments.MaxAsync(d => (long?)d.UpdatedAt, ct);
         long bytes = 0;
         await using var command = db.Database.GetDbConnection().CreateCommand();
-        command.CommandText = "SELECT COALESCE(SUM(LENGTH(embedding) + LENGTH(text)), 0) FROM rag_chunks";
+        command.CommandText =
+            "SELECT COALESCE(SUM(LENGTH(embedding) + COALESCE(LENGTH(semantic_embedding), 0) + LENGTH(text)), 0) FROM rag_chunks";
         await db.Database.OpenConnectionAsync(ct);
         try
         {
@@ -928,7 +1036,9 @@ public sealed class RagIndexService(
         string Text,
         string Origin,
         string? SourceSegmentIdsJson,
-        byte[]? EmbeddingBytes)
+        byte[]? EmbeddingBytes,
+        byte[]? SemanticEmbedding,
+        string? SemanticModelId)
     {
         public float[] Vector() => HashedTextEmbedder.Deserialize(EmbeddingBytes);
     }

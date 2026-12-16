@@ -462,6 +462,8 @@ public sealed class RagChunkEntity
     public string? SourceSegmentIdsJson { get; set; }
     public byte[]? Embedding { get; set; }
     public int EmbeddingDim { get; set; }
+    public byte[]? SemanticEmbedding { get; set; }
+    public string? SemanticModelId { get; set; }
     public long CreatedAt { get; set; }
     public long UpdatedAt { get; set; }
 }

@@ -1,0 +1,382 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lecturecompanion.local/schemas/ai-studio-study-guide-v2.schema.json",
+  "title": "Lecture Companion AI Studio Study Guide v2 (LLM wire format)",
+  "description": "Structured Romanian study guide. Source aliases are resolved by the application; the model must never fabricate persistent IDs, pages or timestamps.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "title",
+    "language",
+    "executiveSummary",
+    "learningObjectives",
+    "chapters",
+    "keyPoints",
+    "definitions",
+    "formulas",
+    "examples",
+    "tables",
+    "diagrams",
+    "conclusions",
+    "glossary",
+    "uncertain"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 2 },
+    "title": { "$ref": "#/$defs/title" },
+    "language": { "const": "ro-RO" },
+    "executiveSummary": { "$ref": "#/$defs/textList" },
+    "learningObjectives": { "$ref": "#/$defs/textList" },
+    "chapters": {
+      "type": "array",
+      "maxItems": 30,
+      "items": { "$ref": "#/$defs/chapter" }
+    },
+    "keyPoints": {
+      "type": "array",
+      "maxItems": 80,
+      "items": { "$ref": "#/$defs/sourcedText" }
+    },
+    "definitions": {
+      "type": "array",
+      "maxItems": 80,
+      "items": { "$ref": "#/$defs/definition" }
+    },
+    "formulas": {
+      "type": "array",
+      "maxItems": 60,
+      "items": { "$ref": "#/$defs/formula" }
+    },
+    "examples": {
+      "type": "array",
+      "maxItems": 60,
+      "items": { "$ref": "#/$defs/example" }
+    },
+    "tables": {
+      "type": "array",
+      "maxItems": 30,
+      "items": { "$ref": "#/$defs/table" }
+    },
+    "diagrams": {
+      "type": "array",
+      "maxItems": 20,
+      "items": { "$ref": "#/$defs/diagram" }
+    },
+    "conclusions": { "$ref": "#/$defs/textList" },
+    "glossary": {
+      "type": "array",
+      "maxItems": 100,
+      "items": { "$ref": "#/$defs/glossaryEntry" }
+    },
+    "uncertain": {
+      "type": "array",
+      "maxItems": 80,
+      "items": { "$ref": "#/$defs/uncertainItem" }
+    }
+  },
+  "$defs": {
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 180
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 5000
+    },
+    "textList": {
+      "type": "array",
+      "maxItems": 40,
+      "items": { "$ref": "#/$defs/text" }
+    },
+    "sourceAlias": {
+      "type": "string",
+      "pattern": "^(S|P|N)[1-9][0-9]{0,3}$",
+      "maxLength": 6
+    },
+    "sourceAliases": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 12,
+      "items": { "$ref": "#/$defs/sourceAlias" }
+    },
+    "origin": {
+      "type": "string",
+      "enum": ["course", "ai"]
+    },
+    "sourcedText": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "origin", "sourceAliases"],
+      "properties": {
+        "text": { "$ref": "#/$defs/text" },
+        "origin": { "$ref": "#/$defs/origin" },
+        "sourceAliases": { "$ref": "#/$defs/sourceAliases" }
+      }
+    },
+    "definition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["term", "definition", "origin", "sourceAliases"],
+      "properties": {
+        "term": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "definition": { "$ref": "#/$defs/text" },
+        "origin": { "$ref": "#/$defs/origin" },
+        "sourceAliases": { "$ref": "#/$defs/sourceAliases" }
+      }
+    },
+    "variable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["symbol", "meaning"],
+      "properties": {
+        "symbol": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "meaning": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "unit": { "type": "string", "maxLength": 60 }
+      }
+    },
+    "formula": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "latex", "plainText", "variables", "origin", "sourceAliases"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "latex": { "type": "string", "minLength": 1, "maxLength": 800 },
+        "plainText": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "variables": {
+          "type": "array",
+          "maxItems": 20,
+          "items": { "$ref": "#/$defs/variable" }
+        },
+        "conditions": { "type": "string", "maxLength": 600 },
+        "origin": { "$ref": "#/$defs/origin" },
+        "sourceAliases": { "$ref": "#/$defs/sourceAliases" }
+      }
+    },
+    "example": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "explanation", "origin", "sourceAliases"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "context": { "type": "string", "maxLength": 1200 },
+        "steps": {
+          "type": "array",
+          "maxItems": 20,
+          "items": { "$ref": "#/$defs/text" }
+        },
+        "result": { "type": "string", "maxLength": 1200 },
+        "explanation": { "$ref": "#/$defs/text" },
+        "origin": { "$ref": "#/$defs/origin" },
+        "sourceAliases": { "$ref": "#/$defs/sourceAliases" }
+      }
+    },
+    "block": {
+      "oneOf": [
+        { "$ref": "#/$defs/paragraphBlock" },
+        { "$ref": "#/$defs/headingBlock" },
+        { "$ref": "#/$defs/bulletListBlock" },
+        { "$ref": "#/$defs/calloutBlock" },
+        { "$ref": "#/$defs/equationBlock" },
+        { "$ref": "#/$defs/tableRefBlock" },
+        { "$ref": "#/$defs/diagramRefBlock" }
+      ]
+    },
+    "chapter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "order", "blocks", "sourceAliases"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^chapter-[0-9]{2}$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "order": { "type": "integer", "minimum": 1, "maximum": 30 },
+        "intro": { "type": "string", "maxLength": 1200 },
+        "blocks": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 120,
+          "items": { "$ref": "#/$defs/block" }
+        },
+        "sourceAliases": { "$ref": "#/$defs/sourceAliases" }
+      }
+    },
+    "paragraphBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "text", "origin", "sourceAliases"],
+      "properties": {
+        "type": { "const": "paragraph" },
+        "text": { "$ref": "#/$defs/text" },
+        "origin": { "$ref": "#/$defs/origin" },
+        "sourceAliases": { "$ref": "#/$defs/sourceAliases" }
+      }
+    },
+    "headingBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "level", "text"],
+      "properties": {
+        "type": { "const": "heading" },
+        "level": { "type": "integer", "enum": [2, 3] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 180 }
+      }
+    },
+    "bulletListBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "items"],
+      "properties": {
+        "type": { "const": "bulletList" },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 30,
+          "items": { "$ref": "#/$defs/sourcedText" }
+        }
+      }
+    },
+    "calloutBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "kind", "text", "origin", "sourceAliases"],
+      "properties": {
+        "type": { "const": "callout" },
+        "kind": { "type": "string", "enum": ["important", "definition", "warning", "example"] },
+        "title": { "type": "string", "maxLength": 160 },
+        "text": { "$ref": "#/$defs/text" },
+        "origin": { "$ref": "#/$defs/origin" },
+        "sourceAliases": { "$ref": "#/$defs/sourceAliases" }
+      }
+    },
+    "equationBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "latex", "plainText", "variables", "origin", "sourceAliases"],
+      "properties": {
+        "type": { "const": "equation" },
+        "latex": { "type": "string", "minLength": 1, "maxLength": 800 },
+        "plainText": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "variables": {
+          "type": "array",
+          "maxItems": 20,
+          "items": { "$ref": "#/$defs/variable" }
+        },
+        "origin": { "$ref": "#/$defs/origin" },
+        "sourceAliases": { "$ref": "#/$defs/sourceAliases" }
+      }
+    },
+    "tableRefBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "tableId"],
+      "properties": {
+        "type": { "const": "tableRef" },
+        "tableId": { "type": "string", "pattern": "^table-[0-9]{2}$" }
+      }
+    },
+    "diagramRefBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "diagramId"],
+      "properties": {
+        "type": { "const": "diagramRef" },
+        "diagramId": { "type": "string", "pattern": "^diagram-[0-9]{2}$" }
+      }
+    },
+    "table": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "columns", "rows", "origin", "sourceAliases"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^table-[0-9]{2}$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "columns": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 8,
+          "items": { "type": "string", "minLength": 1, "maxLength": 100 }
+        },
+        "rows": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 40,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 8,
+            "items": { "type": "string", "maxLength": 500 }
+          }
+        },
+        "caption": { "type": "string", "maxLength": 500 },
+        "origin": { "$ref": "#/$defs/origin" },
+        "sourceAliases": { "$ref": "#/$defs/sourceAliases" }
+      }
+    },
+    "diagramNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "kind"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,23}$" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "kind": { "type": "string", "enum": ["process", "input", "output", "decision", "concept", "storage", "actor"] }
+      }
+    },
+    "diagramEdge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to"],
+      "properties": {
+        "from": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,23}$" },
+        "to": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,23}$" },
+        "label": { "type": "string", "maxLength": 80 }
+      }
+    },
+    "diagram": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "kind", "altText", "nodes", "edges", "origin", "sourceAliases"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^diagram-[0-9]{2}$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "kind": { "type": "string", "enum": ["flowchart", "process", "cycle", "concept_map", "sequence", "energy_flow", "block_diagram"] },
+        "altText": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "nodes": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 20,
+          "items": { "$ref": "#/$defs/diagramNode" }
+        },
+        "edges": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 30,
+          "items": { "$ref": "#/$defs/diagramEdge" }
+        },
+        "origin": { "$ref": "#/$defs/origin" },
+        "sourceAliases": { "$ref": "#/$defs/sourceAliases" }
+      }
+    },
+    "glossaryEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["term", "definition"],
+      "properties": {
+        "term": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "definition": { "$ref": "#/$defs/text" }
+      }
+    },
+    "uncertainItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "reason"],
+      "properties": {
+        "text": { "$ref": "#/$defs/text" },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "sourceAliases": { "$ref": "#/$defs/sourceAliases" }
+      }
+    }
+  }
+}

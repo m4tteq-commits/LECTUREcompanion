@@ -66,11 +66,13 @@ public sealed class WaveInMicrophoneCapture : IMicrophoneCapture
     {
         lock (_sync)
         {
+            ct.ThrowIfCancellationRequested();
             if (_recording && _path is not null)
             {
                 return Task.FromResult(_path);
             }
 
+            CleanupLocked(deleteFile: true);
             _path = Path.Combine(Path.GetTempPath(), "lc-mic-" + Guid.NewGuid().ToString("N") + ".wav");
             var format = new WaveFormat(SampleRate, 16, 1);
             _writer = new WaveFileWriter(_path, format);
@@ -135,7 +137,7 @@ public sealed class WaveInMicrophoneCapture : IMicrophoneCapture
         bool stop = false;
         lock (_sync)
         {
-            if (!_recording || _writer is null)
+            if (!ReferenceEquals(sender, _waveIn) || !_recording || _writer is null)
             {
                 return;
             }
@@ -174,7 +176,10 @@ public sealed class WaveInMicrophoneCapture : IMicrophoneCapture
     {
         lock (_sync)
         {
-            _recording = false;
+            if (ReferenceEquals(sender, _waveIn))
+            {
+                _recording = false;
+            }
         }
     }
 
@@ -265,18 +270,19 @@ public sealed class WaveInMicrophoneCapture : IMicrophoneCapture
             // Flushing can fail if the device disappeared.
         }
 
-        if (deleteFile && _path is not null)
+        var path = _path;
+        _path = null;
+        if (deleteFile && path is not null)
         {
             try
             {
-                File.Delete(_path);
+                File.Delete(path);
             }
             catch (Exception)
             {
                 // Best effort.
             }
 
-            _path = null;
         }
     }
 

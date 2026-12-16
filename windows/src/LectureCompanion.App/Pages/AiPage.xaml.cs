@@ -1,7 +1,10 @@
 using LectureCompanion.App.ViewModels;
+using LectureCompanion.Core.Domain;
+using LectureCompanion.Services;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Navigation;
 
 namespace LectureCompanion.App.Pages;
@@ -24,7 +27,7 @@ public sealed partial class AiPage : Page
         _timer.IsRepeating = true;
         _timer.Tick += async (_, _) =>
         {
-            if (_active && !_refreshing)
+            if (_active && !_refreshing && !_viewModel.IsBusy)
             {
                 _refreshing = true;
                 try
@@ -59,6 +62,85 @@ public sealed partial class AiPage : Page
     private async void Refresh_Click(object sender, RoutedEventArgs e) => await ViewModel.LoadAsync();
 
     private async void StartEngine_Click(object sender, RoutedEventArgs e) => await ViewModel.StartEngineAsync();
+
+    private async void SaveModelPreferences_Click(object sender, RoutedEventArgs e) =>
+        await ViewModel.SaveModelPreferencesAsync();
+
+    private async void RestartEngine_Click(object sender, RoutedEventArgs e) =>
+        await ViewModel.RestartEngineAsync();
+
+    private async void ImportModel_Click(object sender, RoutedEventArgs e)
+    {
+        var role = new ComboBox
+        {
+            Header = "Rolul modelului",
+            ItemsSource = new[]
+            {
+                "Transcriere Whisper (.bin)",
+                "Generare de text (.gguf)",
+                "Embeddings pentru căutare (.gguf)",
+                "Voce Piper (.onnx și .onnx.json)",
+            },
+            SelectedIndex = 0,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+        };
+        var name = new TextBox { Header = "Nume afișat (opțional)", MaxLength = 160 };
+        var panel = new StackPanel { Spacing = 12 };
+        panel.Children.Add(role);
+        panel.Children.Add(name);
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = "Importă model local",
+            Content = panel,
+            PrimaryButtonText = "Alege fișierul",
+            CloseButtonText = "Anulează",
+        };
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        {
+            return;
+        }
+
+        var selectedRole = role.SelectedIndex switch
+        {
+            0 => AiModelRoles.Asr,
+            2 => AiModelRoles.Embedding,
+            3 => AiModelRoles.Tts,
+            _ => AiModelRoles.Llm,
+        };
+        var extension = selectedRole switch
+        {
+            AiModelRoles.Asr => ".bin",
+            AiModelRoles.Tts => ".onnx",
+            _ => ".gguf",
+        };
+        var path = await FilePickerHelper.PickFileAsync(App.MainWindowInstance, [extension]);
+        if (path is not null)
+        {
+            await ViewModel.ImportAsync(new AiModelImportRequest(path, selectedRole, name.Text));
+        }
+    }
+
+    private async void IndexSemantic_Click(object sender, RoutedEventArgs e) => await ViewModel.IndexSemanticAsync();
+
+    private async void SearchSemantic_Click(object sender, RoutedEventArgs e) => await ViewModel.SearchSemanticAsync();
+
+    private async void SemanticQuery_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == Windows.System.VirtualKey.Enter)
+        {
+            e.Handled = true;
+            await ViewModel.SearchSemanticAsync();
+        }
+    }
+
+    private void SemanticHit_Click(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is RagHit { LectureId: { } lectureId } hit)
+        {
+            App.MainWindowInstance?.OpenLecture(lectureId, hit.StartMs);
+        }
+    }
 
     private async void Install_Click(object sender, RoutedEventArgs e)
     {
@@ -121,7 +203,9 @@ public sealed partial class AiPage : Page
         {
             XamlRoot = XamlRoot,
             Title = "Ștergi modelul?",
-            Content = $"„{row.DisplayName}” va fi șters de pe disc ({row.SizeText}). Poți să-l descarci din nou mai târziu.",
+            Content = row.IsImported
+                ? $"Copia importată a modelului „{row.DisplayName}” ({row.SizeText}) va fi eliminată din aplicație."
+                : $"„{row.DisplayName}” va fi șters de pe disc ({row.SizeText}). Poți să-l descarci din nou mai târziu.",
             PrimaryButtonText = "Șterge",
             CloseButtonText = "Anulează",
             DefaultButton = ContentDialogButton.Close,

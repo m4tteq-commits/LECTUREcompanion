@@ -22,7 +22,7 @@ public sealed class VoiceAsr(
             throw new InvalidOperationException("Fișierul audio nu există.");
         }
 
-        var model = ModelCatalog.Find(request.ModelId);
+        var model = models.Find(request.ModelId);
         if (model is null || model.Role != AiModelRoles.Asr)
         {
             throw new InvalidOperationException("Modelul ASR nu este valid.");
@@ -46,7 +46,8 @@ public sealed class VoiceAsr(
                     manual ? "manual" : "auto",
                     manual ? request.Language : null,
                     "voice",
-                    "Voice assistant"),
+                    "Voice assistant",
+                    request.Execution),
                 null,
                 (_, _) => Task.CompletedTask,
                 (_, _, _) => Task.CompletedTask,

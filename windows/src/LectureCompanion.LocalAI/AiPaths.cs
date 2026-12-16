@@ -1,3 +1,5 @@
+using LectureCompanion.Core.Infrastructure;
+
 namespace LectureCompanion.LocalAI;
 
 /// <summary>
@@ -8,6 +10,8 @@ public sealed class AiPaths
 {
     public AiPaths(string? rootOverride = null)
     {
+        if (OperatingSystem.IsLinux() && (string.IsNullOrWhiteSpace(rootOverride) || !Path.IsPathFullyQualified(rootOverride)))
+            throw new ArgumentException("LocalAI pe Linux necesită o cale de stare absolută prin --root sau LC_AI_ROOT.", nameof(rootOverride));
         Root = Path.GetFullPath(rootOverride ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "LectureCompanion",
@@ -24,11 +28,11 @@ public sealed class AiPaths
 
     public void EnsureDirectories()
     {
-        Directory.CreateDirectory(Root);
-        Directory.CreateDirectory(ModelsDirectory);
-        Directory.CreateDirectory(CacheDirectory);
-        Directory.CreateDirectory(LogsDirectory);
-        Directory.CreateDirectory(TempDirectory);
+        LinuxPrivateFiles.EnsureStateDirectory(Root);
+        LinuxPrivateFiles.EnsureStateDirectory(ModelsDirectory);
+        LinuxPrivateFiles.EnsureStateDirectory(CacheDirectory);
+        LinuxPrivateFiles.EnsureStateDirectory(LogsDirectory);
+        LinuxPrivateFiles.EnsureStateDirectory(TempDirectory);
     }
 
     public string ModelDirectory(string modelId) =>
@@ -41,7 +45,8 @@ public sealed class AiPaths
     {
         var full = Path.GetFullPath(path);
         var root = Path.GetFullPath(ModelsDirectory) + Path.DirectorySeparatorChar;
-        return full.StartsWith(root, StringComparison.OrdinalIgnoreCase);
+        return OperatingSystem.IsLinux() ? LinuxPrivateFiles.IsWithinDirectory(ModelsDirectory, full) :
+            full.StartsWith(root, StringComparison.OrdinalIgnoreCase);
     }
 
     private static string SanitizeId(string value)

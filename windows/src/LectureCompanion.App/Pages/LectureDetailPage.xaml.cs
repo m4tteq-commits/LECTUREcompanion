@@ -72,6 +72,12 @@ public sealed partial class LectureDetailPage : Page
 
     private LectureDetailViewModel ViewModel => (LectureDetailViewModel)DataContext;
 
+    private void OpenStudio_Click(object sender, RoutedEventArgs e)
+    {
+        if (!string.IsNullOrWhiteSpace(ViewModel.LectureId))
+            App.MainWindowInstance?.OpenStudyGuide(ViewModel.LectureId);
+    }
+
     protected override async void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
@@ -754,6 +760,17 @@ public sealed partial class LectureDetailPage : Page
             var panel = new StackPanel { Spacing = 10 };
             panel.Children.Add(languageBox);
             panel.Children.Add(modelBox);
+            var vocabulary = new TextBox
+            {
+                Header = "Vocabularul cursului (opțional)",
+                PlaceholderText = "Nume și termeni separați prin virgule",
+                MaxLength = AiContract.MaxAsrVocabularyLength,
+            };
+            panel.Children.Add(vocabulary);
+            var accuracy = new CheckBox { Content = "Decodare mai atentă, cu timp de procesare mai mare", IsChecked = true };
+            panel.Children.Add(accuracy);
+            var reverberation = new CheckBox { Content = "Sală mare sau cu ecou" };
+            panel.Children.Add(reverberation);
             panel.Children.Add(new TextBlock
             {
                 Text = "Transcrierea rulează local, pe segmente, cu checkpoint. Poți închide pagina; jobul continuă și poate fi reluat.",
@@ -764,7 +781,7 @@ public sealed partial class LectureDetailPage : Page
             {
                 XamlRoot = XamlRoot,
                 Title = "Transcrie audio local",
-                Content = panel,
+                Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
                 PrimaryButtonText = "Pornește",
                 CloseButtonText = "Anulează",
                 DefaultButton = ContentDialogButton.Primary,
@@ -779,7 +796,10 @@ public sealed partial class LectureDetailPage : Page
             await ViewModel.StartTranscriptionAsync(
                 languageTag == "auto" ? "auto" : "manual",
                 languageTag == "auto" ? null : languageTag,
-                model.Id);
+                model.Id,
+                vocabulary.Text.Trim(),
+                accuracy.IsChecked == true,
+                reverberation.IsChecked == true);
             DetailTabs.SelectedIndex = 3;
             RenderAiState();
         }
@@ -789,8 +809,17 @@ public sealed partial class LectureDetailPage : Page
         }
     }
 
-    private async void GenerateLesson_Click(object sender, RoutedEventArgs e)
+    private async void GenerateLesson_Click(object sender, RoutedEventArgs e) => await GenerateLessonAsync(forPdf: false);
+
+    private async void GeneratePdfLesson_Click(object sender, RoutedEventArgs e) => await GenerateLessonAsync(forPdf: true);
+
+    private async Task GenerateLessonAsync(bool forPdf)
     {
+        if (ViewModel.IsGeneratingLesson)
+        {
+            return;
+        }
+
         try
         {
             if (!await ViewModel.LoadAiOptionsAsync() || ViewModel.LlmModels.Count == 0)
@@ -830,7 +859,7 @@ public sealed partial class LectureDetailPage : Page
                 styleBox.Items.Add(new ComboBoxItem { Content = option.Label, Tag = option.Tag });
             }
 
-            styleBox.SelectedIndex = 0;
+            styleBox.SelectedIndex = forPdf ? 1 : 0;
             var modelBox = new ComboBox
             {
                 Header = "Model LLM",
@@ -852,7 +881,7 @@ public sealed partial class LectureDetailPage : Page
             var dialog = new ContentDialog
             {
                 XamlRoot = XamlRoot,
-                Title = "Generează lecția local",
+                Title = forPdf ? "Pregătește lecția pentru PDF" : "Generează lecția local",
                 Content = panel,
                 PrimaryButtonText = "Generează",
                 CloseButtonText = "Anulează",
@@ -867,7 +896,10 @@ public sealed partial class LectureDetailPage : Page
             var style = (styleBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "lecture_notes";
             var model = (AiModelOption)modelBox.SelectedItem;
             await ViewModel.StartLessonAsync(level, style, model.Id);
-            DetailTabs.SelectedIndex = 4;
+            if (!forPdf)
+            {
+                DetailTabs.SelectedIndex = 4;
+            }
             RenderAiState();
         }
         catch (Exception ex)
@@ -1147,7 +1179,7 @@ public sealed partial class LectureDetailPage : Page
     {
         if (PdfTemplateBox.SelectedIndex < 0)
         {
-            PdfTemplateBox.SelectedIndex = 0;
+            PdfTemplateBox.SelectedIndex = 1;
         }
 
         if (string.IsNullOrWhiteSpace(PdfCoverTitleBox.Text))
@@ -1267,8 +1299,10 @@ public sealed partial class LectureDetailPage : Page
             PdfSections.Units,
             PdfSections.Examples,
             PdfSections.AiExamples,
+            PdfSections.Glossary,
             PdfSections.Conclusions,
             PdfSections.Review,
+            PdfSections.Uncertain,
         };
         var checks = new List<(string Key, CheckBox Box)>();
         var panel = new StackPanel { Spacing = 4 };

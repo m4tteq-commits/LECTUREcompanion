@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using LectureCompanion.Core.Domain;
+using LectureCompanion.Core.Domain.StudyGuide;
 using LectureCompanion.LocalAI.Hardware;
 using LectureCompanion.LocalAI.Models;
 
@@ -59,7 +60,7 @@ public sealed class LessonGenerator(
         }
 
         ValidateRequest(request);
-        var model = ModelCatalog.Find(request.ModelId)
+        var model = models.Find(request.ModelId)
                     ?? throw new InvalidOperationException($"Modelul '{request.ModelId}' nu este în catalog.");
         if (model.Role != AiModelRoles.Llm)
         {
@@ -69,9 +70,7 @@ public sealed class LessonGenerator(
         var modelPath = models.ResolvePrimaryPath(request.ModelId);
         var hardware = new HardwareDetector().Detect();
         var warnings = new List<string>();
-        var gpuLayers = hardware.CudaRuntimePresent
-            ? LlamaRunner.SuggestedGpuLayers(request.ModelId, hardware.VramFreeBytes)
-            : 0;
+        var gpuLayers = LlamaRunner.SelectGpuLayers(request.ModelId, hardware, request.Execution);
         if (!hardware.CudaRuntimePresent)
         {
             warnings.Add("Runtime CUDA absent; modelul LLM rulează pe CPU.");
@@ -94,9 +93,9 @@ public sealed class LessonGenerator(
                 gpuLayers,
                 contextSize,
                 HardwareDetector.RecommendedCpuThreads(),
-                ct);
+                ct, request.Execution);
             loadTimer.Stop();
-            var runtime = "CPU";
+            var runtime = load.GpuLayersUsed > 0 ? $"CUDA ({load.GpuLayersUsed} straturi GPU)" : "CPU";
             if (load.CpuFallback && gpuLayers > 0 && hardware.CudaRuntimePresent)
             {
                 warnings.Add("GPU indisponibil sau VRAM insuficientă; LLM-ul a rulat pe CPU.");
@@ -106,11 +105,6 @@ public sealed class LessonGenerator(
             {
                 var section = await RunSectionAsync(request, budget, maxOutput, metrics, progress, ct);
                 var sectionUsage = monitor.Stop();
-                runtime = RuntimeLabel(sectionUsage, gpuLayers);
-                if (gpuLayers > 0 && sectionUsage.PeakVramBytes is null)
-                {
-                    warnings.Add("Backend-ul CUDA nu a fost folosit; modelul a rulat pe CPU.");
-                }
                 return new AiLessonResult(
                     request.ModelId,
                     LessonPrompt.Version,
@@ -135,7 +129,7 @@ public sealed class LessonGenerator(
 
             var aliases = BuildAliases(request.Segments);
             var allSegments = request.Segments
-                .Select((s, i) => new PromptSegment(aliases[i], s.StartMs, s.EndMs, s.Text.Trim()))
+                .Select((s, i) => new PromptSegment(aliases[i], s.StartMs, s.EndMs, s.Text.Trim(), s.Uncertain))
                 .ToList();
             var documentPrompt = LessonPrompt.BuildDocumentPrompt(request, allSegments, maxOutput);
             var passes = 1;
@@ -165,11 +159,6 @@ public sealed class LessonGenerator(
             var document = Normalize(wire, request, aliases, warnings, out var removed);
             await progress(0.98, "llm_validating", ct);
             var usage = monitor.Stop();
-            runtime = RuntimeLabel(usage, gpuLayers);
-            if (gpuLayers > 0 && usage.PeakVramBytes is null)
-            {
-                warnings.Add("Backend-ul CUDA nu a fost folosit; modelul a rulat pe CPU.");
-            }
             return new AiLessonResult(
                 request.ModelId,
                 LessonPrompt.Version,
@@ -193,6 +182,70 @@ public sealed class LessonGenerator(
         {
             monitor.Dispose();
             runner.Unload();
+        }
+    }
+
+    internal async Task<StudyGuideJobResult> RunStudyGuideAsync(StudyGuideJobRequest request, StudyGuideCheckpoint? checkpoint,
+        StudyGuidePipeline.Revision? revision, Func<StudyGuideCheckpoint, CancellationToken, Task> save,
+        Func<double, string, CancellationToken, Task> progress, CancellationToken ct)
+    {
+        var (_, plan) = request.Verify();
+        var model = RequireStudyGuideModel(request.ModelId, models);
+        var path = models.ResolvePrimaryPath(request.ModelId);
+        using var monitor = new ResourceMonitor();
+        var timer = Stopwatch.StartNew();
+        monitor.Start();
+        try
+        {
+            await progress(0.01, "validating_sources", ct);
+            var hardware = new HardwareDetector().Detect();
+            var layers = LlamaRunner.SelectGpuLayers(model.Id, hardware, request.Execution);
+            var context = Math.Min(plan.ContextTokens, LlamaRunner.SuggestedContextSize(model.Id));
+            var load = await runner.LoadAsync(model.Id, path, layers, context,
+                HardwareDetector.RecommendedCpuThreads(), ct, request.Execution);
+            var pipeline = new StudyGuidePipeline(new NativeStudyGuideSession(runner, load.ContextSize));
+            var result = revision is null
+                ? await pipeline.RunAsync(request, checkpoint, save, progress, ct)
+                : await pipeline.RegenerateAsync(request, revision.ParentJobId, revision.ChapterId,
+                    revision.ParentCheckpoint, checkpoint, save, progress, ct);
+            var usage = monitor.Stop();
+            return result with
+            {
+                Quantization = model.Quantization,
+                Runtime = load.GpuLayersUsed > 0 ? $"CUDA ({load.GpuLayersUsed} GPU layers)" : "CPU",
+                Warnings = load.Note is { } note ? result.Warnings.Add(note) : result.Warnings,
+                Metrics = result.Metrics with
+                {
+                    WallMs = timer.ElapsedMilliseconds, LoadMs = load.LoadMs,
+                    PeakRamBytes = usage.PeakRamBytes, PeakVramBytes = usage.PeakVramBytes
+                }
+            };
+        }
+        finally
+        {
+            runner.Unload();
+        }
+    }
+
+    internal static CatalogModel RequireStudyGuideModel(string modelId, ModelManager models)
+    {
+        var model = ModelCatalog.Find(modelId);
+        if (model is null || model.Role != AiModelRoles.Llm || !models.IsInstalled(model.Id))
+            throw new InvalidDataException("Alege un model LLM din catalogul stabil, instalat local.");
+        return model;
+    }
+
+    private sealed class NativeStudyGuideSession(LlamaRunner runner, int contextTokens) : IStudyGuideModel
+    {
+        public async Task<StudyGuideModelReply> CompleteAsync(StudyGuideModelRequest request, CancellationToken ct)
+        {
+            ct.ThrowIfCancellationRequested();
+            var prompt = runner.FormatChatPrompt(request.System, request.User);
+            var tokens = await runner.CountPromptTokensAsync(prompt, ct);
+            if (tokens + request.MaxOutputTokens + 64 > contextTokens)
+                throw new StudyGuideBudgetException();
+            var result = await runner.GenerateStudyGuideAsync(prompt, request.MaxOutputTokens, ct, request.Grammar);
+            return new(result.Text, result.GenerationMs, result.FirstTokenMs, result.TokensApprox);
         }
     }
 
@@ -251,11 +304,15 @@ public sealed class LessonGenerator(
         }
 
         var mergedWire = MergeExtractions(partials, warnings);
+        var evidence = Normalize(mergedWire, request, aliases, [], out _);
         await progress(0.86, "llm_synthesis", ct);
-        var compact = JsonSerializer.Serialize(mergedWire, JsonOptions);
+        var compact = JsonSerializer.Serialize(new
+        {
+            evidence.Chapters, evidence.KeyPoints, evidence.Definitions, evidence.Formulas, evidence.Examples,
+        }, JsonOptions);
         if (EstimateTokens(compact) > Math.Max(1200, budget - 1200))
         {
-            compact = CompactForSynthesis(mergedWire);
+            compact = CompactForSynthesis(evidence);
         }
 
         var synthesisPrompt = LessonPrompt.BuildSynthesisPrompt(request, compact, maxOutput);
@@ -280,13 +337,13 @@ public sealed class LessonGenerator(
             catch (Exception ex)
             {
                 warnings.Add($"Sinteza finală a eșuat; s-au folosit datele extrase. {ex.Message}");
-                DeriveSynthesis(mergedWire, request);
+                DeriveSynthesis(mergedWire, evidence);
             }
         }
         else
         {
             warnings.Add("Transcrierea este prea lungă pentru o sinteză finală în context; sinteza a fost derivată din extras.");
-            DeriveSynthesis(mergedWire, request);
+            DeriveSynthesis(mergedWire, evidence);
         }
 
         return mergedWire;
@@ -308,7 +365,7 @@ public sealed class LessonGenerator(
 
         var aliases = BuildAliases(request.Segments);
         var allSegments = request.Segments
-            .Select((s, i) => new PromptSegment(aliases[i], s.StartMs, s.EndMs, s.Text.Trim()))
+            .Select((s, i) => new PromptSegment(aliases[i], s.StartMs, s.EndMs, s.Text.Trim(), s.Uncertain))
             .ToList();
         var prompt = LessonPrompt.BuildSectionPrompt(request, key, allSegments, maxOutput);
         if (EstimateTokens(prompt) > budget)
@@ -377,7 +434,7 @@ public sealed class LessonGenerator(
         Metrics metrics,
         CancellationToken ct)
     {
-        var prompt = $"<|im_start|>system\n{system}<|im_end|>\n<|im_start|>user\n{user}<|im_end|>\n<|im_start|>assistant\n";
+        var prompt = runner.FormatChatPrompt(system, user);
         var result = await runner.GenerateAsync(prompt, maxTokens, ct, JsonGrammar.Gbnf, JsonGrammar.Root);
         metrics.Add(result);
         return result.Text;
@@ -522,6 +579,12 @@ public sealed class LessonGenerator(
             var result = new List<string>();
             foreach (var reference in refs ?? [])
             {
+                if (string.IsNullOrWhiteSpace(reference))
+                {
+                    removed++;
+                    continue;
+                }
+
                 if (aliasMap.TryGetValue(reference.Trim(), out var actual))
                 {
                     if (segmentsById.ContainsKey(actual) && !result.Contains(actual, StringComparer.Ordinal))
@@ -555,6 +618,18 @@ public sealed class LessonGenerator(
                 "Transcriere ASR cu încredere redusă; verifică textul înainte de a-l folosi."));
         }
 
+        bool HasEvidence(IReadOnlyList<string> refs, string proposedText)
+        {
+            if (refs.Any(id => !segmentsById[id].Uncertain))
+            {
+                return true;
+            }
+
+            uncertain.Add(new AiUncertainItem(Truncate(Clean(proposedText), 800),
+                refs.Count == 0 ? "Nu s-a identificat o sursă în transcriere." : "Sursele provin din pasaje ASR cu încredere redusă."));
+            return false;
+        }
+
         var chapters = new List<AiLessonChapter>();
         foreach (var chapter in wire.Chapters ?? [])
         {
@@ -566,26 +641,15 @@ public sealed class LessonGenerator(
 
             // Timestamps are never taken from the model: they are derived from
             // the referenced transcript segments so the player seek is exact.
-            long start = 0;
-            long end = 0;
-            if (refs.Count > 0)
+            if (!HasEvidence(refs, $"{chapter.Title} {chapter.ContentMd}"))
             {
-                var referenced = refs.Select(r => segmentsById[r]).ToList();
-                start = referenced.Min(s => s.StartMs);
-                end = referenced.Max(s => s.EndMs);
-            }
-
-            if (refs.Count == 0)
-            {
-                uncertain.Add(new AiUncertainItem(
-                    $"Capitolul „{Clean(chapter.Title ?? "Fără titlu")}” nu are un segment sursă identificat.",
-                    "Capitol fără referință în transcriere."));
+                continue;
             }
 
             chapters.Add(new AiLessonChapter(
                 Clean(chapter.Title ?? "Capitol"),
-                start,
-                end,
+                refs.Min(id => segmentsById[id].StartMs),
+                refs.Max(id => segmentsById[id].EndMs),
                 chapter.ContentMd?.Trim() ?? string.Empty,
                 refs));
         }
@@ -599,12 +663,10 @@ public sealed class LessonGenerator(
             }
 
             var refs = MapRefs(point.SourceSegmentIds);
-            if (refs.Count == 0)
+            if (HasEvidence(refs, point.Text))
             {
-                uncertain.Add(new AiUncertainItem(Clean(point.Text), "Idee fără segment sursă identificat."));
+                keyPoints.Add(new AiSourcedText(Clean(point.Text), refs, "course"));
             }
-
-            keyPoints.Add(new AiSourcedText(Clean(point.Text), refs, "course"));
         }
 
         var definitions = (wire.Definitions ?? [])
@@ -613,6 +675,7 @@ public sealed class LessonGenerator(
                 Clean(d.Term!),
                 Clean(d.Definition!),
                 MapRefs(d.SourceSegmentIds)))
+            .Where(item => HasEvidence(item.SourceSegmentIds, $"{item.Term} – {item.Definition}"))
             .ToList();
         var formulas = (wire.Formulas ?? [])
             .Where(f => !string.IsNullOrWhiteSpace(f.Expression))
@@ -620,6 +683,7 @@ public sealed class LessonGenerator(
                 Clean(f.Expression!),
                 (f.Variables ?? []).Select(Clean).Where(v => v.Length > 0).ToList(),
                 MapRefs(f.SourceSegmentIds)))
+            .Where(item => HasEvidence(item.SourceSegmentIds, item.Expression))
             .ToList();
         var examples = new List<AiSourcedText>();
         var aiExamples = new List<AiSourcedText>();
@@ -636,7 +700,11 @@ public sealed class LessonGenerator(
             }
             else
             {
-                examples.Add(new AiSourcedText(Clean(example.Text), MapRefs(example.SourceSegmentIds), "course"));
+                var refs = MapRefs(example.SourceSegmentIds);
+                if (HasEvidence(refs, example.Text))
+                {
+                    examples.Add(new AiSourcedText(Clean(example.Text), refs, "course"));
+                }
             }
         }
 
@@ -800,56 +868,47 @@ public sealed class LessonGenerator(
         return result;
     }
 
-    private static string CompactForSynthesis(LessonWire wire)
+    private static string CompactForSynthesis(AiLessonDocument evidence)
     {
-        var compact = new LessonWire
+        var compact = new
         {
-            Chapters = (wire.Chapters ?? []).Take(12).Select(c => new ChapterWire
+            Chapters = evidence.Chapters.Select(c => new
             {
-                Title = c.Title,
-                StartMs = c.StartMs,
-                EndMs = c.EndMs,
-                ContentMd = Truncate(c.ContentMd ?? string.Empty, 350),
-                SourceSegmentIds = c.SourceSegmentIds,
+                c.Title,
+                ContentMd = Truncate(c.ContentMd, 350),
             }).ToList(),
-            KeyPoints = (wire.KeyPoints ?? []).Take(20).Select(p => new SourcedWire
-            {
-                Text = p.Text,
-                SourceSegmentIds = p.SourceSegmentIds,
-                Origin = p.Origin,
-            }).ToList(),
-            Definitions = (wire.Definitions ?? []).Take(15).ToList(),
-            Formulas = (wire.Formulas ?? []).Take(10).ToList(),
-            Uncertain = (wire.Uncertain ?? []).Take(10).ToList(),
+            KeyPoints = evidence.KeyPoints.Select(p => p.Text),
+            Definitions = evidence.Definitions.Select(d => new { d.Term, d.Definition }),
+            Formulas = evidence.Formulas.Select(f => new { f.Expression, f.Variables }),
         };
         return JsonSerializer.Serialize(compact, JsonOptions);
     }
 
-    private static void DeriveSynthesis(LessonWire wire, AiLessonRequest request)
+    private static void DeriveSynthesis(LessonWire wire, AiLessonDocument evidence)
     {
-        wire.Title ??= request.LectureTitle;
-        var chapters = wire.Chapters ?? [];
+        wire.Title ??= evidence.Title;
+        var chapters = evidence.Chapters;
         wire.ExecutiveSummary = chapters
             .Take(3)
-            .Select(c => Truncate(Clean(c.ContentMd ?? c.Title ?? string.Empty), 280))
+            .Select(c => Truncate(Clean(c.ContentMd), 280))
             .Where(s => s.Length > 0)
             .ToList();
         wire.LearningObjectives = chapters
             .Take(6)
-            .Select(c => $"Să înțelegi: {Clean(c.Title ?? string.Empty)}")
+            .Select(c => $"Să înțelegi: {Clean(c.Title)}")
             .Where(s => s.Length > 12)
             .ToList();
         wire.Conclusions = chapters
             .TakeLast(2)
-            .Select(c => Truncate(Clean(c.ContentMd ?? c.Title ?? string.Empty), 240))
+            .Select(c => Truncate(Clean(c.ContentMd), 240))
             .Where(s => s.Length > 0)
             .ToList();
-        wire.ExamNotes = (wire.KeyPoints ?? [])
+        wire.ExamNotes = evidence.KeyPoints
             .Take(6)
-            .Select(p => Truncate(Clean(p.Text ?? string.Empty), 200))
+            .Select(p => Truncate(Clean(p.Text), 200))
             .Where(s => s.Length > 0)
             .ToList();
-        wire.Glossary = (wire.Definitions ?? [])
+        wire.Glossary = evidence.Definitions
             .Take(10)
             .Select(d => new GlossaryWire { Term = d.Term, Definition = d.Definition })
             .ToList();
@@ -881,11 +940,6 @@ public sealed class LessonGenerator(
         "deep" => 3200,
         _ => 2200,
     };
-
-    private static string RuntimeLabel(AiResourceUsage usage, int gpuLayers) =>
-        usage.PeakVramBytes is > 0
-            ? $"CUDA ({gpuLayers} layere GPU)"
-            : "CPU";
 
     private static int EstimateTokens(string text) => (int)(text.Length / 3.2) + 24;
 
@@ -943,7 +997,7 @@ public sealed class LessonGenerator(
                 size = last.Text.Length;
             }
 
-            current.Add(new PromptSegment(aliases[i], segment.StartMs, segment.EndMs, text));
+            current.Add(new PromptSegment(aliases[i], segment.StartMs, segment.EndMs, text, segment.Uncertain));
             size += text.Length;
         }
 

@@ -83,12 +83,7 @@ public sealed class ImportService(
         var now = _clock();
         var lectureId = UuidV7.NewId(now);
         var target = await media.AudioFilePathAsync(lectureId, format.Extension, ct);
-        var copied = await MediaLibrary.CopyWithHashAsync(sourcePath, target, ct);
-        if (!copied.Sha256.Equals(sha, StringComparison.OrdinalIgnoreCase))
-        {
-            TryDelete(target);
-            throw new InvalidOperationException("Copia audio nu a trecut verificarea SHA-256.");
-        }
+        var copied = await MediaLibrary.CopyWithHashAsync(sourcePath, target, sha, ct: ct);
 
         var probe = AudioMetadataReader.Read(target);
         var recordedAt = SafeFileTimestamp(sourcePath) ?? now;
@@ -167,14 +162,10 @@ public sealed class ImportService(
 
         var now = _clock();
         var target = await media.AttachmentFilePathAsync(lectureId, sha, format.Extension, ct);
-        if (!File.Exists(target))
+        if (!File.Exists(target) ||
+            !(await MediaLibrary.ComputeSha256Async(target, ct)).Sha256.Equals(sha, StringComparison.OrdinalIgnoreCase))
         {
-            var copied = await MediaLibrary.CopyWithHashAsync(sourcePath, target, ct);
-            if (!copied.Sha256.Equals(sha, StringComparison.OrdinalIgnoreCase))
-            {
-                TryDelete(target);
-                throw new InvalidOperationException("Copia atașamentului nu a trecut verificarea SHA-256.");
-            }
+            await MediaLibrary.CopyWithHashAsync(sourcePath, target, sha, overwrite: true, ct: ct);
         }
 
         var entity = new AttachmentEntity

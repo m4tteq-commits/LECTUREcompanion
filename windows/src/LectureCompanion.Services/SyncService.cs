@@ -1576,7 +1576,6 @@ public sealed class SyncService(
                 }
                 else if (existing.SyncedRev is null || existing.SyncedRev < rev)
                 {
-                    mapped.PlaybackPath = existing.PlaybackPath;
                     db.Entry(existing).CurrentValues.SetValues(mapped);
                 }
 
@@ -1899,14 +1898,12 @@ public sealed class SyncService(
         var (target, part) = await media.DownloadPathsAsync(lecture.Id, ct);
         if (File.Exists(target))
         {
-            var (existingSha, _) = await MediaLibrary.ComputeSha256Async(target, ct);
+            var (existingSha, existingSize) = await MediaLibrary.ComputeSha256Async(target, ct);
             if (existingSha.Equals(sha, StringComparison.OrdinalIgnoreCase))
             {
-                await AttachRemoteAudioAsync(lecture.Id, target, sha, expected, ct);
+                await AttachRemoteAudioAsync(lecture.Id, target, sha, existingSize, ct);
                 return (true, null);
             }
-
-            File.Delete(target);
         }
 
         var offset = File.Exists(part) ? new FileInfo(part).Length : 0;
@@ -1962,11 +1959,6 @@ public sealed class SyncService(
                     : "Checksum audio greșit; se reia descărcarea.",
                 ct);
             return (false, failed ? "Checksum audio greșit." : null);
-        }
-
-        if (File.Exists(target))
-        {
-            File.Delete(target);
         }
 
         File.Move(part, target, overwrite: true);

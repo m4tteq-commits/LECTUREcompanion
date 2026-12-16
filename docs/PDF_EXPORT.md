@@ -28,7 +28,7 @@ PDF), antet/subsol, paginare `Pagina X din Y` și diacritice românești complet
 | Cheie | Etichetă UI | Implicit |
 |---|---|---|
 | `lecture_notes` | Notițe de curs | rezumat, obiective, capitole, concepte, definiții, formule, unități, exemple, concluzii |
-| `study_guide` | Material de învățare | toate secțiunile de mai sus + explicații/exemple AI + recapitulare |
+| `study_guide` | Material de învățare | notițe, explicații și exemple AI, glosar și recapitulare |
 | `exam_sheet` | Fișă de examen | concepte, definiții, formule, unități, exemple, recapitulare, concluzii |
 
 Șabloanele sunt definite în `PdfTemplates` și pot fi extinse fără a schimba
@@ -50,6 +50,8 @@ utilizatorul poate bifa orice combinație de secțiuni.
 | Explicații și exemple AI | `aiExamples` | sinteză AI | „Explicație AI” |
 | Concluzii | `conclusions` | sinteză AI | „Explicație AI” |
 | Recapitulare | `review` | sinteză AI | „Explicație AI” |
+| Glosar | `glossary` | sinteză AI | „Explicație AI” |
+| Pasaje de verificat | `uncertain` | pasaje neclare și propuneri fără sursă suficientă | „De verificat” |
 | Transcriere integrală | `transcript` | transcriere cu timestamp | „Din curs” |
 | Flashcards | `flashcards` | carduri salvate | „Din curs” / „Explicație AI” / „De verificat” |
 | Quiz | `quiz` | quiz salvat | întrebări + răspunsuri + explicații |
@@ -62,10 +64,13 @@ Reguli respectate de generator:
    profesorului.
 4. Timestamp-urile apar doar dacă segmentul sursă are timestamp în transcriere.
 5. Transcrierea nu este inclusă automat; este o opțiune explicită.
+6. Reperele folosesc transcrierea din care a fost generată lecția. Când
+   incluzi anexa, capitolele cu surse au un link către pasajul corespunzător.
 
 ## 4. Fluxul din aplicație
 
-1. Deschide lecția → tab **PDF**.
+1. Deschide lecția → tab **PDF**. Folosește **Pregătește lecția cu AI**
+   pentru a porni generarea cu stilul **Ghid de studiu** preselectat.
 2. Alege șablonul, titlul/subtitlul copertei și secțiunile dorite.
 3. Bifează opțional transcrierea, flashcards și quiz-ul.
 4. **Previzualizează** scrie PDF-ul în
@@ -133,3 +138,11 @@ sistemului. Imaginile și PDF-urile sunt în `reports/phase6/`.
 - Fonturile sunt încorporate în assembly (aproximativ 2,3 MB), nu descărcate.
 - Exportul nu este semnat digital și nu conține linkuri interactive către audio.
 - Formatarea formulelor este textuală (Unicode), nu LaTeX randat.
+
+## Exportul AI Studio v2 (AS-06)
+
+`IPdfExportService.ExportStudyGuideAsync` primește lecția, ID-ul generării finalizate și opțiunile de export. Workflow-ul recitește plicul salvat și revalidează documentul față de snapshot-ul original. Rendererul primește documentul tipizat. Pentru PDF, fiecare fereastră trebuie procesată și fiecare fragment din snapshot trebuie citat printr-un element `Din curs`. Un material selectat exclus la capturare blochează exportul. Dacă o sursă se schimbă după capturare, exportul păstrează conținutul fixat și raportează diferența în rezultat.
+
+Documentul A4 include copertă, cuprins cu legături interne, antet, subsol, formule selectabile, antete de tabel repetate și referințe numerotate. Grafurile sunt convertite local în SVG din forme controlate, cu legendă extractibilă. Un graf valid pentru care layout-ul nu este disponibil păstrează titlul, descrierea și legenda și returnează un avertisment. Formulele folosesc `plainText`, inclusiv indici și simboluri Unicode din document.
+
+Exportul verifică PDF-ul temporar prin PdfPig, calculează SHA-256 și publică fișierul prin mutare atomică. Înlocuirea cere confirmare. Dacă inserarea în istoric eșuează, serviciul restaurează fișierul anterior sau elimină fișierul nou. Istoricul rămâne în `pdf_exports`, cu ID-ul jobului și hash-ul snapshot-ului în `options_json`. [Raport AS-06](../reports/ai-studio/AS-06_PDF_RENDERING_ENGINE.md)

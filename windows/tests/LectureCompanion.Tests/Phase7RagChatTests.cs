@@ -21,6 +21,47 @@ public sealed class Phase7RagChatTests
     private const string LectureB = "lecture-b";
 
     [Fact]
+    public async Task Semantic_index_ranks_paraphrases_and_tracks_the_embedding_model()
+    {
+        using var harness = new TestHarness();
+        await SeedLectureAsync(harness, CourseA, "Biologie", LectureA, "Celula",
+            ("Celulele produc energie în mitocondrii.", 120_000L));
+        await SeedLectureAsync(harness, CourseB, "Economie", LectureB, "Investiții",
+            ("Criza financiară a redus investițiile.", 10_000L));
+        var current = await harness.Settings.LoadAsync();
+        await harness.Settings.SaveAsync(current with { EmbeddingModelId = "embedding-a" });
+        var rag = new RagIndexService(harness.Factory, new DocumentTextExtractor(),
+            localModels: new SemanticFixture(), settings: harness.Settings);
+        Assert.True(await rag.IndexSemanticAsync() >= 2);
+        Assert.Equal(0, await rag.IndexSemanticAsync());
+
+        var query = new RagQuery("Organitele generează ATP.", SourceTypes: [RagSourceTypes.Transcript], RequireSemantic: true);
+        var hit = Assert.Single(await rag.SearchAsync(query));
+        Assert.Equal(LectureA, hit.LectureId);
+        Assert.Equal(120_000L, hit.StartMs);
+        Assert.False(hit.FtsMatch);
+        Assert.Equal(1, hit.VectorScore, 6);
+
+        await harness.Settings.SaveAsync(current with { EmbeddingModelId = "embedding-b" });
+        await Assert.ThrowsAsync<InvalidOperationException>(() => rag.SearchAsync(query));
+        Assert.True(await rag.IndexSemanticAsync() >= 2);
+        Assert.Equal(LectureA, Assert.Single(await rag.SearchAsync(query)).LectureId);
+    }
+
+    private sealed class SemanticFixture : ILocalModelClient
+    {
+        public Task<string> ImportModelAsync(AiModelImportRequest request, CancellationToken ct = default) =>
+            throw new NotSupportedException();
+
+        public Task<AiEmbeddingResult> EmbedAsync(AiEmbeddingRequest request, CancellationToken ct = default)
+        {
+            var vectors = request.Texts.Select(text => text.Contains("mitocondrii", StringComparison.Ordinal) ||
+                text.Contains("ATP", StringComparison.Ordinal) ? new[] { 4f, 0f } : new[] { 0f, 2f }).ToList();
+            return Task.FromResult(new AiEmbeddingResult(vectors));
+        }
+    }
+
+    [Fact]
     public async Task Rebuild_indexes_transcripts_and_returns_timestamps()
     {
         using var harness = new TestHarness();

@@ -172,9 +172,8 @@ public static class RagText
 
 /// <summary>
 /// Deterministic local embedding: words plus character trigrams are feature-hashed
-/// into a fixed vector and L2-normalised. It is lexical-semantic (near-duplicates
-/// and shared roots score highly) rather than a neural model; docs/RAG_AND_SEARCH.md
-/// records why the neural bge/e5 option is not bundled in this phase.
+/// into a fixed vector and L2-normalised. This is the fallback when the
+/// library has no compatible vectors from the selected embedding model.
 /// </summary>
 public sealed class HashedTextEmbedder
 {
@@ -226,12 +225,19 @@ public sealed class HashedTextEmbedder
         }
 
         var dot = 0.0;
+        var leftNorm = 0.0;
+        var rightNorm = 0.0;
         for (var i = 0; i < left.Length; i++)
         {
-            dot += left[i] * right[i];
+            var x = (double)left[i];
+            var y = (double)right[i];
+            dot += x * y;
+            leftNorm += x * x;
+            rightNorm += y * y;
         }
 
-        return dot;
+        var denominator = Math.Sqrt(leftNorm * rightNorm);
+        return denominator > 0 && double.IsFinite(denominator) ? Math.Clamp(dot / denominator, -1, 1) : 0;
     }
 
     public static byte[] Serialize(float[] vector)

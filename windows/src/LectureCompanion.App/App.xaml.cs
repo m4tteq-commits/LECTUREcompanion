@@ -35,7 +35,9 @@ public partial class App : Application
         var builder = Host.CreateDefaultBuilder();
         builder.ConfigureServices(services =>
         {
-            services.AddSingleton<IAppPaths>(_ => new WindowsAppPaths());
+            services.AddSingleton<IAppPaths>(_ => new WindowsAppPaths(
+                Environment.GetEnvironmentVariable("LC_WINDOWS_PROFILE") is { Length: > 0 } profile
+                    ? Path.GetFullPath(profile) : null));
             services.AddSingleton<ISettingsService, JsonSettingsService>();
             services.AddSingleton<ISecretStore, DpapiSecretStore>();
             services.AddDbContextFactory<LectureCompanionDbContext>((provider, options) =>
@@ -65,13 +67,23 @@ public partial class App : Application
                 provider.GetRequiredService<ISyncApi>(),
                 provider.GetRequiredService<INetworkStatus>()));
             services.AddSingleton<ILocalAiEngineHost, LocalAiEngineHost>();
-            services.AddSingleton<ILocalAiClient, LocalAiClient>();
+            services.AddSingleton<LocalAiClient>();
+            services.AddSingleton<ILocalAiClient>(provider => provider.GetRequiredService<LocalAiClient>());
+            services.AddSingleton<ILocalModelClient>(provider => provider.GetRequiredService<LocalAiClient>());
             services.AddSingleton<ITranscriptService, TranscriptService>();
             services.AddSingleton<IStudyService, StudyService>();
             services.AddSingleton<IPdfExportService, PdfExportService>();
             services.AddSingleton<ILocalAiWorkflow, LocalAiWorkflow>();
             services.AddSingleton<DocumentTextExtractor>();
-            services.AddSingleton<IRagService, RagIndexService>();
+            services.AddSingleton<RagIndexService>();
+            services.AddSingleton<IStudyGuideJobClient>(provider => provider.GetRequiredService<LocalAiClient>());
+            services.AddSingleton<StudyGuideContextStore>();
+            services.AddSingleton<StudyGuideContextBuilder>();
+            services.AddSingleton<StudyGuideWorkflow>();
+            services.AddSingleton<StudyGuideDraftService>();
+            services.AddSingleton<WindowsAiWorker>();
+            services.AddSingleton<StudyGuideSourceCatalog>();
+            services.AddSingleton<IRagService>(provider => provider.GetRequiredService<RagIndexService>());
             services.AddSingleton<IChatCompletion, LocalAiChatCompletion>();
             services.AddSingleton<IChatService, ChatService>();
             services.AddSingleton<IAppCommandService, AppCommandService>();
@@ -90,6 +102,7 @@ public partial class App : Application
             services.AddTransient<SettingsViewModel>();
             services.AddTransient<AiPageViewModel>();
             services.AddTransient<StudyViewModel>();
+            services.AddTransient<StudyGuideViewModel>();
             services.AddTransient<AssistantViewModel>();
         });
 
@@ -114,15 +127,24 @@ public partial class App : Application
         var window = new MainWindow();
         MainWindowInstance = window;
         window.Activate();
+        var workerStop = new CancellationTokenSource();
+        var worker = StartupError is null && Environment.GetEnvironmentVariable("LC_ENABLE_AI_HOST_WORKER") == "1"
+            ? RunAiWorkerAsync(workerStop.Token) : Task.CompletedTask;
         window.Closed += async (_, _) =>
         {
             try
             {
+                await workerStop.CancelAsync();
+                await worker;
                 await GetService<ILocalAiEngineHost>().StopAsync();
             }
             catch (Exception)
             {
                 // Shutdown is best effort.
+            }
+            finally
+            {
+                workerStop.Dispose();
             }
         };
         ApplyTheme(settings?.Theme ?? ThemePreference.System);
@@ -131,6 +153,21 @@ public partial class App : Application
         if (appWindow is not null)
         {
             appWindow.Resize(new Windows.Graphics.SizeInt32(1320, 880));
+        }
+    }
+
+    private static async Task RunAiWorkerAsync(CancellationToken ct)
+    {
+        try
+        {
+            await GetService<WindowsAiWorker>().RunAsync(ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Trace.TraceError("AI Host worker stopped: {0}", ex.GetType().Name);
         }
     }
 

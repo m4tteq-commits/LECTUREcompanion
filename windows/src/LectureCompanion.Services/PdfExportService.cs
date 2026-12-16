@@ -19,11 +19,13 @@ namespace LectureCompanion.Services;
 /// transcript. AI synthesis is labelled "Explicație AI", grounded material is
 /// labelled "Din curs", and unsourced items are labelled "De verificat".
 /// </summary>
-public sealed class PdfExportService(
+public sealed partial class PdfExportService(
     IDbContextFactory<LectureCompanionDbContext> factory,
     ILibraryService library,
     ITranscriptService transcripts,
-    IStudyService study) : IPdfExportService
+    IStudyService study,
+    StudyGuideContextBuilder? sourceContext = null,
+    StudyGuideDraftService? studyGuideDrafts = null) : IPdfExportService
 {
     private const string PdfFont = "Noto Sans";
     private static readonly CultureInfo Romanian = CultureInfo.GetCultureInfo("ro-RO");
@@ -49,16 +51,9 @@ public sealed class PdfExportService(
         string outputPath,
         CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(outputPath))
-        {
-            throw new ArgumentException("Lipsește calea fișierului PDF.");
-        }
-
-        var fullPath = Path.GetFullPath(outputPath);
-        if (!string.Equals(Path.GetExtension(fullPath), ".pdf", StringComparison.OrdinalIgnoreCase))
-        {
-            fullPath += ".pdf";
-        }
+        if (options.Template == PdfTemplates.StudyGuideV2)
+            throw new ArgumentException("Exportul v2 necesită ID-ul generării validate.", nameof(options));
+        var fullPath = NormalizeOutputPath(outputPath);
 
         var detail = await library.GetLectureDetailAsync(lectureId, ct)
                      ?? throw new InvalidOperationException("Lecția nu există.");
@@ -68,7 +63,7 @@ public sealed class PdfExportService(
             throw new InvalidOperationException("Lecția AI nu este generată încă. Generează lecția înainte de export.");
         }
 
-        var transcript = await transcripts.GetLatestTranscriptAsync(lectureId, ct);
+        var transcript = await transcripts.GetTranscriptAsync(lesson.Generation.TranscriptId, ct);
         var materials = await study.GetMaterialsAsync(lectureId, ct);
         var sections = options.EffectiveSections();
         var content = PdfContent.From(lesson.Document, detail.Lecture.Title);
@@ -94,88 +89,123 @@ public sealed class PdfExportService(
         var timestamps = transcript?.Segments.ToDictionary(s => s.Id, s => s.StartMs, StringComparer.Ordinal)
                          ?? new Dictionary<string, long>(StringComparer.Ordinal);
 
-        var directory = Path.GetDirectoryName(fullPath);
-        if (!string.IsNullOrWhiteSpace(directory))
-        {
-            Directory.CreateDirectory(directory);
-        }
+        return await WritePdfAsync(lectureId, lesson.Generation.Id, PdfTemplates.Normalize(options.Template),
+            JsonSerializer.Serialize(options), fullPath, Document.Create(container =>
+            {
+                ComposeCover(container, document, theme);
+                ComposeTableOfContents(container, document, theme, outline);
+                ComposeBody(container, document, theme, timestamps);
+            }).WithMetadata(new DocumentMetadata
+            {
+                Title = document.CoverTitle,
+                Author = "Lecture Companion",
+                Subject = document.CourseName,
+                Keywords = $"curs, {document.CourseName}, {document.LectureTitle}, {PdfTemplates.Label(document.Template)}",
+                Creator = "Lecture Companion (local)",
+                Producer = "QuestPDF",
+                Language = "ro-RO",
+                CreationDate = DateTimeOffset.Now,
+                ModifiedDate = DateTimeOffset.Now,
+            }), warnings, strict: false, overwrite: true, ct);
+    }
 
-        var tempPath = fullPath + ".part";
+    private static string NormalizeOutputPath(string outputPath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(outputPath);
+        var fullPath = Path.GetFullPath(outputPath);
+        return string.Equals(Path.GetExtension(fullPath), ".pdf", StringComparison.OrdinalIgnoreCase)
+            ? fullPath : fullPath + ".pdf";
+    }
+
+    private readonly SemaphoreSlim _typedPublication = new(1, 1);
+
+    private async Task<PdfExportResult> WritePdfAsync(string lectureId, string? lessonGenerationId,
+        string template, string optionsJson, string fullPath, IDocument document, List<string> warnings,
+        bool strict, bool overwrite, CancellationToken ct, bool recordHistory = true)
+    {
+        ct.ThrowIfCancellationRequested();
+        Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
+        if (!overwrite && File.Exists(fullPath))
+            throw new IOException("Fișierul există. Pentru înlocuire trebuie confirmare explicită.");
+
+        var temporary = $"{fullPath}.{Guid.NewGuid():N}.part";
+        string? backup = null;
+        var moved = false;
         try
         {
-            if (File.Exists(tempPath))
-            {
-                File.Delete(tempPath);
-            }
-
-            Document.Create(container =>
-                {
-                    ComposeCover(container, document, theme);
-                    ComposeTableOfContents(container, document, theme, outline);
-                    ComposeBody(container, document, theme, timestamps);
-                })
-                .WithMetadata(new DocumentMetadata
-                {
-                    Title = document.CoverTitle,
-                    Author = "Lecture Companion",
-                    Subject = document.CourseName,
-                    Keywords = $"curs, {document.CourseName}, {document.LectureTitle}, {PdfTemplates.Label(document.Template)}",
-                    Creator = "Lecture Companion (local)",
-                    Producer = "QuestPDF",
-                    Language = "ro-RO",
-                    CreationDate = DateTimeOffset.Now,
-                    ModifiedDate = DateTimeOffset.Now,
-                })
-                .GeneratePdf(tempPath);
-
-            var verified = VerifyPdf(tempPath, out var pageCount, out var verifyWarning);
+            document.GeneratePdf(temporary);
+            var verified = VerifyPdf(temporary, out var pages, out var diagnostic, requireTextOnEveryPage: strict);
             if (!verified)
             {
-                warnings.Add(verifyWarning ?? "PDF-ul generat nu a putut fi verificat.");
+                var message = diagnostic ?? "PDF-ul generat nu a trecut verificarea.";
+                if (strict)
+                    throw new InvalidDataException(message);
+                warnings.Add(message);
             }
 
-            if (File.Exists(fullPath))
+            var size = new FileInfo(temporary).Length;
+            var sha = await ComputeSha256Async(temporary, ct);
+            if (strict)
+                await _typedPublication.WaitAsync(ct);
+            try
             {
-                File.Delete(fullPath);
+                ct.ThrowIfCancellationRequested();
+                if (strict && overwrite && File.Exists(fullPath))
+                {
+                    backup = $"{fullPath}.{Guid.NewGuid():N}.rollback";
+                    File.Replace(temporary, fullPath, backup);
+                }
+                else
+                {
+                    File.Move(temporary, fullPath, overwrite: !strict && overwrite);
+                }
+                moved = true;
+                if (!recordHistory)
+                    return new(fullPath, Path.GetFileName(fullPath), size, sha, pages, verified, warnings);
+
+                // Finish persisting once the file has been published, even if cancellation arrives after the move.
+                await using var db = await factory.CreateDbContextAsync(strict ? CancellationToken.None : ct);
+                db.PdfExports.Add(new PdfExportEntity
+                {
+                    Id = UuidV7.NewId(), LectureId = lectureId, LessonGenerationId = lessonGenerationId,
+                    Template = template, FileName = Path.GetFileName(fullPath), FilePath = fullPath, SizeBytes = size,
+                    Sha256 = sha, PageCount = pages, OptionsJson = optionsJson,
+                    CreatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                });
+                await db.SaveChangesAsync(strict ? CancellationToken.None : ct);
+                DeleteExportScratch(backup);
+            }
+            catch
+            {
+                if (strict && moved)
+                {
+                    if (backup is not null)
+                        File.Move(backup, fullPath, overwrite: true);
+                    else
+                        File.Delete(fullPath);
+                }
+                throw;
+            }
+            finally
+            {
+                if (strict)
+                    _typedPublication.Release();
             }
 
-            File.Move(tempPath, fullPath);
-            var info = new FileInfo(fullPath);
-            var sha = await ComputeSha256Async(fullPath, ct);
-            await using var db = await factory.CreateDbContextAsync(ct);
-            db.PdfExports.Add(new PdfExportEntity
-            {
-                Id = UuidV7.NewId(),
-                LectureId = lectureId,
-                LessonGenerationId = lesson.Generation.Id,
-                Template = PdfTemplates.Normalize(options.Template),
-                FileName = info.Name,
-                FilePath = fullPath,
-                SizeBytes = info.Length,
-                Sha256 = sha,
-                PageCount = pageCount,
-                OptionsJson = JsonSerializer.Serialize(options),
-                CreatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
-            });
-            await db.SaveChangesAsync(ct);
-            return new PdfExportResult(fullPath, info.Name, info.Length, sha, pageCount, verified, warnings);
+            return new(fullPath, Path.GetFileName(fullPath), size, sha, pages, verified, warnings);
         }
-        catch
+        finally
         {
-            if (File.Exists(tempPath))
-            {
-                try
-                {
-                    File.Delete(tempPath);
-                }
-                catch (IOException)
-                {
-                    // Best-effort cleanup.
-                }
-            }
-
-            throw;
+            DeleteExportScratch(temporary);
         }
+    }
+
+    private static void DeleteExportScratch(string? path)
+    {
+        if (path is null)
+            return;
+        try { File.Delete(path); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
     public async Task<IReadOnlyList<PdfExportEntity>> GetHistoryAsync(
@@ -205,14 +235,15 @@ public sealed class PdfExportService(
 
         var suffix = template switch
         {
-            PdfTemplates.StudyGuide => "material-studiu",
+            PdfTemplates.StudyGuide or PdfTemplates.StudyGuideV2 => "material-studiu",
             PdfTemplates.ExamSheet => "fisa-examen",
             _ => "notite",
         };
         return $"{safe} - {suffix}.pdf";
     }
 
-    private static bool VerifyPdf(string path, out int pageCount, out string? warning)
+    private static bool VerifyPdf(string path, out int pageCount, out string? warning,
+        bool requireTextOnEveryPage = false)
     {
         pageCount = 0;
         warning = null;
@@ -220,7 +251,14 @@ public sealed class PdfExportService(
         {
             using var pdf = PdfDocument.Open(path);
             pageCount = pdf.NumberOfPages;
-            var text = string.Concat(pdf.GetPages().Select(p => p.Text));
+            var pages = pdf.GetPages().ToArray();
+            if (requireTextOnEveryPage && pages.Any(page => !page.GetWords().Any(word =>
+                    word.BoundingBox.Bottom > 63 && word.BoundingBox.Top < (double)page.Height - 63)))
+            {
+                warning = "O pagină nu conține text extractibil în zona de conținut.";
+                return false;
+            }
+            var text = string.Concat(pages.Select(page => page.Text));
             if (pageCount == 0)
             {
                 warning = "PDF-ul are zero pagini.";
@@ -300,6 +338,12 @@ public sealed class PdfExportService(
                 case PdfSections.Review when content.OpenQuestions.Count > 0 || content.ExamNotes.Count > 0:
                     entries.Add(new("review", "Recapitulare", 0));
                     break;
+                case PdfSections.Glossary when content.Glossary.Count > 0:
+                    entries.Add(new("glossary", PdfSections.Label(PdfSections.Glossary), 0));
+                    break;
+                case PdfSections.Uncertain when content.Uncertain.Count > 0:
+                    entries.Add(new("uncertain", PdfSections.Label(PdfSections.Uncertain), 0));
+                    break;
                 case PdfSections.Transcript when document.Transcript is not null:
                     entries.Add(new("transcript", "Transcriere integrală", 0));
                     break;
@@ -328,15 +372,14 @@ public sealed class PdfExportService(
                 {
                     row.RelativeItem().Text(text =>
                     {
-                        text.Span("LECTURE").FontColor(theme.CoverText).FontSize(11).Bold().LetterSpacing(2);
-                        text.Span(" COMPANION").FontColor(theme.Accent).FontSize(11).Bold().LetterSpacing(2);
+                        text.Span("Lecture Companion").FontColor(theme.CoverText).FontSize(11).Bold();
                     });
                     row.ConstantItem(130).AlignRight().Text(PdfTemplates.Label(document.Template))
                         .FontFamily(PdfFont).FontColor(theme.CoverMuted).FontSize(10);
                 });
 
                 column.Item().PaddingTop(125).Text("SUPORT DE CURS")
-                    .FontFamily(PdfFont).FontColor(theme.Accent).FontSize(11).Bold().LetterSpacing(3);
+                    .FontFamily(PdfFont).FontColor(theme.CoverMuted).FontSize(11).Bold().LetterSpacing(0.16f);
                 column.Item().PaddingTop(10).Text(document.CoverTitle)
                     .FontFamily(PdfFont).FontColor(Colors.White).FontSize(34).Bold().LineHeight(1.15f);
                 if (!string.IsNullOrWhiteSpace(document.CoverSubtitle))
@@ -356,7 +399,7 @@ public sealed class PdfExportService(
                 column.Item().Extend().AlignBottom().Column(footer =>
                 {
                     footer.Item().Text("Proveniența informațiilor").FontFamily(PdfFont)
-                        .FontColor(theme.CoverMuted).FontSize(9).Bold().LetterSpacing(1);
+                        .FontColor(theme.CoverMuted).FontSize(9).Bold();
                     footer.Item().PaddingTop(7).Row(row =>
                     {
                         Badge(row, "Din curs", theme.Course, dark: true);
@@ -384,7 +427,7 @@ public sealed class PdfExportService(
         row.RelativeItem().Column(column =>
         {
             column.Item().Text(label).FontFamily(PdfFont).FontColor(theme.CoverMuted)
-                .FontSize(8).Bold().LetterSpacing(1);
+                .FontSize(8).Bold().LetterSpacing(0.12f);
             column.Item().PaddingTop(3).Text(value).FontFamily(PdfFont)
                 .FontColor(Colors.White).FontSize(11).LineHeight(1.3f);
         });
@@ -483,15 +526,12 @@ public sealed class PdfExportService(
                         case PdfSections.Chapters:
                             for (var i = 0; i < content.Chapters.Count; i++)
                             {
-                                if (!first)
-                                {
-                                    column.Item().PageBreak();
-                                }
-
+                                var spacing = first ? 0 : 14;
                                 first = false;
                                 var index = i;
-                                column.Item().Section($"chapter-{index}").Element(c =>
-                                    RenderChapter(c, content.Chapters[index], index, theme, timestamps));
+                                column.Item().EnsureSpace(135).PaddingTop(spacing).Section($"chapter-{index}").Element(c =>
+                                    RenderChapter(c, content.Chapters[index], index, theme, timestamps,
+                                        document.Sections.Contains(PdfSections.Transcript)));
                             }
 
                             break;
@@ -547,6 +587,28 @@ public sealed class PdfExportService(
                             SectionStart(column, ref first, "conclusions", "Concluzii", "Explicație AI", theme);
                             RenderStringList(column, content.Conclusions, theme);
                             break;
+                        case PdfSections.Glossary when content.Glossary.Count > 0:
+                            SectionStart(column, ref first, "glossary", PdfSections.Label(PdfSections.Glossary), "Explicație AI", theme);
+                            foreach (var entry in content.Glossary)
+                            {
+                                column.Item().Text(text =>
+                                {
+                                    text.Span(entry.Term).SemiBold();
+                                    text.Span($"  {entry.Definition}");
+                                });
+                            }
+                            break;
+                        case PdfSections.Uncertain when content.Uncertain.Count > 0:
+                            CardSection(column, ref first, "uncertain", PdfSections.Label(PdfSections.Uncertain),
+                                "De verificat", theme, content.Uncertain, (section, item) =>
+                            {
+                                section.Item().EnsureSpace(44).PaddingTop(4).Column(note =>
+                                {
+                                    note.Item().Text(item.Text).SemiBold();
+                                    note.Item().Text(item.Reason).FontSize(9).FontColor(theme.Muted);
+                                });
+                            });
+                            break;
                         case PdfSections.Review when content.OpenQuestions.Count > 0 || content.ExamNotes.Count > 0:
                             SectionStart(column, ref first, "review", "Recapitulare", "Explicație AI", theme);
                             if (content.OpenQuestions.Count > 0)
@@ -565,34 +627,19 @@ public sealed class PdfExportService(
 
                             break;
                         case PdfSections.Transcript when document.Transcript is not null:
-                            if (!first)
-                            {
-                                column.Item().PageBreak();
-                            }
-
-                            first = false;
-                            column.Item().Section("transcript").Element(c =>
+                            column.Item().EnsureSpace(105).PaddingTop(first ? 0 : 14).Section("transcript").Element(c =>
                                 RenderTranscript(c, document.Transcript, theme));
+                            first = false;
                             break;
                         case PdfSections.Flashcards when document.Materials.Flashcards.Count > 0:
-                            if (!first)
-                            {
-                                column.Item().PageBreak();
-                            }
-
-                            first = false;
-                            column.Item().Section("flashcards").Element(c =>
+                            column.Item().EnsureSpace(105).PaddingTop(first ? 0 : 14).Section("flashcards").Element(c =>
                                 RenderFlashcards(c, document.Materials.Flashcards, theme, timestamps));
+                            first = false;
                             break;
                         case PdfSections.Quiz when document.Materials.Quizzes.Count > 0:
-                            if (!first)
-                            {
-                                column.Item().PageBreak();
-                            }
-
-                            first = false;
-                            column.Item().Section("quiz").Element(c =>
+                            column.Item().EnsureSpace(105).PaddingTop(first ? 0 : 14).Section("quiz").Element(c =>
                                 RenderQuiz(c, document.Materials.Quizzes, theme, timestamps));
+                            first = false;
                             break;
                     }
                 }
@@ -600,7 +647,12 @@ public sealed class PdfExportService(
         });
     }
 
-    private static void ComposeHeaderAndFooter(PageDescriptor page, PdfDocumentModel document, PdfTheme theme)
+    private static void ComposeHeaderAndFooter(PageDescriptor page, PdfDocumentModel document, PdfTheme theme) =>
+        ComposeHeaderAndFooter(page, document.CourseName, document.LectureTitle, PdfTemplates.Label(document.Template),
+            document.FooterNote, theme);
+
+    private static void ComposeHeaderAndFooter(PageDescriptor page, string course, string lecture,
+        string templateLabel, string footer, PdfTheme theme)
     {
         page.Header().Column(header =>
         {
@@ -609,11 +661,11 @@ public sealed class PdfExportService(
                 row.RelativeItem().Text(text =>
                 {
                     text.DefaultTextStyle(x => x.FontFamily(PdfFont).FontSize(8).FontColor(theme.Muted));
-                    text.Span(document.CourseName);
+                    text.Span(course);
                     text.Span("  ·  ").FontColor(theme.Line);
-                    text.Span(document.LectureTitle);
+                    text.Span(lecture);
                 });
-                row.ConstantItem(130).AlignRight().Text(PdfTemplates.Label(document.Template))
+                row.ConstantItem(130).AlignRight().Text(templateLabel)
                     .FontFamily(PdfFont).FontSize(8).FontColor(theme.Accent).Bold();
             });
             header.Item().LineHorizontal(0.6f, Unit.Point).LineColor(theme.Line);
@@ -624,7 +676,7 @@ public sealed class PdfExportService(
             column.Item().LineHorizontal(0.6f, Unit.Point).LineColor(theme.Line);
             column.Item().PaddingTop(3).Row(row =>
             {
-                row.RelativeItem().Text(document.FooterNote)
+                row.RelativeItem().Text(footer)
                     .FontFamily(PdfFont).FontSize(7.5f).FontColor(theme.Muted);
                 row.ConstantItem(120).AlignRight().Text(text =>
                 {
@@ -652,7 +704,7 @@ public sealed class PdfExportService(
         }
 
         first = false;
-        column.Item().Section(sectionName).Column(section => SectionHeader(section, title, badge, theme));
+        column.Item().EnsureSpace(65).Section(sectionName).Column(section => SectionHeader(section, title, badge, theme));
     }
 
     private static void SectionHeader(
@@ -709,10 +761,12 @@ public sealed class PdfExportService(
         AiLessonChapter chapter,
         int chapterIndex,
         PdfTheme theme,
-        IReadOnlyDictionary<string, long> timestamps)
+        IReadOnlyDictionary<string, long> timestamps,
+        bool linkTranscript)
     {
         var sources = chapter.SourceSegmentIds ?? [];
-        var hasSource = sources.Count > 0;
+        var sourceId = sources.Where(timestamps.ContainsKey).OrderBy(id => timestamps[id]).FirstOrDefault();
+        var hasSource = sourceId is not null;
         container.Column(column =>
         {
             column.Item().Row(row =>
@@ -729,8 +783,16 @@ public sealed class PdfExportService(
             });
             if (hasSource)
             {
-                column.Item().PaddingTop(3).Text(FormatSources(sources, timestamps))
-                    .FontFamily(PdfFont).FontSize(8.5f).FontColor(theme.Muted);
+                column.Item().PaddingTop(3).Text(text =>
+                {
+                    text.DefaultTextStyle(style => style.FontFamily(PdfFont).FontSize(8.5f).FontColor(theme.Muted));
+                    text.Span(FormatSources(sources, timestamps));
+                    if (linkTranscript)
+                    {
+                        text.Span("  ");
+                        text.SectionLink("Vezi în transcriere", $"transcript-source-{sourceId}").FontColor(theme.Accent).Underline();
+                    }
+                });
             }
 
             column.Item().PaddingTop(3).LineHorizontal(2, Unit.Point).LineColor(theme.Accent);
@@ -772,7 +834,7 @@ public sealed class PdfExportService(
         foreach (var item in items.Where(i => i is not null && !string.IsNullOrWhiteSpace(i.Text)))
         {
             var sources = item.SourceSegmentIds ?? [];
-            var hasSource = sources.Count > 0;
+            var hasSource = sources.Any(timestamps.ContainsKey);
             var badge = item.Origin == AiStudyOrigins.Ai
                 ? "Explicație AI"
                 : hasSource ? "Din curs" : "De verificat";
@@ -783,7 +845,7 @@ public sealed class PdfExportService(
                         .FontSize(10).LineHeight(1.4f);
                     card.Item().PaddingTop(4).Row(row =>
                     {
-                        row.RelativeItem().Element(c => Badge(c, badge, theme.AccentFor(badge), dark: false));
+                        row.RelativeItem().AlignLeft().Element(c => Badge(c, badge, theme.AccentFor(badge), dark: false));
                         if (hasSource)
                         {
                             row.RelativeItem().AlignRight().Text(FormatSources(sources, timestamps))
@@ -801,7 +863,7 @@ public sealed class PdfExportService(
         IReadOnlyDictionary<string, long> timestamps)
     {
         var sources = definition.SourceSegmentIds ?? [];
-        var hasSource = sources.Count > 0;
+        var hasSource = sources.Any(timestamps.ContainsKey);
         column.Item().EnsureSpace(45).ShowEntire().Border(1).BorderColor(theme.Line).Background(theme.Card)
             .Padding(9).Column(card =>
             {
@@ -832,7 +894,7 @@ public sealed class PdfExportService(
         IReadOnlyDictionary<string, long> timestamps)
     {
         var sources = formula.SourceSegmentIds ?? [];
-        var hasSource = sources.Count > 0;
+        var hasSource = sources.Any(timestamps.ContainsKey);
         column.Item().EnsureSpace(50).ShowEntire().Border(1).BorderColor(theme.Accent).Background(theme.Card)
             .Padding(10).Column(card =>
             {
@@ -846,7 +908,7 @@ public sealed class PdfExportService(
 
                 card.Item().PaddingTop(4).Row(row =>
                 {
-                    row.RelativeItem().Element(c => Badge(
+                    row.RelativeItem().AlignLeft().Element(c => Badge(
                         c,
                         hasSource ? "Din curs" : "De verificat",
                         hasSource ? theme.Course : theme.Verify,
@@ -926,7 +988,7 @@ public sealed class PdfExportService(
             {
                 var segmentText = string.IsNullOrWhiteSpace(segment.TextEdited) ? segment.TextRaw : segment.TextEdited;
                 var edited = !string.IsNullOrWhiteSpace(segment.TextEdited);
-                column.Item().PaddingTop(6).Row(row =>
+                column.Item().Section($"transcript-source-{segment.Id}").PaddingTop(6).Row(row =>
                 {
                     row.ConstantItem(52).Text(FormatTime(segment.StartMs))
                         .FontFamily(PdfFont).FontSize(8.5f).FontColor(theme.Muted);
@@ -1053,7 +1115,7 @@ public sealed class PdfExportService(
         container.Background(color.WithAlpha(dark ? 0.22f : 0.12f))
             .Border(0.8f).BorderColor(color.WithAlpha(0.45f))
             .PaddingHorizontal(7).PaddingVertical(3)
-            .Text(label).FontFamily(PdfFont).FontSize(8).Bold().FontColor(color);
+            .Text(label).FontFamily(PdfFont).FontSize(8).Bold().FontColor(dark ? Colors.White : color);
     }
 
     private static void Badge(RowDescriptor row, string label, Color color, bool dark)
@@ -1089,11 +1151,12 @@ public sealed class PdfExportService(
 
         var found = sourceIds
             .Where(timestamps.ContainsKey)
+            .OrderBy(id => timestamps[id])
             .Select(id => FormatTime(timestamps[id]))
             .Distinct(StringComparer.Ordinal)
             .Take(6)
             .ToList();
-        return found.Count == 0 ? "surse în transcriere" : $"Surse: {string.Join(", ", found)}";
+        return found.Count == 0 ? "repere indisponibile" : $"Surse: {string.Join(", ", found)}";
     }
 
     private static string FormatTime(long ms)
@@ -1118,7 +1181,9 @@ public sealed class PdfExportService(
         IReadOnlyList<AiSourcedText> AiExamples,
         IReadOnlyList<string> OpenQuestions,
         IReadOnlyList<string> Conclusions,
-        IReadOnlyList<string> ExamNotes)
+        IReadOnlyList<string> ExamNotes,
+        IReadOnlyList<AiGlossaryEntry> Glossary,
+        IReadOnlyList<AiUncertainItem> Uncertain)
     {
         public static PdfContent From(AiLessonDocument document, string fallbackTitle) => new(
             string.IsNullOrWhiteSpace(document.Title) ? fallbackTitle : document.Title,
@@ -1132,7 +1197,9 @@ public sealed class PdfExportService(
             document.AiExamples ?? [],
             document.OpenQuestions ?? [],
             document.Conclusions ?? [],
-            document.ExamNotes ?? []);
+            document.ExamNotes ?? [],
+            (document.Glossary ?? []).Where(entry => entry is not null && !string.IsNullOrWhiteSpace(entry.Term)).ToArray(),
+            (document.Uncertain ?? []).Where(item => item is not null && !string.IsNullOrWhiteSpace(item.Text)).ToArray());
     }
 
     private sealed class PdfDocumentModel(

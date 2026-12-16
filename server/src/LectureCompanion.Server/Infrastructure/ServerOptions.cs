@@ -9,6 +9,7 @@ public sealed class ServerOptions
     public const string ProtocolVersion = "1";
 
     public string AdminToken { get; init; } = "";
+    public string AiHostDeviceId { get; init; } = "";
     public string BlobRoot { get; init; } = "";
     public long MaxBlobBytes { get; init; } = 4L * 1024 * 1024 * 1024;
     public long QuotaBytes { get; init; }
@@ -35,6 +36,13 @@ public sealed class ServerOptions
         "sync:write",
         "blob:read",
         "blob:write",
+        "ai:submit",
+        "ai:read",
+        "ai:cancel",
+        "ai:lease",
+        "ai:heartbeat",
+        "ai:report",
+        "ai:complete",
     ];
 
     public static ServerOptions FromConfiguration(IConfiguration configuration)
@@ -51,6 +59,7 @@ public sealed class ServerOptions
                          ?? configuration["Admin:Token"]
                          ?? "",
             BlobRoot = blobRoot,
+            AiHostDeviceId = (configuration["AiQueue:HostDeviceId"] ?? "").Trim(),
             MaxBlobBytes = ReadLong(configuration, "Storage:MaxBlobBytes", 4L * 1024 * 1024 * 1024),
             QuotaBytes = ReadLong(configuration, "Storage:QuotaBytes", 0),
             MaxChunkBytes = ReadInt(configuration, "Storage:MaxChunkBytes", 8 * 1024 * 1024),

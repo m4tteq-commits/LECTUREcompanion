@@ -62,6 +62,8 @@ builder.Services.AddSingleton(options);
 builder.Services.AddSingleton<BlobStorage>();
 builder.Services.AddSingleton<SlidingWindowRateLimiter>();
 builder.Services.AddSingleton<ServerRuntime>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<AiJobQueue>();
 
 var app = builder.Build();
 
@@ -137,6 +139,7 @@ app.MapPairingEndpoints();
 app.MapAdminEndpoints();
 app.MapSyncEndpoints();
 app.MapBlobEndpoints();
+app.MapAiQueueEndpoints();
 
 await using (var scope = app.Services.CreateAsyncScope())
 {

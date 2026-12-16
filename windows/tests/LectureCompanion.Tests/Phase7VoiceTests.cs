@@ -127,6 +127,28 @@ public sealed class Phase7VoiceTests
         Assert.Equal(VoiceState.Error, voice.State);
         Assert.False(voice.MicrophoneActive);
         Assert.Equal(0, mic.StartCalls);
+
+        mic.IsBusy = false;
+        await voice.BeginPushToTalkAsync();
+        Assert.Equal(VoiceState.Listening, voice.State);
+        Assert.True(voice.MicrophoneActive);
+    }
+
+    [Fact]
+    public async Task Cancelling_a_recording_releases_the_microphone_for_the_next_turn()
+    {
+        var mic = new FakeMicrophone();
+        await using var voice = new VoiceAssistantService(mic, new FakeSynthesizer(),
+            new FakePlayback(), new FakeChatService(_ => Answer("x", null)), new FakeLocalAiClient());
+        await voice.BeginPushToTalkAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => voice.EndPushToTalkAsync(new CancellationToken(canceled: true)));
+        Assert.False(mic.IsRecording);
+        Assert.Equal(VoiceState.Idle, voice.State);
+
+        await voice.BeginPushToTalkAsync();
+        Assert.True(mic.IsRecording);
     }
 
     [Fact]

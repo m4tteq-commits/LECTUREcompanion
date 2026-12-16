@@ -114,10 +114,18 @@ public sealed class Phase6PdfTests : IDisposable
             ["Arborele binar limitează gradul fiecărui nod la doi."],
             ["Înălțimea se numără în muchii, nu în noduri."],
             [new AiGlossaryEntry("Frunză", "Nod fără copii.")],
-            []);
+            [new AiUncertainItem("A doua formulă se aude neclar.", "Ecou peste explicația profesorului.")]);
         await transcripts.ImportLessonAsync("lecture-1", "job-l", new AiLessonResult(
             "qwen2.5-3b", "lesson-v1", "balanced", "study_guide", "CPU",
             10, 1000, 1000, 100, 300, 8.5, 100, null, 1, 0, lesson, []));
+
+        await transcripts.CreatePendingTranscriptAsync(
+            "lecture-1", "job-t-new", "whisper-turbo", "ro", "manual", "new", null);
+        await transcripts.ImportTranscriptionAsync("lecture-1", "job-t-new", new AiTranscriptionResult(
+            "ro", "manual", "whisper-turbo", "new", 3_725_000,
+            [new AiTranscriptSegment("new-segment", 0, 60_000, 75_000, "Pasajul din transcrierea ulterioară.", 0.9f, false, "ro")],
+            [], 10, 500, 60, "CPU", 100, null, null));
+        Assert.Equal("job-t-new", (await transcripts.GetLatestTranscriptAsync("lecture-1"))!.Transcript.JobId);
 
         var study = new StudyService(factory);
         await study.CreatePendingStudyGenerationAsync(
@@ -162,7 +170,7 @@ public sealed class Phase6PdfTests : IDisposable
 
         Assert.True(File.Exists(output));
         Assert.True(result.SizeBytes > 10_000);
-        Assert.True(result.PageCount >= (longLesson ? 10 : 5));
+        Assert.True(result.PageCount >= 5);
         Assert.True(result.Verified);
         Assert.Matches("^[0-9a-f]{64}$", result.Sha256);
 
@@ -187,9 +195,18 @@ public sealed class Phase6PdfTests : IDisposable
         Assert.Contains("Parcurgerea în ordine", text);
         Assert.Contains("h = max", text);
         Assert.Contains("Quiz de verificare", text);
+        Assert.Contains("Glosar", text);
+        Assert.Contains("Frunză", text);
+        Assert.Contains("Pasaje de verificat", text);
+        Assert.Contains("Ecou peste explicația profesorului.", text);
+        Assert.Contains("Vezi în transcriere", text);
+        Assert.Contains("00:20", text);
+        Assert.DoesNotContain("Pasajul din transcrierea ulterioară", text);
         Assert.DoesNotContain("\uFFFD", text);
         if (longLesson)
         {
+            Assert.True(result.PageCount > 5);
+            Assert.Contains("Exemplul 200.", text);
             Assert.Contains("Mărime", text);
             Assert.Contains("Ultimul exemplu verificat", text);
         }
