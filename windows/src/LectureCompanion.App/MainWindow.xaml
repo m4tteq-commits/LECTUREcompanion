@@ -5,7 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Title="Lecture Companion">
 
-    <Grid>
+    <Grid x:Name="ThemeRoot" RequestedTheme="Dark" Background="{ThemeResource RailBrush}">
         <Grid.KeyboardAccelerators>
             <KeyboardAccelerator Key="F" Modifiers="Control" Invoked="FocusSearch_Invoked" />
             <KeyboardAccelerator Key="N" Modifiers="Control" Invoked="NewCourse_Invoked" />
@@ -19,13 +19,17 @@
             x:Name="NavView"
             IsBackButtonVisible="Auto"
             IsSettingsVisible="False"
-            PaneDisplayMode="Left"
-            OpenPaneLength="220"
+            PaneDisplayMode="Auto" ExpandedModeThresholdWidth="1120" CompactModeThresholdWidth="700"
+            OpenPaneLength="208"
             CompactPaneLength="52"
             IsPaneToggleButtonVisible="True"
             SelectionChanged="NavView_SelectionChanged"
             BackRequested="NavView_BackRequested">
 
+            <NavigationView.PaneHeader>
+                <TextBlock Text="Lecture Companion" FontFamily="{StaticResource WorkspaceFont}"
+                           FontWeight="SemiBold" Margin="4,0,8,0" VerticalAlignment="Center" />
+            </NavigationView.PaneHeader>
             <NavigationView.MenuItems>
                 <NavigationViewItem Content="Panou" Tag="dashboard">
                     <NavigationViewItem.Icon>
@@ -75,7 +79,30 @@
                 </NavigationViewItem>
             </NavigationView.FooterMenuItems>
 
-            <Frame x:Name="ContentFrame" Navigated="ContentFrame_Navigated" />
+            <Grid Background="{ThemeResource WorkspaceBrush}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Border Padding="16,8" BorderBrush="{ThemeResource OutlineBrush}" BorderThickness="0,0,0,1">
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="RouteTitle" VerticalAlignment="Center" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" />
+                        <Button Grid.Column="1" Click="Search_Click" AutomationProperties.Name="Caut─â ├«n bibliotec─â"
+                                ToolTipService.ToolTip="Caut─â ├«n bibliotec─â (Ctrl+F)">
+                            <SymbolIcon Symbol="Find" />
+                        </Button>
+                        <Button Grid.Column="2" x:Name="ThemeButton" Content="Tem─â luminoas─â"
+                                Click="Theme_Click" AutomationProperties.Name="Tem─â luminoas─â" />
+                    </Grid>
+                </Border>
+                <Frame Grid.Row="1" x:Name="ContentFrame" Navigated="ContentFrame_Navigated" />
+            </Grid>
         </NavigationView>
     </Grid>
 </Window>

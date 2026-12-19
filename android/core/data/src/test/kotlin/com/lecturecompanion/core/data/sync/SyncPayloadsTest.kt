@@ -3,7 +3,9 @@ package com.lecturecompanion.core.data.sync
 import com.lecturecompanion.core.data.db.CourseEntity
 import com.lecturecompanion.core.data.db.LectureEntity
 import com.lecturecompanion.core.data.db.NoteEntity
+import com.lecturecompanion.core.data.db.StudyMaterialEntity
 import org.json.JSONObject
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -120,5 +122,35 @@ class SyncPayloadsTest {
             TlsPinning.normalize("SHA256:AB:12:CD:34"),
         )
         assertEquals("ab12", TlsPinning.normalize(" ab12 "))
+    }
+
+    @Test
+    fun `study material stays pending when manifest size changes`() {
+        val sha = "a".repeat(64)
+        val previous = StudyMaterialEntity(
+            id = "material-1",
+            lectureId = "lecture-1",
+            kind = "transcript",
+            title = "Transcriere",
+            createdAt = 1_000,
+            sha256 = sha,
+            sizeBytes = 100,
+            rev = 1,
+            deleted = false,
+            ready = true,
+        )
+        val payload = JSONObject()
+            .put("lectureId", "lecture-1")
+            .put("kind", "transcript")
+            .put("title", "Transcriere")
+            .put("createdAt", 1_000)
+            .put("sha256", sha)
+            .put("sizeBytes", 200)
+        val change = ChangeDto(1, "study_material", "material-1", "upsert", 2, false, payload.toString())
+
+        val updated = StudyMaterialFiles.read(change, previous)
+
+        assertFalse(updated.ready)
+        assertEquals(200L, updated.sizeBytes)
     }
 }

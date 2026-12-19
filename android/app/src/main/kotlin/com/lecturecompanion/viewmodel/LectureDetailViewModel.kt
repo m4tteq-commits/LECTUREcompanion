@@ -45,6 +45,7 @@ class LectureDetailViewModel(
 
     val studyMaterials = container.observeStudyMaterials(lectureId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val studioSync get() = container.syncEngine
 
     val courses: StateFlow<List<Course>> = container.courseRepository.observeAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())

@@ -109,6 +109,7 @@ class SyncEngine(
         val rejectedOps: Int,
         val pendingBlobs: Int,
         val conflicts: Int,
+        val pendingMaterials: Int,
     )
 
     private val countsFlow = combine(
@@ -116,8 +117,9 @@ class SyncEngine(
         outbox.observeRejectedCount(),
         blobDao.observePendingCount(),
         conflictDao.observeCount(),
-    ) { pending, rejected, blobs, conflicts ->
-        Counts(pending, rejected, blobs, conflicts)
+        database.studyMaterialDao().observePendingCount(),
+    ) { pending, rejected, blobs, conflicts, pendingMaterials ->
+        Counts(pending, rejected, blobs, conflicts, pendingMaterials)
     }
 
     val overview: Flow<SyncOverview> = combine(
@@ -141,7 +143,7 @@ class SyncEngine(
             pendingOps = counts.pendingOps,
             rejectedOps = counts.rejectedOps,
             pendingBlobs = counts.pendingBlobs,
-            pendingDownloads = pendingDownloads,
+            pendingDownloads = pendingDownloads + counts.pendingMaterials,
             conflicts = counts.conflicts,
             lastSyncAt = meta[KEY_LAST_SYNC_AT]?.toLongOrNull(),
             lastStatus = if (isRunning) STATUS_RUNNING else (meta[KEY_LAST_STATUS] ?: STATUS_IDLE),
@@ -415,6 +417,24 @@ class SyncEngine(
         val base = baseUrl(settingsNow)
             ?: return@withContext Result.failure(IllegalStateException("Server neconfigurat."))
         runCatching { api.testConnection(base, pin(settingsNow)) }
+    }
+
+    suspend fun studioRequest(path: String, edit: JSONObject? = null): String {
+        val current = settings.load()
+        check(!current.offlineOnly)
+        return (api as HttpSyncApi).studioRequest(checkNotNull(baseUrl(current)), checkNotNull(tokens.token()), pin(current), path, edit)
+    }
+
+    suspend fun studioUpload(id: String, packet: JSONObject): String {
+        val current = settings.load()
+        check(!current.offlineOnly)
+        return (api as HttpSyncApi).studioUpload(checkNotNull(baseUrl(current)), checkNotNull(tokens.token()), pin(current), id, packet)
+    }
+
+    suspend fun studioPdf(path: String): ByteArray {
+        val current = settings.load()
+        check(!current.offlineOnly)
+        return (api as HttpSyncApi).studioPdf(checkNotNull(baseUrl(current)), checkNotNull(tokens.token()), pin(current), path)
     }
 
     // ------------------------------------------------------------------

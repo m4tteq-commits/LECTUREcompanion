@@ -11,7 +11,8 @@ namespace LectureCompanion.Services;
 public sealed class WindowsAiWorker(
     IAppPaths paths, ISettingsService settings, ISecretStore secrets, ISyncService sync,
     LocalAiClient local, StudyGuideWorkflow workflow, StudyGuideContextBuilder contextBuilder,
-    StudyGuideContextStore contexts, DocumentTextExtractor extractor, ILogger<WindowsAiWorker> logger)
+    StudyGuideContextStore contexts, DocumentTextExtractor extractor, ILogger<WindowsAiWorker> logger,
+    StudioDocumentSync? documentSync = null)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(5);
@@ -62,6 +63,14 @@ public sealed class WindowsAiWorker(
         using var queue = new AiHostQueueClient(origin, token, current.TlsCaPin);
         if (!await queue.IsHostAsync(pairing.DeviceId, ct))
             return false;
+        if (documentSync is not null)
+        {
+            try { await documentSync.FlushAsync(queue, origin.Authority, pairing.DeviceId, ct); }
+            catch (Exception ex) when (IsOperational(ex) && !ct.IsCancellationRequested)
+            {
+                logger.LogWarning("AI Studio synchronization interrupted: {Type}", ex.GetType().Name);
+            }
+        }
         var claimedAt = TimeProvider.System.GetTimestamp();
         var lease = await queue.ClaimAsync(ct);
         if (lease is null)
@@ -125,6 +134,8 @@ public sealed class WindowsAiWorker(
                 : await GenerateAsync();
             if (preview is null || preview.Result.SnapshotJobId != jobId || preview.SourceContext?.Snapshot.Sha256 != pinned.Snapshot.Sha256)
                 throw new InvalidDataException("Result cannot be verified against the original snapshot.");
+            if (documentSync is not null)
+                await documentSync.StageInitialAsync(lease, preview, origin.Authority, device, ct);
             // This is the existing queue result transport. Academic approval always stays an explicit human action.
             var result = JsonSerializer.SerializeToUtf8Bytes(new Draft("draft", false, preview.Result, preview.AcademicAssessment), Json);
             var sha = Convert.ToHexStringLower(SHA256.HashData(result));

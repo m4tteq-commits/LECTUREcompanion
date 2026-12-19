@@ -65,6 +65,10 @@ builder.Services.AddSingleton<ServerRuntime>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<AiJobQueue>();
 
+builder.Services.AddSingleton<StudioDocumentCleanupService>();
+builder.Services.AddHostedService(
+    sp => sp.GetRequiredService<StudioDocumentCleanupService>());
+
 var app = builder.Build();
 
 // Caddy terminates TLS and forwards the original scheme/host. The API port is
@@ -140,6 +144,7 @@ app.MapAdminEndpoints();
 app.MapSyncEndpoints();
 app.MapBlobEndpoints();
 app.MapAiQueueEndpoints();
+app.MapStudioDocumentEndpoints();
 
 await using (var scope = app.Services.CreateAsyncScope())
 {

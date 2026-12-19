@@ -279,6 +279,7 @@ fun LectureDetailScreen(
                 SectionHeader(title = "Materiale sincronizate")
                 StudyMaterialList(materials)
             }
+            StudioDocuments(viewModel.lectureId, viewModel.studioSync)
 
             SectionHeader(title = stringResource(R.string.lecture_segments))
             if (segments.isEmpty()) {

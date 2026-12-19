@@ -21,11 +21,30 @@ public sealed class ServerDbContext(DbContextOptions<ServerDbContext> options) :
     public DbSet<IdempotencyRecordEntity> IdempotencyRecords => Set<IdempotencyRecordEntity>();
 
     public DbSet<AiJob> AiJobs => Set<AiJob>();
+    public DbSet<StudioDocumentVersion> StudioDocumentVersions => Set<StudioDocumentVersion>();
+    public DbSet<StudioDocumentShare> StudioDocumentShares => Set<StudioDocumentShare>();
+    public DbSet<StudioDocumentTransfer> StudioDocumentTransfers => Set<StudioDocumentTransfer>();
     public DbSet<AiCourseGrant> AiCourseGrants => Set<AiCourseGrant>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         AiQueueModel.Configure(modelBuilder);
+        modelBuilder.Entity<StudioDocumentVersion>(version =>
+        {
+            version.ToTable("ai_studio_document_versions");
+            version.HasKey(v => new { v.JobId, v.VersionId });
+            version.HasIndex(v => new { v.JobId, v.Revision }).IsUnique();
+            version.Property(v => v.Sha256).HasMaxLength(64);
+            version.Property(v => v.PdfSha256).HasMaxLength(64);
+        });
+        modelBuilder.Entity<StudioDocumentShare>().ToTable("ai_studio_document_shares");
+        modelBuilder.Entity<StudioDocumentTransfer>(transfer =>
+        {
+            transfer.ToTable("ai_studio_document_transfers");
+            transfer.HasKey(t => new { t.DocumentId, t.Id, t.AuthorId });
+            transfer.HasIndex(t => t.ExpiresAt);
+            transfer.HasIndex(t => new { t.AuthorId, t.ExpiresAt });
+        });
 
         // PostgreSQL gets native jsonb for payloads. SQLite is used by the
         // integration tests and keeps the same JSON as TEXT.
