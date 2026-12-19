@@ -33,6 +33,9 @@ interface StudyMaterialDao {
     @Query("SELECT * FROM study_material_sync WHERE deleted = 0 AND ready = 0 ORDER BY createdAt, id")
     suspend fun pending(): List<StudyMaterialEntity>
 
+    @Query("SELECT COUNT(*) FROM study_material_sync WHERE deleted = 0 AND ready = 0")
+    fun observePendingCount(): Flow<Int>
+
     @Query("UPDATE study_material_sync SET ready = 1 WHERE id = :id AND rev = :rev AND deleted = 0")
     suspend fun setReady(id: String, rev: Long)
 

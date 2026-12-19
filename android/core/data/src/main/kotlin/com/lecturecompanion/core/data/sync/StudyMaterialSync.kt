@@ -33,7 +33,10 @@ object StudyMaterialFiles {
         require(title.isNotBlank() && title.length <= 512 && created >= 0)
         require(shaPattern.matches(sha) && size in 1..2L * 1024 * 1024 * 1024)
         return StudyMaterialEntity(change.entityId, lecture, kind, title, created, sha, size, change.rev, false,
-            previous?.ready == true && previous.sha256 == sha && previous.kind == kind)
+            previous?.ready == true &&
+                previous.sha256 == sha &&
+                previous.kind == kind &&
+                previous.sizeBytes == size)
     }
 }
 

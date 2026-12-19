@@ -109,6 +109,7 @@ class SyncEngine(
         val rejectedOps: Int,
         val pendingBlobs: Int,
         val conflicts: Int,
+        val pendingMaterials: Int,
     )
 
     private val countsFlow = combine(
@@ -116,8 +117,9 @@ class SyncEngine(
         outbox.observeRejectedCount(),
         blobDao.observePendingCount(),
         conflictDao.observeCount(),
-    ) { pending, rejected, blobs, conflicts ->
-        Counts(pending, rejected, blobs, conflicts)
+        database.studyMaterialDao().observePendingCount(),
+    ) { pending, rejected, blobs, conflicts, pendingMaterials ->
+        Counts(pending, rejected, blobs, conflicts, pendingMaterials)
     }
 
     val overview: Flow<SyncOverview> = combine(
@@ -141,7 +143,7 @@ class SyncEngine(
             pendingOps = counts.pendingOps,
             rejectedOps = counts.rejectedOps,
             pendingBlobs = counts.pendingBlobs,
-            pendingDownloads = pendingDownloads,
+            pendingDownloads = pendingDownloads + counts.pendingMaterials,
             conflicts = counts.conflicts,
             lastSyncAt = meta[KEY_LAST_SYNC_AT]?.toLongOrNull(),
             lastStatus = if (isRunning) STATUS_RUNNING else (meta[KEY_LAST_STATUS] ?: STATUS_IDLE),
