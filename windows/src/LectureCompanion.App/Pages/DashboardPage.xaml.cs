@@ -30,6 +30,14 @@ public sealed partial class DashboardPage : Page
         await ViewModel.LoadAsync();
     }
 
+    private void DashboardLayout_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        // Constrain the scroll content to the available pane, with room for its scrollbar.
+        var contentWidth = Math.Clamp(e.NewSize.Width - 16, 0, 1250);
+        DashboardContent.Width = contentWidth;
+        VisualStateManager.GoToState(this, contentWidth >= 860 ? "Wide" : "Narrow", false);
+    }
+
     private void RecentList_ItemClick(object sender, ItemClickEventArgs e)
     {
         if (e.ClickedItem is LectureCard card)

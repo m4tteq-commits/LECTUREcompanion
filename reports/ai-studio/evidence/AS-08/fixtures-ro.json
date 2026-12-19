@@ -1,0 +1,246 @@
+[
+  {
+    "id": "mecanica",
+    "title": "Energia cinetică",
+    "segments": [
+      "Energia cinetică este energia asociată mișcării. Ec = m v² / 2, cu masa m în kg și viteza v în m/s.",
+      "Un corp de 2 kg la 3 m/s are energia cinetică de 9 J. Dublarea vitezei la masă constantă multiplică energia de patru ori."
+    ],
+    "labels": [
+      "mișcare",
+      "m v² / 2",
+      "9 J",
+      "patru"
+    ],
+    "note": "Tabel comparativ numai dacă sunt furnizate valori; o schemă v → Ec explică dependența.",
+    "timestampsMs": [
+      [
+        0,
+        10000
+      ],
+      [
+        12000,
+        22000
+      ]
+    ]
+  },
+  {
+    "id": "ohm",
+    "title": "Legea lui Ohm",
+    "segments": [
+      "Pentru un rezistor ohmic la temperatură constantă, U = R I. U se măsoară în volți, R în ohmi și I în amperi.",
+      "În laborator, pentru R = 6 Ω și I = 2 A, tensiunea este 12 V. Relația se aplică rezistorului ohmic, în condițiile enunțate."
+    ],
+    "labels": [
+      "temperatură constantă",
+      "U = R I",
+      "12 V"
+    ],
+    "note": "Schemă de circuit opțională.",
+    "timestampsMs": [
+      [
+        0,
+        10000
+      ],
+      [
+        12000,
+        22000
+      ]
+    ]
+  },
+  {
+    "id": "foto",
+    "title": "Fotosinteza",
+    "segments": [
+      "Clorofila absoarbe lumină în cloroplaste. Reacțiile dependente de lumină produc ATP și eliberează oxigen prin descompunerea apei.",
+      "Ciclul Calvin are loc în stromă și fixează dioxid de carbon cu ajutorul ATP și al puterii reducătoare. Temperaturile extreme pot limita rata."
+    ],
+    "labels": [
+      "cloroplaste",
+      "ATP",
+      "oxigen",
+      "stromă",
+      "dioxid"
+    ],
+    "note": "Diagramă în două etape.",
+    "timestampsMs": [
+      [
+        0,
+        10000
+      ],
+      [
+        12000,
+        22000
+      ]
+    ]
+  },
+  {
+    "id": "bayes",
+    "title": "Probabilitate condiționată",
+    "segments": [
+      "Definiția probabilității condiționate este P(A|B) = P(A∩B) / P(B), numai dacă P(B) > 0.",
+      "La 20 de studenți prezenți, 5 au predat tema. Pentru o persoană aleasă din prezenți probabilitatea este 5/20 = 0,25."
+    ],
+    "labels": [
+      "P(A∩B)",
+      "P(B)",
+      "0,25"
+    ],
+    "note": "Tabel adecvat numai cu date și numitori expliciți.",
+    "timestampsMs": [
+      [
+        0,
+        10000
+      ],
+      [
+        12000,
+        22000
+      ]
+    ]
+  },
+  {
+    "id": "derivata",
+    "title": "Derivata și viteza instantanee",
+    "segments": [
+      "Derivata este limita raportului variațiilor când pasul tinde la zero, dacă limita există. Pentru s(t) = 2t², v(t) = 4t.",
+      "La t = 3 s, viteza este 12 m/s. Graficul poziției are pantă egală cu viteza instantanee."
+    ],
+    "labels": [
+      "limită",
+      "4t",
+      "12 m/s",
+      "pantă"
+    ],
+    "note": "Diagramă tangentă utilă.",
+    "timestampsMs": [
+      [
+        0,
+        10000
+      ],
+      [
+        12000,
+        22000
+      ]
+    ]
+  },
+  {
+    "id": "retea",
+    "title": "Controlul fluxului TCP",
+    "segments": [
+      "TCP limitează datele trimise în funcție de fereastra anunțată de receptor. Controlul fluxului protejează receptorul.",
+      "Fereastra de congestie răspunde la starea rețelei. Fereastra efectivă este limitată de cea mai mică dintre fereastra anunțată și cea de congestie."
+    ],
+    "labels": [
+      "receptor",
+      "congestie",
+      "cea mai mică"
+    ],
+    "note": "Diagramă cu expeditor și receptor.",
+    "timestampsMs": [
+      [
+        0,
+        10000
+      ],
+      [
+        12000,
+        22000
+      ]
+    ]
+  },
+  {
+    "id": "chimie",
+    "title": "Concentrația molară",
+    "segments": [
+      "Concentrația molară c = n / V folosește moli de solut și volumul soluției în litri. Unitatea este mol/L.",
+      "Dacă 0,2 mol sunt dizolvați până la 0,5 L soluție, c = 0,4 mol/L. Datele nu permit deducerea temperaturii."
+    ],
+    "labels": [
+      "n / V",
+      "litri",
+      "0,4 mol/L"
+    ],
+    "note": "Fără valoare inventată pentru temperatură.",
+    "timestampsMs": [
+      [
+        0,
+        10000
+      ],
+      [
+        12000,
+        22000
+      ]
+    ]
+  },
+  {
+    "id": "economie",
+    "title": "Elasticitatea cererii",
+    "segments": [
+      "Elasticitatea prețului cererii este raportul dintre variația procentuală a cantității cerute și variația procentuală a prețului.",
+      "Dacă prețul crește cu 10% iar cantitatea cerută scade cu 20%, elasticitatea este −2. În valoare absolută cererea este elastică."
+    ],
+    "labels": [
+      "raport",
+      "−2",
+      "elastic"
+    ],
+    "note": "O comparație între semn și magnitudine este utilă.",
+    "timestampsMs": [
+      [
+        0,
+        10000
+      ],
+      [
+        12000,
+        22000
+      ]
+    ]
+  },
+  {
+    "id": "statistica",
+    "title": "Mediană și valori extreme",
+    "segments": [
+      "Mediana este valoarea centrală a unei serii ordonate. Pentru un număr par de observații se calculează media celor două valori centrale.",
+      "În seria 1, 2, 3, 5, 90 mediana este 3. Valoarea 90 afectează puternic media, dar nu deplasează mediana acestui exemplu."
+    ],
+    "labels": [
+      "ordonată",
+      "par",
+      "mediana este 3"
+    ],
+    "note": "Tabel sau comparație între mediană și medie.",
+    "timestampsMs": [
+      [
+        0,
+        10000
+      ],
+      [
+        12000,
+        22000
+      ]
+    ]
+  },
+  {
+    "id": "termo",
+    "title": "Primul principiu al termodinamicii",
+    "segments": [
+      "Convenția lecției este ΔU = Q − W, cu W lucrul efectuat de sistem și Q căldura primită de sistem.",
+      "Un sistem primește Q = 100 J și efectuează W = 40 J, astfel ΔU = 60 J. Datele nu arată dacă temperatura crește."
+    ],
+    "labels": [
+      "ΔU = Q − W",
+      "efectuat de sistem",
+      "60 J"
+    ],
+    "note": "Diagrama fluxurilor Q și W este potrivită, temperatura rămâne necunoscută.",
+    "timestampsMs": [
+      [
+        0,
+        10000
+      ],
+      [
+        12000,
+        22000
+      ]
+    ]
+  }
+]

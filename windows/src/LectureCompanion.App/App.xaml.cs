@@ -81,6 +81,7 @@ public partial class App : Application
             services.AddSingleton<StudyGuideContextBuilder>();
             services.AddSingleton<StudyGuideWorkflow>();
             services.AddSingleton<StudyGuideDraftService>();
+            services.AddSingleton<StudioDocumentSync>();
             services.AddSingleton<WindowsAiWorker>();
             services.AddSingleton<StudyGuideSourceCatalog>();
             services.AddSingleton<IRagService>(provider => provider.GetRequiredService<RagIndexService>());

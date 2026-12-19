@@ -8,6 +8,12 @@ namespace LectureCompanion.App;
 
 public sealed partial class MainWindow : Window
 {
+    private readonly Windows.UI.ViewManagement.UISettings _uiSettings = new();
+
+    private NavigationTransitionInfo Transition(bool drillIn = false) =>
+        !_uiSettings.AnimationsEnabled ? new SuppressNavigationTransitionInfo() :
+        drillIn ? new DrillInNavigationTransitionInfo() : new EntranceNavigationTransitionInfo();
+
     public MainWindow()
     {
         InitializeComponent();
@@ -21,12 +27,12 @@ public sealed partial class MainWindow : Window
         NavView.KeyboardAccelerators.Add(settingsAccelerator);
 
         NavView.SelectedItem = NavView.MenuItems[0];
-        ContentFrame.Navigate(typeof(DashboardPage), null, new EntranceNavigationTransitionInfo());
+        NavigateToTag("dashboard");
     }
 
     public void OpenLecture(string lectureId)
     {
-        ContentFrame.Navigate(typeof(LectureDetailPage), lectureId, new DrillInNavigationTransitionInfo());
+        ContentFrame.Navigate(typeof(LectureDetailPage), lectureId, Transition(drillIn: true));
         NavView.IsBackEnabled = true;
     }
 
@@ -35,13 +41,13 @@ public sealed partial class MainWindow : Window
         ContentFrame.Navigate(
             typeof(LectureDetailPage),
             new LectureNavigation(lectureId, positionMs),
-            new DrillInNavigationTransitionInfo());
+            Transition(drillIn: true));
         NavView.IsBackEnabled = true;
     }
 
     public void OpenStudyGuide(string lectureId)
     {
-        ContentFrame.Navigate(typeof(StudyGuidePage), lectureId, new DrillInNavigationTransitionInfo());
+        ContentFrame.Navigate(typeof(StudyGuidePage), lectureId, Transition(drillIn: true));
         NavView.IsBackEnabled = true;
     }
 
@@ -55,7 +61,7 @@ public sealed partial class MainWindow : Window
         ContentFrame.Navigate(
             typeof(StudyPage),
             lectureId is null ? null : new StudyNavigation(lectureId, generateKind),
-            new DrillInNavigationTransitionInfo());
+            Transition(drillIn: true));
         NavView.IsBackEnabled = true;
     }
 
@@ -98,7 +104,7 @@ public sealed partial class MainWindow : Window
 
         if (ContentFrame.CurrentSourcePageType != pageType)
         {
-            ContentFrame.Navigate(pageType, parameter, new EntranceNavigationTransitionInfo());
+            ContentFrame.Navigate(pageType, parameter, Transition());
         }
     }
 
@@ -115,6 +121,19 @@ public sealed partial class MainWindow : Window
     private void ContentFrame_Navigated(object sender, Microsoft.UI.Xaml.Navigation.NavigationEventArgs e)
     {
         NavView.IsBackEnabled = ContentFrame.CanGoBack;
+        RouteTitle.Text = e.SourcePageType.Name switch
+        {
+            nameof(LibraryPage) => "Bibliotec─â",
+            nameof(CoursesPage) => "Materii",
+            nameof(StudyPage) => "Studiu",
+            nameof(SyncPage) => "Sincronizare",
+            nameof(AssistantPage) => "Asistent",
+            nameof(AiPage) => "AI local",
+            nameof(StudyGuidePage) => "AI Studio",
+            nameof(SettingsPage) => "Set─âri",
+            nameof(LectureDetailPage) => "Detalii lec╚Ťie",
+            _ => "Panou",
+        };
     }
 
     private void NavView_BackRequested(NavigationView sender, NavigationViewBackRequestedEventArgs args)
@@ -136,10 +155,26 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    private void Theme_Click(object sender, RoutedEventArgs e)
+    {
+        var light = ThemeRoot.RequestedTheme != ElementTheme.Light;
+        ThemeRoot.RequestedTheme = light ? ElementTheme.Light : ElementTheme.Dark;
+        var label = light ? "Tem─â ├«ntunecat─â" : "Tem─â luminoas─â";
+        ThemeButton.Content = label;
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(ThemeButton, label);
+    }
+
+    private void Search_Click(object sender, RoutedEventArgs e) => FocusLibrarySearch();
+
     private void FocusSearch_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
         args.Handled = true;
-        NavigateToTag("library");
+        FocusLibrarySearch();
+    }
+
+    private void FocusLibrarySearch()
+    {
+        OpenLibrary();
         if (ContentFrame.Content is LibraryPage page)
         {
             page.FocusSearch();

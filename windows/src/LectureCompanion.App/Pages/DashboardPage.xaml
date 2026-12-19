@@ -1,227 +1,167 @@
-<?xml version="1.0" encoding="utf-8"?>
 <Page
     x:Class="LectureCompanion.App.Pages.DashboardPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-
-    <ScrollViewer>
-        <StackPanel MaxWidth="1180" Spacing="18" Padding="32,26,32,40">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <StackPanel Spacing="4">
-                    <TextBlock Text="Panou" Style="{StaticResource PageTitleStyle}" />
-                    <TextBlock
-                        Text="Biblioteca ta locală, sincronizarea ZimaOS și starea spațiului de lucru."
-                        Style="{StaticResource MutedTextStyle}" />
-                </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-                    <Button Content="Sincronizează" Click="OpenSync_Click" />
-                    <Button Content="Importă audio" Style="{StaticResource AccentButtonStyle}" Click="ImportAudio_Click" />
-                </StackPanel>
-            </Grid>
-
-            <InfoBar
-                x:Name="ErrorBar"
-                Severity="Error"
-                IsOpen="{Binding HasError, Mode=OneWay}"
-                IsClosable="False"
-                Title="Eroare"
-                Message="{Binding ErrorMessage}" />
-
-            <InfoBar
-                x:Name="StartupErrorBar"
-                Severity="Error"
-                IsOpen="False"
-                IsClosable="True"
-                Title="Eroare la pornire" />
-
-            <ProgressRing IsActive="{Binding IsLoading, Mode=OneWay}" Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}" Height="28" Width="28" HorizontalAlignment="Left" />
-
-            <Grid ColumnSpacing="12">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-
-                <Border Style="{StaticResource CardStyle}">
-                    <StackPanel Spacing="2">
-                        <TextBlock Text="Materii active" Style="{StaticResource MutedTextStyle}" />
-                        <TextBlock Text="{Binding ActiveCourses}" Style="{StaticResource MetricValueStyle}" />
+    <Grid x:Name="DashboardLayout" SizeChanged="DashboardLayout_SizeChanged">
+            <VisualStateManager.VisualStateGroups>
+                <VisualStateGroup>
+                    <VisualState x:Name="Narrow" />
+                    <VisualState x:Name="Wide">
+                        <VisualState.Setters>
+                            <Setter Target="RecentPanel.(Grid.ColumnSpan)" Value="1" />
+                            <Setter Target="CoursePanel.(Grid.Row)" Value="0" />
+                            <Setter Target="CoursePanel.(Grid.Column)" Value="1" />
+                            <Setter Target="CoursePanel.(Grid.ColumnSpan)" Value="1" />
+                            <Setter Target="Metric0.(Grid.Row)" Value="0" />
+                            <Setter Target="Metric0.(Grid.Column)" Value="0" />
+                            <Setter Target="Metric1.(Grid.Row)" Value="0" />
+                            <Setter Target="Metric1.(Grid.Column)" Value="1" />
+                            <Setter Target="Metric2.(Grid.Row)" Value="0" />
+                            <Setter Target="Metric2.(Grid.Column)" Value="2" />
+                            <Setter Target="Metric3.(Grid.Row)" Value="0" />
+                            <Setter Target="Metric3.(Grid.Column)" Value="3" />
+                            <Setter Target="Metric4.(Grid.Row)" Value="0" />
+                            <Setter Target="Metric4.(Grid.Column)" Value="4" />
+                            <Setter Target="MetricColumn2.Width" Value="*" />
+                            <Setter Target="MetricColumn3.Width" Value="*" />
+                            <Setter Target="MetricColumn4.Width" Value="*" />
+                            <Setter Target="WorkspaceSide.Width" Value="*" />
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+        <ScrollViewer HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
+          <Grid x:Name="DashboardContent" HorizontalAlignment="Left" Padding="{StaticResource WorkspacePadding}">
+            <StackPanel Spacing="16">
+                <Border Style="{StaticResource WorkspaceFeatureStyle}">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="Panou" Style="{StaticResource WorkspaceTitleStyle}" />
+                        <TextBlock Text="Biblioteca locală și activitatea ta de studiu."
+                                   Style="{StaticResource WorkspaceSecondaryStyle}" />
+                        <Button Content="Importă audio" Click="ImportAudio_Click" Style="{StaticResource WorkspacePrimaryButtonStyle}" />
+                        <CommandBar OverflowButtonVisibility="Auto" DefaultLabelPosition="Right"
+                                    Background="Transparent" HorizontalAlignment="Left">
+                            <AppBarButton Icon="Sync" Label="Sincronizează" Click="OpenSync_Click" />
+                            <AppBarButton Icon="Library" Label="Bibliotecă" Click="OpenLibrary_Click" />
+                        </CommandBar>
                     </StackPanel>
                 </Border>
-                <Border Grid.Column="1" Style="{StaticResource CardStyle}">
-                    <StackPanel Spacing="2">
-                        <TextBlock Text="Lecții" Style="{StaticResource MutedTextStyle}" />
-                        <TextBlock Text="{Binding LectureCount}" Style="{StaticResource MetricValueStyle}" />
-                    </StackPanel>
-                </Border>
-                <Border Grid.Column="2" Style="{StaticResource CardStyle}">
-                    <StackPanel Spacing="2">
-                        <TextBlock Text="Notițe" Style="{StaticResource MutedTextStyle}" />
-                        <TextBlock Text="{Binding NoteCount}" Style="{StaticResource MetricValueStyle}" />
-                    </StackPanel>
-                </Border>
-                <Border Grid.Column="3" Style="{StaticResource CardStyle}">
-                    <StackPanel Spacing="2">
-                        <TextBlock Text="Spațiu liber" Style="{StaticResource MutedTextStyle}" />
-                        <TextBlock Text="{Binding FreeSpaceText}" Style="{StaticResource MetricValueStyle}" />
-                        <TextBlock Text="{Binding StorageText}" Style="{StaticResource MutedTextStyle}" />
-                    </StackPanel>
-                </Border>
-                <Border Grid.Column="4" Style="{StaticResource CardStyle}">
-                    <StackPanel Spacing="2">
-                        <TextBlock Text="Înregistrări noi" Style="{StaticResource MutedTextStyle}" />
-                        <TextBlock Text="{Binding NewRecordings}" Style="{StaticResource MetricValueStyle}" />
-                        <TextBlock Text="ultimele 7 zile" Style="{StaticResource MutedTextStyle}" />
-                    </StackPanel>
-                </Border>
-            </Grid>
-
-            <Grid ColumnSpacing="14">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="2*" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-
-                <Border Style="{StaticResource CardStyle}">
-                    <StackPanel Spacing="10">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Spacing="2">
-                                <TextBlock Text="Sincronizare ZimaOS" Style="{StaticResource SectionTitleStyle}" />
-                                <TextBlock Text="{Binding SyncStatusText}" FontWeight="SemiBold" />
-                                <TextBlock Text="{Binding LastSyncText}" Style="{StaticResource MutedTextStyle}" />
-                            </StackPanel>
-                            <Border Grid.Column="1" Style="{StaticResource PillStyle}" HorizontalAlignment="Right" VerticalAlignment="Top">
-                                <TextBlock Text="{Binding ServerUrl}" FontSize="12" />
-                            </Border>
-                        </Grid>
-                        <TextBlock Text="{Binding SyncDetails}" Style="{StaticResource MutedTextStyle}" />
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button Content="Deschide sincronizarea" Click="OpenSync_Click" />
-                            <Button Content="Bibliotecă" Click="OpenLibrary_Click" />
-                        </StackPanel>
-                        <InfoBar
-                            Severity="Warning"
-                            IsOpen="{Binding HasConflicts, Mode=OneWay}"
-                            IsClosable="False"
-                            Title="Conflicte de rezolvat"
-                            Message="Deschide Sincronizare pentru a păstra versiunea locală sau cea de pe server." />
-                        <InfoBar
-                            Severity="Informational"
-                            IsOpen="{Binding ServerOffline, Mode=OneWay}"
-                            IsClosable="False"
-                            Title="Server indisponibil"
-                            Message="Biblioteca locală rămâne complet utilizabilă. Modificările se trimit la următoarea sincronizare." />
-                    </StackPanel>
-                </Border>
-
-                <Border Grid.Column="1" Style="{StaticResource CardStyle}">
-                    <StackPanel Spacing="8">
-                        <TextBlock Text="Asistent AI local" Style="{StaticResource SectionTitleStyle}" />
-                        <TextBlock Text="{Binding AiStatusText}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                        <TextBlock
-                            Text="Transcrierea și lecția se generează local, pe stația Windows. Instalarea modelelor cere confirmare explicită; audio-ul, transcriptul și prompturile nu părăsesc dispozitivul."
-                            Style="{StaticResource MutedTextStyle}"
-                            TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding PrivacyText}" Style="{StaticResource MutedTextStyle}" />
-                    </StackPanel>
-                </Border>
-            </Grid>
-
-            <Grid ColumnSpacing="14">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="2*" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-
-                <StackPanel Spacing="8">
-                    <Grid>
+                <InfoBar Severity="Error" IsOpen="{Binding HasError, Mode=OneWay}" IsClosable="False"
+                         Title="Eroare" Message="{Binding ErrorMessage}" />
+                <InfoBar x:Name="StartupErrorBar" Severity="Error" IsOpen="False" IsClosable="True" Title="Eroare la pornire" />
+                <ProgressRing IsActive="{Binding IsLoading, Mode=OneWay}"
+                              Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}"
+                              AutomationProperties.Name="Se încarcă panoul" Width="24" Height="24" HorizontalAlignment="Left" />
+                <Border Style="{StaticResource WorkspacePanelStyle}">
+                    <Grid ColumnSpacing="12" RowSpacing="12">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" /><ColumnDefinition Width="*" />
+                            <ColumnDefinition x:Name="MetricColumn2" Width="0" />
+                            <ColumnDefinition x:Name="MetricColumn3" Width="0" />
+                            <ColumnDefinition x:Name="MetricColumn4" Width="0" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="Ultimele lecții" Style="{StaticResource SectionTitleStyle}" />
-                        <Button Grid.Column="1" Content="Toată biblioteca" Click="OpenLibrary_Click" HorizontalAlignment="Right" />
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <StackPanel x:Name="Metric0" Grid.Row="0" Grid.Column="0" Spacing="4">
+                            <TextBlock Text="Materii active" Style="{StaticResource WorkspaceSecondaryStyle}" />
+                            <TextBlock Text="{Binding ActiveCourses}" Style="{StaticResource WorkspaceValueStyle}" />
+                        </StackPanel>
+                        <StackPanel x:Name="Metric1" Grid.Row="0" Grid.Column="1" Spacing="4">
+                            <TextBlock Text="Lecții" Style="{StaticResource WorkspaceSecondaryStyle}" />
+                            <TextBlock Text="{Binding LectureCount}" Style="{StaticResource WorkspaceValueStyle}" />
+                        </StackPanel>
+                        <StackPanel x:Name="Metric2" Grid.Row="1" Grid.Column="0" Spacing="4">
+                            <TextBlock Text="Notițe" Style="{StaticResource WorkspaceSecondaryStyle}" />
+                            <TextBlock Text="{Binding NoteCount}" Style="{StaticResource WorkspaceValueStyle}" />
+                        </StackPanel>
+                        <StackPanel x:Name="Metric3" Grid.Row="1" Grid.Column="1" Spacing="4">
+                            <TextBlock Text="Înregistrări noi · 7 zile" Style="{StaticResource WorkspaceSecondaryStyle}" />
+                            <TextBlock Text="{Binding NewRecordings}" Style="{StaticResource WorkspaceValueStyle}" />
+                        </StackPanel>
+                        <StackPanel x:Name="Metric4" Grid.Row="2" Grid.Column="0" Spacing="4">
+                            <TextBlock Text="Spațiu liber" Style="{StaticResource WorkspaceSecondaryStyle}" />
+                            <TextBlock Text="{Binding FreeSpaceText}" Style="{StaticResource WorkspaceValueStyle}" />
+                            <TextBlock Text="{Binding StorageText}" Style="{StaticResource WorkspaceSecondaryStyle}" />
+                        </StackPanel>
                     </Grid>
-
-                    <ListView
-                        x:Name="RecentList"
-                        ItemsSource="{Binding RecentLectures}"
-                        IsItemClickEnabled="True"
-                        SelectionMode="None"
-                        ItemClick="RecentList_ItemClick"
-                        MaxHeight="460">
-                        <ListView.ItemTemplate>
-                            <DataTemplate>
-                                <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8" HorizontalAlignment="Stretch">
-                                    <Grid ColumnSpacing="12">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel Spacing="3">
-                                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                                <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                <Border Style="{StaticResource PillStyle}" Visibility="{Binding IsDuplicate, Converter={StaticResource BoolToVisibility}}">
-                                                    <TextBlock Text="posibil duplicat" FontSize="11" />
-                                                </Border>
+                </Border>
+                <Grid ColumnSpacing="16" RowSpacing="16">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="2*" /><ColumnDefinition x:Name="WorkspaceSide" Width="0" /></Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                    <Border x:Name="RecentPanel" Grid.ColumnSpan="2" Style="{StaticResource WorkspacePanelStyle}">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="Ultimele lecții" Style="{StaticResource WorkspaceSectionStyle}" />
+                            <ListView x:Name="RecentList" ItemsSource="{Binding RecentLectures}" IsItemClickEnabled="True"
+                                      SelectionMode="None" ItemClick="RecentList_ItemClick" MaxHeight="440"
+                                      AutomationProperties.Name="Ultimele lecții">
+                                <ListView.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Spacing="3" Padding="0,8">
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding CourseName}" Style="{StaticResource WorkspaceSecondaryStyle}" />
+                                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                                <TextBlock Text="{Binding DateText}" />
+                                                <TextBlock Text="{Binding DurationText}" />
                                             </StackPanel>
-                                            <TextBlock Text="{Binding CourseName}" Style="{StaticResource MutedTextStyle}" />
-                                            <StackPanel Orientation="Horizontal" Spacing="10">
-                                                <TextBlock Text="{Binding DateText}" Style="{StaticResource MutedTextStyle}" />
-                                                <TextBlock Text="·" Style="{StaticResource MutedTextStyle}" />
-                                                <TextBlock Text="{Binding DurationText}" Style="{StaticResource MutedTextStyle}" />
-                                                <TextBlock Text="·" Style="{StaticResource MutedTextStyle}" />
-                                                <TextBlock Text="{Binding AudioBadge}" Style="{StaticResource MutedTextStyle}" />
-                                            </StackPanel>
+                                            <TextBlock Text="{Binding AudioBadge}" Style="{StaticResource WorkspaceSecondaryStyle}" />
+                                            <TextBlock Text="{Binding SyncLabel}" Style="{StaticResource WorkspaceSecondaryStyle}" />
+                                            <TextBlock Text="{Binding NoteSummary}" Style="{StaticResource WorkspaceSecondaryStyle}" />
+                                            <TextBlock Text="Posibil duplicat" Foreground="{ThemeResource SignalBrush}"
+                                                Visibility="{Binding IsDuplicate, Converter={StaticResource BoolToVisibility}}" />
                                         </StackPanel>
-                                        <StackPanel Grid.Column="1" Spacing="4" HorizontalAlignment="Right">
-                                            <TextBlock Text="{Binding SyncLabel}" FontSize="12" HorizontalAlignment="Right" />
-                                            <TextBlock Text="{Binding NoteSummary}" Style="{StaticResource MutedTextStyle}" HorizontalAlignment="Right" />
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+                            <TextBlock Text="Nicio lecție încă. Importă audio sau sincronizează o înregistrare."
+                                       Style="{StaticResource WorkspaceEmptyStateStyle}"
+                                       Visibility="{Binding HasRecentLectures, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}" />
+                            <Button Style="{StaticResource WorkspaceSecondaryButtonStyle}" Content="Toată biblioteca" Click="OpenLibrary_Click" />
+                        </StackPanel>
+                    </Border>
+                    <Border x:Name="CoursePanel" Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource WorkspacePanelStyle}">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="Materii" Style="{StaticResource WorkspaceSectionStyle}" />
+                            <ListView ItemsSource="{Binding Courses}" SelectionMode="None" MaxHeight="320" AutomationProperties.Name="Materii">
+                                <ListView.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Padding="0,5" Spacing="3">
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Counts}" Style="{StaticResource WorkspaceSecondaryStyle}" />
                                         </StackPanel>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ListView.ItemTemplate>
-                    </ListView>
-
-                    <TextBlock
-                        Text="Nicio lecție încă. Importă un fișier audio sau sincronizează o înregistrare de pe telefon."
-                        Style="{StaticResource MutedTextStyle}"
-                        Visibility="{Binding HasRecentLectures, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}" />
-                </StackPanel>
-
-                <StackPanel Grid.Column="1" Spacing="8">
-                    <TextBlock Text="Materii" Style="{StaticResource SectionTitleStyle}" />
-                    <ListView ItemsSource="{Binding Courses}" SelectionMode="None" MaxHeight="360">
-                        <ListView.ItemTemplate>
-                            <DataTemplate>
-                                <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8">
-                                    <StackPanel Spacing="2">
-                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Text="{Binding Counts}" Style="{StaticResource MutedTextStyle}" />
-                                    </StackPanel>
-                                </Border>
-                            </DataTemplate>
-                        </ListView.ItemTemplate>
-                    </ListView>
-                    <TextBlock
-                        Text="Creează prima materie din secțiunea Materii."
-                        Style="{StaticResource MutedTextStyle}"
-                        Visibility="{Binding HasCourses, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}" />
-                    <Button Content="Gestionează materiile" Click="OpenCourses_Click" />
-                </StackPanel>
-            </Grid>
-        </StackPanel>
-    </ScrollViewer>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+                            <TextBlock Text="Creează prima materie din secțiunea Materii."
+                                       Style="{StaticResource WorkspaceEmptyStateStyle}"
+                                       Visibility="{Binding HasCourses, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}" />
+                            <Button Style="{StaticResource WorkspaceSecondaryButtonStyle}" Content="Gestionează materiile" Click="OpenCourses_Click" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+                <Border Style="{StaticResource WorkspacePanelStyle}">
+                    <StackPanel Spacing="7">
+                        <TextBlock Text="Sincronizare ZimaOS" Style="{StaticResource WorkspaceSectionStyle}" />
+                        <TextBlock Text="{Binding SyncStatusText}" Foreground="{ThemeResource SignalBrush}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding LastSyncText}" Style="{StaticResource WorkspaceSecondaryStyle}" />
+                        <TextBlock Text="{Binding ServerUrl}" Style="{StaticResource WorkspaceSecondaryStyle}" />
+                        <TextBlock Text="{Binding SyncDetails}" Style="{StaticResource WorkspaceSecondaryStyle}" />
+                        <InfoBar Severity="Warning" IsOpen="{Binding HasConflicts, Mode=OneWay}" IsClosable="False"
+                                 Title="Conflicte de rezolvat" Message="Alege versiunea locală sau cea de pe server din Sincronizare." />
+                        <InfoBar Severity="Informational" IsOpen="{Binding ServerOffline, Mode=OneWay}" IsClosable="False"
+                                 Title="Server indisponibil" Message="Modificările se trimit la următoarea sincronizare." />
+                        <Button Content="Deschide sincronizarea" Click="OpenSync_Click" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource WorkspacePanelStyle}">
+                    <StackPanel Spacing="7">
+                        <TextBlock Text="AI local" Style="{StaticResource WorkspaceSectionStyle}" />
+                        <TextBlock Text="{Binding AiStatusText}" Foreground="{ThemeResource SignalBrush}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding PrivacyText}" Style="{StaticResource WorkspaceSecondaryStyle}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+          </Grid>
+        </ScrollViewer>
+    </Grid>
 </Page>

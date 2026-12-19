@@ -182,6 +182,55 @@ public sealed partial class StudyGuidePage : Page
         await DuringNavigationAsync(ShowStructuredAsync);
     }
 
+    private async void ImportAndroidEdits_Click(object sender, RoutedEventArgs e)
+    {
+        await DuringNavigationAsync(_vm.ImportAndroidEditsAsync);
+    }
+
+    private async void Share_Click(object sender, RoutedEventArgs e)
+    {
+        StudioShareOptions? options = null;
+        await DuringNavigationAsync(async ct => options = await _vm.GetShareOptionsAsync(ct));
+        if (options is null)
+            return;
+
+        var content = new StackPanel { Spacing = 12 };
+        content.Children.Add(new TextBlock { Text = $"Curs ┬Ě {options.CourseTitle}", TextWrapping = TextWrapping.Wrap });
+        var recipient = new ComboBox
+        {
+            Header = "Dispozitiv Android ├«mperecheat",
+            PlaceholderText = "Alege dispozitivul",
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+        };
+        foreach (var device in options.Recipients)
+            recipient.Items.Add(new ComboBoxItem { Content = $"{device.Name} ({device.Id})", Tag = device });
+        content.Children.Add(recipient);
+        var access = new TextBlock
+        {
+            Text = options.Recipients.Length == 0 ? "Nu exist─â dispozitive Android active." : "Alege dispozitivul pentru a vedea accesul.",
+            TextWrapping = TextWrapping.Wrap,
+        };
+        content.Children.Add(access);
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot, Title = "Alege destinatarul documentului", Content = content,
+            PrimaryButtonText = "Confirm─â ╚Öi public─â", CloseButtonText = "Anuleaz─â",
+            IsPrimaryButtonEnabled = false, DefaultButton = ContentDialogButton.Close,
+        };
+        recipient.SelectionChanged += (_, _) =>
+        {
+            if (recipient.SelectedItem is not ComboBoxItem { Tag: StudioShareRecipient device })
+                return;
+            dialog.IsPrimaryButtonEnabled = device.Eligible;
+            var grant = device.HasCourseGrant ? "Grant de curs activ" : "F─âr─â grant pentru acest curs";
+            var eligibility = device.Eligible ? "Eligibil pentru publicare" : "Ineligibil pentru acest document";
+            access.Text = $"{grant} ┬Ě {eligibility}";
+        };
+        if (await dialog.ShowAsync() == ContentDialogResult.Primary &&
+            recipient.SelectedItem is ComboBoxItem { Tag: StudioShareRecipient { Eligible: true } selected })
+            await DuringNavigationAsync(ct => _vm.ShareAsync(selected.Id, ct));
+    }
+
     private async void Regenerate_Click(object sender, RoutedEventArgs e)
     {
         await DuringNavigationAsync(_vm.RegenerateAsync);

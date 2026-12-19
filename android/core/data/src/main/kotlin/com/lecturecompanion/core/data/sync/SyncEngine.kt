@@ -419,6 +419,24 @@ class SyncEngine(
         runCatching { api.testConnection(base, pin(settingsNow)) }
     }
 
+    suspend fun studioRequest(path: String, edit: JSONObject? = null): String {
+        val current = settings.load()
+        check(!current.offlineOnly)
+        return (api as HttpSyncApi).studioRequest(checkNotNull(baseUrl(current)), checkNotNull(tokens.token()), pin(current), path, edit)
+    }
+
+    suspend fun studioUpload(id: String, packet: JSONObject): String {
+        val current = settings.load()
+        check(!current.offlineOnly)
+        return (api as HttpSyncApi).studioUpload(checkNotNull(baseUrl(current)), checkNotNull(tokens.token()), pin(current), id, packet)
+    }
+
+    suspend fun studioPdf(path: String): ByteArray {
+        val current = settings.load()
+        check(!current.offlineOnly)
+        return (api as HttpSyncApi).studioPdf(checkNotNull(baseUrl(current)), checkNotNull(tokens.token()), pin(current), path)
+    }
+
     // ------------------------------------------------------------------
     // Outbox materialisation
     // ------------------------------------------------------------------

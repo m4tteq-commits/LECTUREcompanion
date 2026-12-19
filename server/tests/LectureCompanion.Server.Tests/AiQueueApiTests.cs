@@ -24,6 +24,156 @@ public sealed class AiQueueApiTests
     private const string HostJobs = "/api/v1/ai/host/jobs";
 
     [Fact]
+    public async Task Share_recipient_preview_checks_host_course_and_grants_without_creating_a_share()
+    {
+        using var fixture = new QueueFactory();
+        using var host = fixture.Device("laptop");
+        using var phone = fixture.Device("android-a");
+        using var admin = fixture.CreateAdminClient();
+        await fixture.Seed();
+        await Grant(admin);
+        var root = $"/api/v1/ai/documents/{Guid.NewGuid():D}";
+        var url = root + "/share-recipients?courseId=course-a&lectureId=lecture-a";
+        await Expect(phone.GetAsync(url), HttpStatusCode.Forbidden);
+        await Expect(host.GetAsync(root + "/share-recipients?courseId=course-a&lectureId=lecture-b"), HttpStatusCode.NotFound);
+        var response = await Read<JsonElement>(await Expect(host.GetAsync(url), HttpStatusCode.OK));
+        Assert.Equal("course-a", response.GetProperty("course_id").GetString());
+        var list = response.GetProperty("recipients").EnumerateArray().ToArray();
+        Assert.True(list.Single(d => d.GetProperty("id").GetString() == "android-a").GetProperty("eligible").GetBoolean());
+        Assert.False(list.Single(d => d.GetProperty("id").GetString() == "android-b").GetProperty("has_course_grant").GetBoolean());
+        await Expect(host.GetAsync(root + "/host/versions"), HttpStatusCode.NotFound);
+
+        await Expect(admin.DeleteAsync("/api/v1/admin/ai/courses/course-a/devices/android-a"), HttpStatusCode.NoContent);
+        await Expect(host.PutAsJsonAsync(root + "/share", new
+        {
+            recipient_id = "android-a", course_id = "course-a", lecture_id = "lecture-a",
+        }), HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Studio_share_and_chunk_transfer_resume_after_restart_without_changing_recipient()
+    {
+        using var fixture = new QueueFactory();
+        using var host = fixture.Device("laptop");
+        using var owner = fixture.Device("android-a");
+        using var admin = fixture.CreateAdminClient();
+        await fixture.Seed();
+        var id = Guid.NewGuid();
+        var version = Guid.NewGuid();
+        var root = $"/api/v1/ai/documents/{id}";
+        var share = new { recipient_id = "android-a", course_id = "course-a", lecture_id = "lecture-a" };
+        await Expect(host.PutAsJsonAsync(root + "/share", share), HttpStatusCode.NotFound);
+        await Grant(admin);
+        await Expect(host.PutAsJsonAsync(root + "/share", share), HttpStatusCode.NoContent);
+        await Expect(host.PutAsJsonAsync(root + "/share", share), HttpStatusCode.NoContent);
+        using var grantOther = await admin.PutAsync("/api/v1/admin/ai/courses/course-a/devices/android-b", null);
+        Assert.True(grantOther.IsSuccessStatusCode);
+        await Expect(host.PutAsJsonAsync(root + "/share", share with { recipient_id = "android-b" }), HttpStatusCode.Conflict);
+
+        var pdf = "%PDF-1.7"u8.ToArray();
+        var hash = Convert.ToHexStringLower(SHA256.HashData(pdf));
+        var payload = JsonSerializer.Serialize(new
+        {
+            contractVersion = 1, documentId = id, jobId = id, courseId = "course-a", lectureId = "lecture-a",
+            snapshotSha256 = hash, snapshot = new { sha256 = hash }, document = new { }, assessment = new { },
+            fields = Array.Empty<object>(), academicStatus = "approved", canPrint = true, pdf = new { sha256 = hash, bytes = pdf.Length },
+        });
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(new { version_id = version, payload, sha256 = Secrets.Sha256Hex(payload), pdf_sha256 = hash, pdf });
+        var route = $"{root}/host/transfers/{version}";
+        var begin = new { length = bytes.Length, sha256 = Convert.ToHexStringLower(SHA256.HashData(bytes)) };
+        await Expect(host.PutAsJsonAsync(route, begin), HttpStatusCode.OK);
+        await Expect(host.PutAsync(route + "/chunks/8", new ByteArrayContent(bytes[8..])), HttpStatusCode.Conflict);
+        await Expect(host.PutAsync(route + "/chunks/0", new ByteArrayContent(bytes[..8])), HttpStatusCode.OK);
+        await Expect(host.PutAsync(route + "/chunks/0", new ByteArrayContent(bytes[..8])), HttpStatusCode.OK);
+        await Expect(host.PutAsync(route + "/chunks/0", new ByteArrayContent(new byte[8])), HttpStatusCode.Conflict);
+        await Expect(host.PostAsync(route + "/complete", null), HttpStatusCode.Conflict);
+        await Expect(owner.GetAsync($"{root}/versions/{version}"), HttpStatusCode.NotFound);
+
+        using var restarted = fixture.WithWebHostBuilder(_ => { });
+        using var resumed = restarted.CreateClient();
+        Authorize(resumed, "laptop");
+        var position = await Read<JsonElement>(await Expect(resumed.PutAsJsonAsync(route, begin), HttpStatusCode.OK));
+        Assert.Equal(8, position.GetProperty("offset").GetInt32());
+        await Expect(admin.DeleteAsync("/api/v1/admin/ai/courses/course-a/devices/android-a"), HttpStatusCode.NoContent);
+        await Expect(resumed.PutAsync(route + "/chunks/8", new ByteArrayContent(bytes[8..])), HttpStatusCode.NotFound);
+        await Grant(admin);
+        await Expect(resumed.PutAsync(route + "/chunks/8", new ByteArrayContent(bytes[8..])), HttpStatusCode.OK);
+        await Expect(resumed.PostAsync(route + "/complete", null), HttpStatusCode.OK);
+        await Expect(resumed.PostAsync(route + "/complete", null), HttpStatusCode.OK);
+        var versions = await owner.GetFromJsonAsync<JsonElement>(root + "/versions");
+        Assert.Equal(1, versions.GetArrayLength());
+        Assert.Equal(pdf, await owner.GetByteArrayAsync($"{root}/versions/{version}/pdf"));
+    }
+
+    [Fact]
+    public async Task Studio_versions_preserve_conflicts_and_protect_approval_pdf_and_course_access()
+    {
+        using var fixture = new QueueFactory();
+        using var owner = fixture.Device("android-a");
+        using var other = fixture.Device("android-b");
+        using var host = fixture.Device("laptop");
+        using var admin = fixture.CreateAdminClient();
+        await fixture.Seed();
+        await Grant(admin);
+        var job = await Submit(owner, Request());
+        var lease = await Claim(host);
+        var hash = await Upload(host, "draft result");
+        await Expect(Post(host, lease, "progress", new AiQueueProgress(lease.Generation, "running", 5)), HttpStatusCode.OK);
+        await Expect(Post(host, lease, "progress", new AiQueueProgress(lease.Generation, "uploading", 99)), HttpStatusCode.OK);
+        await Expect(Post(host, lease, "complete", new AiQueueComplete(lease.Generation, hash, 12)), HttpStatusCode.OK);
+
+        var uri = $"/api/v1/ai/documents/{job.JobId}";
+        var doc = new { contractVersion = 1, documentId = job.JobId, jobId = job.JobId, courseId = "course-a", lectureId = "lecture-a" };
+        var body = System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(doc))!.AsObject();
+        body["snapshotSha256"] = hash;
+        body["snapshot"] = new System.Text.Json.Nodes.JsonObject { ["sha256"] = hash };
+        body["document"] = new System.Text.Json.Nodes.JsonObject();
+        body["assessment"] = new System.Text.Json.Nodes.JsonObject();
+        body["fields"] = System.Text.Json.Nodes.JsonNode.Parse("""[{"key":"title"}]""");
+        body["academicStatus"] = "blocked";
+        body["canPrint"] = false;
+        body["pdf"] = null;
+        var first = Guid.NewGuid();
+        var packet = new { version_id = first, parent_id = (Guid?)null, payload = body.ToJsonString(), sha256 = Secrets.Sha256Hex(body.ToJsonString()) };
+        await Expect(host.PutAsJsonAsync(uri + "/host", packet with { sha256 = new string('0', 64) }), HttpStatusCode.BadRequest);
+        await Expect(host.PutAsJsonAsync(uri + "/host", packet), HttpStatusCode.OK);
+        await Expect(host.PutAsJsonAsync(uri + "/host", packet), HttpStatusCode.OK);
+        await Expect(other.GetAsync(uri + "/versions"), HttpStatusCode.NotFound);
+        await Expect(owner.GetAsync(uri + $"/versions/{first}/pdf"), HttpStatusCode.NotFound);
+
+        var pdf = "%PDF-1.7"u8.ToArray();
+        var pdfHash = Convert.ToHexStringLower(SHA256.HashData(pdf));
+        body["academicStatus"] = "approved";
+        body["canPrint"] = true;
+        body["pdf"] = new System.Text.Json.Nodes.JsonObject { ["sha256"] = pdfHash, ["bytes"] = pdf.Length };
+        var approved = Guid.NewGuid();
+        var approval = new { version_id = approved, parent_id = first, payload = body.ToJsonString(),
+            sha256 = Secrets.Sha256Hex(body.ToJsonString()), pdf_sha256 = pdfHash, pdf };
+        await Expect(host.PutAsJsonAsync(uri + "/host", approval), HttpStatusCode.OK);
+        Assert.Equal(pdf, await owner.GetByteArrayAsync(uri + $"/versions/{approved}/pdf"));
+
+        var edit = JsonSerializer.Serialize(new { doc.contractVersion, doc.documentId, doc.jobId, doc.courseId, doc.lectureId,
+            edits = new[] { new { key = "title", value = "Titlu editat" } } });
+        var forkId = Guid.NewGuid();
+        var fork = new { version_id = forkId, parent_id = first, payload = edit, sha256 = Secrets.Sha256Hex(edit) };
+        var conflict = await Read<JsonElement>(await Expect(owner.PutAsJsonAsync(uri + "/edit", fork), HttpStatusCode.OK));
+        Assert.True(conflict.GetProperty("conflict").GetBoolean());
+        await Expect(owner.GetAsync(uri + $"/versions/{forkId}/pdf"), HttpStatusCode.NotFound);
+        var resolve = System.Text.Json.Nodes.JsonNode.Parse(edit)!.AsObject();
+        resolve["resolveAgainst"] = approved;
+        var resolved = await Read<JsonElement>(await Expect(owner.PutAsJsonAsync(uri + "/edit", new
+        {
+            version_id = Guid.NewGuid(), parent_id = forkId, payload = resolve.ToJsonString(), sha256 = Secrets.Sha256Hex(resolve.ToJsonString()),
+        }), HttpStatusCode.OK));
+        Assert.False(resolved.GetProperty("conflict").GetBoolean());
+        Assert.Equal(4, resolved.GetProperty("revision").GetInt32());
+        await Expect(owner.PutAsJsonAsync(uri + "/host", approval), HttpStatusCode.Forbidden);
+        await Expect(admin.DeleteAsync("/api/v1/admin/ai/courses/course-a/devices/android-a"), HttpStatusCode.NoContent);
+        await Expect(owner.GetAsync(uri + $"/versions/{approved}/pdf"), HttpStatusCode.NotFound);
+        await Expect(owner.GetAsync(uri + "/versions"), HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task Only_a_granted_android_device_can_submit_and_only_the_owner_can_read_or_cancel()
     {
         using var fixture = new QueueFactory();
@@ -312,6 +462,80 @@ public sealed class AiQueueApiTests
         Assert.Null((await Status(android, active.JobId)).ResultSha256);
     }
 
+    [Fact]
+    public async Task Studio_cleanup_removes_expired_transfers_for_all_authors_and_keeps_active_rows()
+    {
+        using var fixture = new QueueFactory();
+        using var client = fixture.CreateClient();
+
+        var now = fixture.Clock.GetUtcNow().ToUnixTimeSeconds();
+        var activeId = Guid.NewGuid();
+
+        using (var db = fixture.CreateDbContext())
+        {
+            db.StudioDocumentTransfers.AddRange(
+                new StudioDocumentTransfer
+                {
+                    DocumentId = Guid.NewGuid(),
+                    Id = Guid.NewGuid(),
+                    AuthorId = "android-a",
+                    Length = 1,
+                    Sha256 = new string('a', 64),
+                    Bytes = [1],
+                    Offset = 1,
+                    ExpiresAt = now - 1
+                },
+                new StudioDocumentTransfer
+                {
+                    DocumentId = Guid.NewGuid(),
+                    Id = Guid.NewGuid(),
+                    AuthorId = "laptop",
+                    Length = 1,
+                    Sha256 = new string('b', 64),
+                    Bytes = [],
+                    Offset = 1,
+                    ExpiresAt = now - 1,
+                    Completed = true
+                },
+                new StudioDocumentTransfer
+                {
+                    DocumentId = Guid.NewGuid(),
+                    Id = Guid.NewGuid(),
+                    AuthorId = "android-b",
+                    Length = 1,
+                    Sha256 = new string('c', 64),
+                    Bytes = [1],
+                    Offset = 1,
+                    ExpiresAt = now
+                },
+                new StudioDocumentTransfer
+                {
+                    DocumentId = Guid.NewGuid(),
+                    Id = activeId,
+                    AuthorId = "android-a",
+                    Length = 1,
+                    Sha256 = new string('d', 64),
+                    Bytes = [1],
+                    Offset = 1,
+                    ExpiresAt = now + 3600
+                });
+
+            await db.SaveChangesAsync();
+        }
+
+        var cleanup = fixture.Services
+            .GetRequiredService<StudioDocumentCleanupService>();
+
+        await cleanup.CleanupExpiredAsync();
+
+        using var verify = fixture.CreateDbContext();
+
+        var remaining = await verify.StudioDocumentTransfers
+            .Select(t => t.Id)
+            .ToArrayAsync();
+
+        Assert.Equal(activeId, Assert.Single(remaining));
+    }
     [PostgresFact]
     public async Task Postgres_upgrade_preserves_existing_device_course_and_blob_metadata()
     {

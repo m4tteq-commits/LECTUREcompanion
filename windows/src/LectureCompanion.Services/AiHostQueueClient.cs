@@ -70,6 +70,48 @@ internal sealed class AiHostQueueClient : IDisposable
     public Task CompleteAsync(AiHostLease lease, string sha256, int sizeBytes, CancellationToken ct) =>
         TransitionAsync(lease, "complete", new { lease.Generation, sha256, sizeBytes }, ct);
 
+    public async Task<JsonElement> PublishDocumentAsync(Guid id, Guid versionId, Guid? parentId, string payload,
+        string sha256, string? pdfSha256, byte[]? pdf, CancellationToken ct)
+    {
+        var path = $"api/v1/ai/documents/{id:D}/host/transfers/{versionId:D}";
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(new { versionId, parentId, payload, sha256, pdfSha256, pdf }, Json);
+        var digest = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes));
+        var session = await SendAsync<JsonElement>(path, HttpMethod.Put, new { length = bytes.Length, sha256 = digest }, ct);
+        var offset = session.GetProperty("offset").GetInt32();
+        var chunkBytes = session.GetProperty("chunk_bytes").GetInt32();
+        if (offset < 0 || offset > bytes.Length || chunkBytes <= 0)
+            throw new InvalidDataException("Offset de sincronizare invalid.");
+        while (offset < bytes.Length)
+        {
+            var count = Math.Min(bytes.Length - offset, chunkBytes);
+            using var body = new ByteArrayContent(bytes, offset, count);
+            using var response = await _http.PutAsync($"{path}/chunks/{offset}", body, ct);
+            if (!response.IsSuccessStatusCode)
+                throw new AiHostQueueException(response.StatusCode);
+            var receipt = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: ct);
+            var next = receipt.GetProperty("offset").GetInt32();
+            if (next != offset + count)
+                throw new InvalidDataException("Serverul a confirmat un offset nea╚Öteptat.");
+            offset = next;
+        }
+        return await SendAsync<JsonElement>(path + "/complete", HttpMethod.Post, null, ct);
+    }
+
+    public async Task ShareDocumentAsync(Guid id, string recipientId, string courseId, string lectureId, CancellationToken ct) =>
+        _ = await SendAsync<JsonElement>($"api/v1/ai/documents/{id:D}/share", HttpMethod.Put,
+            new { recipientId, courseId, lectureId }, ct);
+
+    public async Task<StudioShareOptions> GetShareOptionsAsync(Guid id, string course, string lecture, CancellationToken ct) =>
+        await SendAsync<StudioShareOptions>(
+            $"api/v1/ai/documents/{id:D}/share-recipients?courseId={Uri.EscapeDataString(course)}&lectureId={Uri.EscapeDataString(lecture)}",
+            HttpMethod.Get, null, ct) ?? throw new InvalidDataException("Backendul nu a returnat destinatarii.");
+
+    public Task<JsonElement> DocumentHistoryAsync(Guid jobId, int after, CancellationToken ct) =>
+        SendAsync<JsonElement>($"api/v1/ai/documents/{jobId:D}/host/versions?after={after}", HttpMethod.Get, null, ct);
+
+    public Task<JsonElement> ReadDocumentAsync(Guid jobId, Guid versionId, CancellationToken ct) =>
+        SendAsync<JsonElement>($"api/v1/ai/documents/{jobId:D}/host/versions/{versionId:D}", HttpMethod.Get, null, ct);
+
     public async Task DownloadAsync(string sha, string destination, CancellationToken ct)
     {
         if (!AiHostSources.IsSha256(sha))
@@ -133,7 +175,8 @@ internal sealed class AiHostQueueClient : IDisposable
 
     private async Task<T?> SendAsync<T>(string path, HttpMethod method, object? body, CancellationToken ct)
     {
-        using var request = new HttpRequestMessage(method, $"api/v1/ai/host/{path}");
+        using var request = new HttpRequestMessage(method, path.StartsWith("api/v1/", StringComparison.Ordinal)
+            ? path : $"api/v1/ai/host/{path}");
         if (body is not null)
             request.Content = JsonContent.Create(body, options: Json);
         using var response = await _http.SendAsync(request, ct);

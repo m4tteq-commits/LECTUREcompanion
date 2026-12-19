@@ -81,7 +81,7 @@ private fun TextMaterial(file: File, kind: String) {
 }
 
 @Composable
-private fun PdfMaterial(file: File) {
+internal fun PdfMaterial(file: File) {
     var index by remember(file) { mutableIntStateOf(0) }
     val result by produceState<Result<Pair<Bitmap, Int>>?>(null, file, index) {
         value = withContext(Dispatchers.IO) {

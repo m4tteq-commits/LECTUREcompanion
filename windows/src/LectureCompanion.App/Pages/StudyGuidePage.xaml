@@ -97,6 +97,8 @@
                               SelectionChanged="Section_Changed" MinWidth="245" />
                     <CommandBar DefaultLabelPosition="Right" ClosedDisplayMode="Compact">
                         <AppBarButton Icon="Save" Label="Salvează" Click="Save_Click" IsEnabled="{Binding HasDocument}" />
+                        <AppBarButton Icon="Sync" Label="Preia editările Android" Click="ImportAndroidEdits_Click" IsEnabled="{Binding HasDocument}" />
+                        <AppBarButton Icon="Share" Label="Sincronizează cu Android" Click="Share_Click" IsEnabled="{Binding HasDocument}" />
                         <AppBarButton Icon="Refresh" Label="Regenerează capitolul" Click="Regenerate_Click" IsEnabled="{Binding HasDocument}" />
                         <AppBarButton Icon="Accept" Label="Aplică propunerea" Click="Apply_Click" IsEnabled="{Binding CanApplyRevision}" />
                     </CommandBar>

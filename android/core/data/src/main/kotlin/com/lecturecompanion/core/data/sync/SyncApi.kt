@@ -214,6 +214,50 @@ interface SyncApi {
  * explicit timeouts, no redirects, and a typed error for every server problem.
  */
 class HttpSyncApi : SyncApi {
+    internal suspend fun studioUpload(base: String, token: String, pin: String?, id: String, packet: JSONObject): String =
+        withContext(Dispatchers.IO) {
+            require(base.startsWith("https://", ignoreCase = true))
+            val transfer = java.util.UUID.fromString(packet.getString("version_id"))
+            val path = "$base/api/v1/ai/documents/$id/edit/transfers/$transfer"
+            val bytes = packet.toString().toByteArray(Charsets.UTF_8)
+            val hash = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+            val session = executeJson("PUT", path, JSONObject().put("length", bytes.size).put("sha256", hash), token, pin)
+            val chunk = session.getInt("chunk_bytes")
+            var offset = session.getInt("offset")
+            check(offset in 0..bytes.size && chunk > 0)
+            while (offset < bytes.size) {
+                val next = offset + minOf(chunk, bytes.size - offset)
+                val receipt = executeBytes("PUT", "$path/chunks/$offset", bytes.copyOfRange(offset, next), token, pin, emptyMap())
+                check(receipt.getInt("offset") == next)
+                offset = next
+            }
+            executeText("POST", "$path/complete", null, token, pin)
+        }
+    internal suspend fun studioRequest(base: String, token: String, pin: String?, path: String, edit: JSONObject? = null): String =
+        withContext(Dispatchers.IO) {
+            require(base.startsWith("https://", ignoreCase = true))
+            executeText(if (edit == null) "GET" else "PUT", "$base/api/v1/ai/documents/$path", edit?.toString(), token, pin)
+        }
+
+    internal suspend fun studioPdf(base: String, token: String, pin: String?, path: String): ByteArray =
+        withContext(Dispatchers.IO) {
+            require(base.startsWith("https://", ignoreCase = true))
+            withConnection("GET", "$base/api/v1/ai/documents/$path", token, pin, emptyMap()) { connection ->
+                val status = connection.responseCode
+                if (status !in 200..299) throw problem(status, readBody(connection, status))
+                connection.inputStream.use { input ->
+                    val output = java.io.ByteArrayOutputStream()
+                    val buffer = ByteArray(65536)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        check(output.size() + read <= 12_000_000)
+                        output.write(buffer, 0, read)
+                    }
+                    output.toByteArray()
+                }
+            }
+        }
 
     override suspend fun redeem(
         baseUrl: String,

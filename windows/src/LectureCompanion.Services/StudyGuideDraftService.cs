@@ -5,7 +5,10 @@ using LectureCompanion.Core.Domain.StudyGuide;
 
 namespace LectureCompanion.Services;
 
-public sealed record StudioEditField(string Key, string Section, string Label, string Value, string Origin);
+public sealed record StudioEditField(string Key, string Section, string Label, string Value, string Origin)
+{
+    public ImmutableArray<string> SourceAliases { get; init; } = [];
+}
 public sealed record StudioEdit(string Key, string Value);
 
 public sealed class StudioDocument
@@ -51,6 +54,34 @@ public sealed class StudyGuideDraftService(StudyGuideWorkflow workflow, IAppPath
         if (file.SnapshotHash != preview.Document.Document.SourceSnapshotHash)
             throw new InvalidDataException("Editarea salvată aparține altui snapshot.");
         return new(jobId, file.Version, Revalidate(preview, JsonNode.Parse(file.Envelope)!.AsObject()), file.Warnings, file.ApprovedHash);
+    }
+
+    internal async Task<IReadOnlyList<StudioDocument>> HistoryAsync(string jobId, CancellationToken ct)
+    {
+        await _save.WaitAsync(ct);
+        try
+        {
+            var basis = await workflow.ReadAsync(jobId, ct) ?? throw new InvalidDataException("Rezultatul original lipsește.");
+            var target = PathFor(jobId);
+            var entries = new SortedDictionary<int, StudioDocument> { [0] = new(jobId, 0, basis, []) };
+            if (Directory.Exists(target + ".history"))
+                foreach (var path in Directory.EnumerateFiles(target + ".history", "*.json"))
+                    await AddAsync(path);
+            if (File.Exists(target))
+                await AddAsync(target);
+            return entries.Values.ToArray();
+
+            async Task AddAsync(string path)
+            {
+                var saved = JsonSerializer.Deserialize<DraftFile>(await File.ReadAllTextAsync(path, ct), Json)
+                    ?? throw new InvalidDataException("Versiunea istorică nu poate fi citită.");
+                if (saved.SnapshotHash != basis.Document.Document.SourceSnapshotHash)
+                    throw new InvalidDataException("Versiunea istorică aparține altui snapshot.");
+                entries[saved.Version] = new(jobId, saved.Version,
+                    Revalidate(basis, JsonNode.Parse(saved.Envelope)!.AsObject()), saved.Warnings, saved.ApprovedHash);
+            }
+        }
+        finally { _save.Release(); }
     }
 
     public Task<StudioDocument> ApproveAcademicReviewAsync(StudioDocument document, CancellationToken ct = default)
@@ -160,6 +191,14 @@ public sealed class StudyGuideDraftService(StudyGuideWorkflow workflow, IAppPath
             var next = document.Version + 1;
             var target = PathFor(document.JobId);
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            if (File.Exists(target))
+            {
+                var history = target + ".history";
+                Directory.CreateDirectory(history);
+                var archive = Path.Combine(history, $"{document.Version:D10}.json");
+                if (!File.Exists(archive))
+                    File.Copy(target, archive, overwrite: false);
+            }
             var temp = target + "." + Guid.NewGuid().ToString("N") + ".part";
             try
             {
@@ -194,7 +233,7 @@ public sealed class StudyGuideDraftService(StudyGuideWorkflow workflow, IAppPath
         return Path.Combine(paths.RootDirectory, "ai-studio", "drafts", jobId.ToLowerInvariant() + ".json");
     }
 
-    private static JsonObject Envelope(StudyGuidePreview preview) =>
+    internal static JsonObject Envelope(StudyGuidePreview preview) =>
         JsonNode.Parse(StudyGuideContract.Serialize(preview.Document))!.AsObject();
 
     private static IEnumerable<Binding> Bindings(JsonObject wire)
@@ -229,7 +268,8 @@ public sealed class StudyGuideDraftService(StudyGuideWorkflow workflow, IAppPath
                     "ai" => "Explicație AI",
                     _ => section == "De verificat" ? section : ""
                 };
-                yield return new(new(key, section, Label(key, name), text, origin), parent, name, owner);
+                var aliases = owner?["sourceAliases"]?.AsArray().Select(alias => alias!.GetValue<string>()).ToImmutableArray() ?? [];
+                yield return new(new(key, section, Label(key, name), text, origin) { SourceAliases = aliases }, parent, name, owner);
             }
             yield break;
         }

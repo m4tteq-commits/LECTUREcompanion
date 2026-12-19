@@ -27,7 +27,8 @@ public sealed record StudioCitation(StudyGuideSourceReference Reference, string 
 public sealed record StudioRun(string Id, string Title);
 
 public sealed partial class StudyGuideViewModel(ILibraryService library, StudyGuideSourceCatalog catalog,
-    StudyGuideWorkflow workflow, StudyGuideDraftService drafts, LocalAiClient engine, IPdfExportService pdf) : ObservableObject
+    StudyGuideWorkflow workflow, StudyGuideDraftService drafts, LocalAiClient engine, IPdfExportService pdf,
+    StudioDocumentSync documentSync, ISyncService sync) : ObservableObject
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
     private IReadOnlyList<StudioFieldRow> _allFields = [];
@@ -313,12 +314,44 @@ public sealed partial class StudyGuideViewModel(ILibraryService library, StudyGu
 
     public Task SaveAsync(CancellationToken ct) => RunAsync(() => SaveCoreAsync(ct), ct);
 
+    public async Task<StudioShareOptions?> GetShareOptionsAsync(CancellationToken ct)
+    {
+        StudioShareOptions? options = null;
+        await RunAsync(async () =>
+        {
+            if (_document is not { } document || _lectureId is not { } lecture ||
+                await library.GetLectureDetailAsync(lecture, ct) is not { Lecture.CourseId: { } course })
+                throw new InvalidOperationException("Documentul trebuie să aparțină unei lecții dintr-un curs sincronizat.");
+            options = await documentSync.GetShareOptionsAsync(document, course, sync, ct);
+        }, ct);
+        return options;
+    }
+
+    public Task ShareAsync(string recipient, CancellationToken ct) => RunAsync(async () =>
+    {
+        await SaveCoreAsync(ct);
+        if (_document is not { } document || _lectureId is not { } lecture ||
+            await library.GetLectureDetailAsync(lecture, ct) is not { Lecture.CourseId: { } course })
+            throw new InvalidOperationException("Documentul trebuie să aparțină unei lecții dintr-un curs sincronizat.");
+        await documentSync.ShareAsync(document, recipient, course, sync, ct);
+        Status = "Versiunile disponibile sunt pregătite pentru sincronizare.";
+    }, ct);
+
+    public Task ImportAndroidEditsAsync(CancellationToken ct) => RunAsync(async () =>
+    {
+        if (HasUnsaved || _document is null)
+            throw new InvalidOperationException("Salvează documentul înainte de a importa editările.");
+        SetDocument(await documentSync.ImportAndroidEditsAsync(_document, ct));
+        Status = "Editările Android au fost preluate pentru verificare.";
+    }, ct);
+
     private async Task SaveCoreAsync(CancellationToken ct)
     {
         if (_document is null || !HasUnsaved)
             return;
         SetDocument(await drafts.SaveAsync(_document, _allFields.Where(field => field.Value != field.Field.Value)
             .Select(field => new StudioEdit(field.Field.Key, field.Value)), ct));
+        await documentSync.StageAsync(_document!, null, ct);
         Status = "Versiunea editată a fost salvată local.";
     }
 
@@ -327,7 +360,10 @@ public sealed partial class StudyGuideViewModel(ILibraryService library, StudyGu
         if (HasUnsaved)
             throw new InvalidOperationException("Salvează editările și verifică lista actualizată înainte de confirmare.");
         if (_document is { } current)
+        {
             SetDocument(await drafts.ApproveAcademicReviewAsync(current, ct));
+            await documentSync.StageAsync(_document!, null, ct);
+        }
     }, ct);
 
     public async Task<PdfExportResult?> ExportAsync(string path, bool preview, CancellationToken ct)
@@ -344,7 +380,10 @@ public sealed partial class StudyGuideViewModel(ILibraryService library, StudyGu
             Warning = string.Join(Environment.NewLine, result.Warnings);
             Status = preview ? $"Previzualizare · {result.PageCount} pagini" : $"PDF salvat · {result.PageCount} pagini";
             if (!preview)
+            {
+                await documentSync.StageAsync(document, result, ct);
                 await LoadHistoryAsync(ct);
+            }
         }, ct);
         return result;
     }
